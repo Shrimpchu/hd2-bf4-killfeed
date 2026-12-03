@@ -1,0 +1,2049 @@
+{
+  "weapons": {
+    "AR-23P Liberator Penetrator": {
+      "title": "AR-23P Liberator Penetrator",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "JAR-5 Dominator": {
+      "title": "JAR-5 Dominator",
+      "slot": "primary",
+      "capacity": 15,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "MP-98 Knight": {
+      "title": "MP-98 Knight",
+      "slot": "primary",
+      "capacity": 50,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "R-63CS Diligence Counter Sniper": {
+      "title": "R-63CS Diligence Counter Sniper",
+      "slot": "primary",
+      "capacity": 15,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "R-63 Diligence": {
+      "title": "R-63 Diligence",
+      "slot": "primary",
+      "capacity": 25,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-23 Liberator": {
+      "title": "AR-23 Liberator",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-23C Liberator Concussive": {
+      "title": "AR-23C Liberator Concussive",
+      "slot": "primary",
+      "capacity": 60,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-5 Scythe": {
+      "title": "LAS-5 Scythe",
+      "slot": "primary",
+      "capacity": 8,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "PLAS-1 Scorcher": {
+      "title": "PLAS-1 Scorcher",
+      "slot": "primary",
+      "capacity": 20,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "ARC-12 Blitzer": {
+      "title": "ARC-12 Blitzer",
+      "slot": "primary",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-16 Sickle": {
+      "title": "LAS-16 Sickle",
+      "slot": "primary",
+      "capacity": 8,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "BR-14 Adjudicator": {
+      "title": "BR-14 Adjudicator",
+      "slot": "primary",
+      "capacity": 30,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "R-36 Eruptor": {
+      "title": "R-36 Eruptor",
+      "slot": "primary",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CB-9 Exploding Crossbow": {
+      "title": "CB-9 Exploding Crossbow",
+      "slot": "primary",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-61 Tenderizer": {
+      "title": "AR-61 Tenderizer",
+      "slot": "primary",
+      "capacity": 35,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "PLAS-101 Purifier": {
+      "title": "PLAS-101 Purifier",
+      "slot": "primary",
+      "capacity": 15,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-23A Liberator Carbine": {
+      "title": "AR-23A Liberator Carbine",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "FLAM-66 Torcher": {
+      "title": "FLAM-66 Torcher",
+      "slot": "primary",
+      "capacity": 100,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "R-2124 Constitution": {
+      "title": "R-2124 Constitution",
+      "slot": "primary",
+      "capacity": 5,
+      "mags_max": 100,
+      "ammo_type": "rounds"
+    },
+    "PLAS-39 Accelerator Rifle": {
+      "title": "PLAS-39 Accelerator Rifle",
+      "slot": "primary",
+      "capacity": 9,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-17 Double-Edge Sickle": {
+      "title": "LAS-17 Double-Edge Sickle",
+      "slot": "primary",
+      "capacity": 15,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "R-6 Deadeye": {
+      "title": "R-6 Deadeye",
+      "slot": "primary",
+      "capacity": 8,
+      "mags_max": 60,
+      "ammo_type": "rounds"
+    },
+    "R-2 Amendment": {
+      "title": "R-2 Amendment",
+      "slot": "primary",
+      "capacity": 20,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-32 Pacifier": {
+      "title": "AR-32 Pacifier",
+      "slot": "primary",
+      "capacity": 40,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "MA5C Assault Rifle": {
+      "title": "MA5C Assault Rifle",
+      "slot": "primary",
+      "capacity": 32,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "M7S SMG": {
+      "title": "M7S SMG",
+      "slot": "primary",
+      "capacity": 48,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "M90A Shotgun": {
+      "title": "M90A Shotgun",
+      "slot": "primary",
+      "capacity": 6,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "AR-2 Coyote": {
+      "title": "AR-2 Coyote",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR/GL-21 One-Two": {
+      "title": "AR/GL-21 One-Two",
+      "slot": "primary",
+      "capacity": 40,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "DBS-2 Double Freedom": {
+      "title": "DBS-2 Double Freedom",
+      "slot": "primary",
+      "capacity": 2,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "R-72 Censor": {
+      "title": "R-72 Censor",
+      "slot": "primary",
+      "capacity": 20,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-59 Suppressor": {
+      "title": "AR-59 Suppressor",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-13 Trident": {
+      "title": "LAS-13 Trident",
+      "slot": "primary",
+      "capacity": 2,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "R-4 Hyena": {
+      "title": "R-4 Hyena",
+      "slot": "primary",
+      "capacity": 15,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "R/40-K Hot-Shot Marksman Rifle": {
+      "title": "R/40-K Hot-Shot Marksman Rifle",
+      "slot": "primary",
+      "capacity": 12,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-11 Arbitrator": {
+      "title": "AR-11 Arbitrator",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "GL-15 Evictor": {
+      "title": "GL-15 Evictor",
+      "slot": "primary",
+      "capacity": 4,
+      "mags_max": 32,
+      "ammo_type": "rounds"
+    },
+    "LAS-12 Sai": {
+      "title": "LAS-12 Sai",
+      "slot": "primary",
+      "capacity": 4,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "R-40 Sightliner": {
+      "title": "R-40 Sightliner",
+      "slot": "primary",
+      "capacity": 10,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "AR-23L Liberator Legacy": {
+      "title": "AR-23L Liberator Legacy",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-225IE Breaker Incendiary": {
+      "title": "SG-225IE Breaker Incendiary",
+      "slot": "primary",
+      "capacity": 26,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-225SP Breaker Spray&Pray": {
+      "title": "SG-225SP Breaker Spray&Pray",
+      "slot": "primary",
+      "capacity": 26,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-8S Slugger": {
+      "title": "SG-8S Slugger",
+      "slot": "primary",
+      "capacity": 16,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "SMG-37 Defender": {
+      "title": "SMG-37 Defender",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-8 Punisher": {
+      "title": "SG-8 Punisher",
+      "slot": "primary",
+      "capacity": 16,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "SG-225 Breaker": {
+      "title": "SG-225 Breaker",
+      "slot": "primary",
+      "capacity": 16,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-8P Punisher Plasma": {
+      "title": "SG-8P Punisher Plasma",
+      "slot": "primary",
+      "capacity": 10,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SMG-72 Pummeler": {
+      "title": "SMG-72 Pummeler",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-451 Cookout": {
+      "title": "SG-451 Cookout",
+      "slot": "primary",
+      "capacity": 16,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "SMG-32 Reprimand": {
+      "title": "SMG-32 Reprimand",
+      "slot": "primary",
+      "capacity": 25,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-20 Halt": {
+      "title": "SG-20 Halt",
+      "slot": "primary",
+      "capacity": 8,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "StA-52 Assault Rifle": {
+      "title": "StA-52 Assault Rifle",
+      "slot": "primary",
+      "capacity": 56,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "StA-11 SMG": {
+      "title": "StA-11 SMG",
+      "slot": "primary",
+      "capacity": 48,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "VG-70 Variable": {
+      "title": "VG-70 Variable",
+      "slot": "primary",
+      "capacity": 49,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SMG/FLAM-34 Stoker": {
+      "title": "SMG/FLAM-34 Stoker",
+      "slot": "primary",
+      "capacity": 45,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-97 Sweeper": {
+      "title": "SG-97 Sweeper",
+      "slot": "primary",
+      "capacity": 7,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "SMG-203 Gallant": {
+      "title": "SMG-203 Gallant",
+      "slot": "primary",
+      "capacity": 50,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-19 Redeemer": {
+      "title": "P-19 Redeemer",
+      "slot": "secondary",
+      "capacity": 31,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-4 Senator": {
+      "title": "P-4 Senator",
+      "slot": "secondary",
+      "capacity": 6,
+      "mags_max": 40,
+      "ammo_type": "rounds"
+    },
+    "P-2 Peacemaker": {
+      "title": "P-2 Peacemaker",
+      "slot": "secondary",
+      "capacity": 15,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-7 Dagger": {
+      "title": "LAS-7 Dagger",
+      "slot": "secondary",
+      "capacity": 6,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "GP-31 Grenade Pistol": {
+      "title": "GP-31 Grenade Pistol",
+      "slot": "secondary",
+      "capacity": 1,
+      "mags_max": 6,
+      "ammo_type": "magazine"
+    },
+    "P-113 Verdict": {
+      "title": "P-113 Verdict",
+      "slot": "secondary",
+      "capacity": 10,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-22 Bushwhacker": {
+      "title": "SG-22 Bushwhacker",
+      "slot": "secondary",
+      "capacity": 3,
+      "mags_max": 30,
+      "ammo_type": "rounds"
+    },
+    "P-72 Crisper": {
+      "title": "P-72 Crisper",
+      "slot": "secondary",
+      "capacity": 50,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-11 Stim Pistol": {
+      "title": "P-11 Stim Pistol",
+      "slot": "secondary",
+      "capacity": 6,
+      "mags_max": 24,
+      "ammo_type": "rounds"
+    },
+    "PLAS-15 Loyalist": {
+      "title": "PLAS-15 Loyalist",
+      "slot": "secondary",
+      "capacity": 8,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CQC-19 Stun Lance": {
+      "title": "CQC-19 Stun Lance",
+      "slot": "secondary",
+      "capacity": 8,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CQC-30 Stun Baton": {
+      "title": "CQC-30 Stun Baton",
+      "slot": "secondary",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CQC-72 Entrenchment Tool": {
+      "title": "CQC-72 Entrenchment Tool",
+      "slot": "support",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "GP-20 Ultimatum": {
+      "title": "GP-20 Ultimatum",
+      "slot": "secondary",
+      "capacity": 1,
+      "mags_max": 1,
+      "ammo_type": "magazine"
+    },
+    "CQC-5 Combat Hatchet": {
+      "title": "CQC-5 Combat Hatchet",
+      "slot": "secondary",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-58 Talon": {
+      "title": "LAS-58 Talon",
+      "slot": "secondary",
+      "capacity": 7,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "CQC-2 Saber": {
+      "title": "CQC-2 Saber",
+      "slot": "secondary",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-92 Warrant": {
+      "title": "P-92 Warrant",
+      "slot": "secondary",
+      "capacity": 13,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "M6C/SOCOM Pistol": {
+      "title": "M6C/SOCOM Pistol",
+      "slot": "secondary",
+      "capacity": 12,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CQC-42 Machete": {
+      "title": "CQC-42 Machete",
+      "slot": "secondary",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-35 Re-Educator": {
+      "title": "P-35 Re-Educator",
+      "slot": "secondary",
+      "capacity": 6,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-69 Veto": {
+      "title": "P-69 Veto",
+      "slot": "secondary",
+      "capacity": 12,
+      "mags_max": 90,
+      "ammo_type": "rounds"
+    },
+    "CQC-73 Entrenchment Tool": {
+      "title": "CQC-73 Entrenchment Tool",
+      "slot": "secondary",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-33 Missile Pistol": {
+      "title": "P-33 Missile Pistol",
+      "slot": "secondary",
+      "capacity": 1,
+      "mags_max": 3,
+      "ammo_type": "magazine"
+    },
+    "P/40-K Bolt Pistol": {
+      "title": "P/40-K Bolt Pistol",
+      "slot": "secondary",
+      "capacity": 6,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "P-34 Breacher": {
+      "title": "P-34 Breacher",
+      "slot": "secondary",
+      "capacity": 1,
+      "mags_max": 313,
+      "ammo_type": "magazine"
+    },
+    "P-44 Mist": {
+      "title": "P-44 Mist",
+      "slot": "secondary",
+      "capacity": 25,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "FAF-14 Spear": {
+      "title": "FAF-14 Spear",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": 4,
+      "ammo_type": "magazine"
+    },
+    "AC-8 Autocannon": {
+      "title": "AC-8 Autocannon",
+      "slot": "support",
+      "capacity": 10,
+      "mags_max": 50,
+      "ammo_type": "magazine"
+    },
+    "GL-21 Grenade Launcher": {
+      "title": "GL-21 Grenade Launcher",
+      "slot": "support",
+      "capacity": 10,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "MG-43 Machine Gun": {
+      "title": "MG-43 Machine Gun",
+      "slot": "support",
+      "capacity": 175,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "APW-1 Anti-Materiel Rifle": {
+      "title": "APW-1 Anti-Materiel Rifle",
+      "slot": "support",
+      "capacity": 7,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "M-105 Stalwart": {
+      "title": "M-105 Stalwart",
+      "slot": "support",
+      "capacity": 250,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "EAT-17 Expendable Anti-Tank": {
+      "title": "EAT-17 Expendable Anti-Tank",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "GR-8 Recoilless Rifle": {
+      "title": "GR-8 Recoilless Rifle",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "FLAM-40 Flamethrower": {
+      "title": "FLAM-40 Flamethrower",
+      "slot": "support",
+      "capacity": 150,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "RS-422 Railgun": {
+      "title": "RS-422 Railgun",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": 20,
+      "ammo_type": "magazine"
+    },
+    "LAS-98 Laser Cannon": {
+      "title": "LAS-98 Laser Cannon",
+      "slot": "support",
+      "capacity": 12,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "ARC-3 Arc Thrower": {
+      "title": "ARC-3 Arc Thrower",
+      "slot": "support",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-99 Quasar Cannon": {
+      "title": "LAS-99 Quasar Cannon",
+      "slot": "support",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "MG-206 Heavy Machine Gun": {
+      "title": "MG-206 Heavy Machine Gun",
+      "slot": "support",
+      "capacity": 100,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "SG-88 Break-Action Shotgun": {
+      "title": "SG-88 Break-Action Shotgun",
+      "slot": "support",
+      "capacity": 2,
+      "mags_max": null,
+      "ammo_type": "rounds"
+    },
+    "RL-77 Airburst Rocket Launcher": {
+      "title": "RL-77 Airburst Rocket Launcher",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": 5,
+      "ammo_type": "magazine"
+    },
+    "MLS-4X Commando": {
+      "title": "MLS-4X Commando",
+      "slot": "support",
+      "capacity": 4,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "TX-41 Sterilizer": {
+      "title": "TX-41 Sterilizer",
+      "slot": "support",
+      "capacity": 100,
+      "mags_max": 4,
+      "ammo_type": "magazine"
+    },
+    "StA-X3 W.A.S.P. Launcher": {
+      "title": "StA-X3 W.A.S.P. Launcher",
+      "slot": "support",
+      "capacity": 7,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CQC-1 One True Flag": {
+      "title": "CQC-1 One True Flag",
+      "slot": "support",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "GL-52 De-Escalator": {
+      "title": "GL-52 De-Escalator",
+      "slot": "support",
+      "capacity": 6,
+      "mags_max": 40,
+      "ammo_type": "magazine"
+    },
+    "PLAS-45 Epoch": {
+      "title": "PLAS-45 Epoch",
+      "slot": "support",
+      "capacity": 3,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "MS-11 Solo Silo": {
+      "title": "MS-11 Solo Silo",
+      "slot": "support",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "EAT-700 Expendable Napalm": {
+      "title": "EAT-700 Expendable Napalm",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "S-11 Speargun": {
+      "title": "S-11 Speargun",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": 12,
+      "ammo_type": "magazine"
+    },
+    "M-1000 Maxigun": {
+      "title": "M-1000 Maxigun",
+      "slot": "support",
+      "capacity": 1000,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CQC-9 Defoliation Tool": {
+      "title": "CQC-9 Defoliation Tool",
+      "slot": "support",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "B/MD C4 Pack": {
+      "title": "B/MD C4 Pack",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": 6,
+      "ammo_type": "magazine"
+    },
+    "EAT-411 Leveller": {
+      "title": "EAT-411 Leveller",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "CQC-20 Breaching Hammer": {
+      "title": "CQC-20 Breaching Hammer",
+      "slot": "support",
+      "capacity": 1,
+      "mags_max": 10,
+      "ammo_type": "magazine"
+    },
+    "GL-28 Belt-Fed Grenade Launcher": {
+      "title": "GL-28 Belt-Fed Grenade Launcher",
+      "slot": "support",
+      "capacity": 120,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "B/FLAM-80 Cremator": {
+      "title": "B/FLAM-80 Cremator",
+      "slot": "support",
+      "capacity": 500,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "MGX-42 Bullet Storm": {
+      "title": "MGX-42 Bullet Storm",
+      "slot": "support",
+      "capacity": 300,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "40-K Meltagun": {
+      "title": "40-K Meltagun",
+      "slot": "support",
+      "capacity": 3,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "LAS-44 Nova": {
+      "title": "LAS-44 Nova",
+      "slot": "support",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "heat"
+    },
+    "AMW-20 Apex": {
+      "title": "AMW-20 Apex",
+      "slot": "support",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-6 Frag": {
+      "title": "G-6 Frag",
+      "slot": "throwable",
+      "capacity": 6,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-12 High Explosive": {
+      "title": "G-12 High Explosive",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-16 Impact": {
+      "title": "G-16 Impact",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-23 Stun": {
+      "title": "G-23 Stun",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-3 Smoke": {
+      "title": "G-3 Smoke",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-10 Incendiary": {
+      "title": "G-10 Incendiary",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-123 Thermite": {
+      "title": "G-123 Thermite",
+      "slot": "throwable",
+      "capacity": 3,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-13 Incendiary Impact": {
+      "title": "G-13 Incendiary Impact",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "K-2 Throwing Knife": {
+      "title": "K-2 Throwing Knife",
+      "slot": "throwable",
+      "capacity": 20,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-4 Gas": {
+      "title": "G-4 Gas",
+      "slot": "throwable",
+      "capacity": 4,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-50 Seeker": {
+      "title": "G-50 Seeker",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "TED-63 Dynamite": {
+      "title": "TED-63 Dynamite",
+      "slot": "throwable",
+      "capacity": 4,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-142 Pyrotech": {
+      "title": "G-142 Pyrotech",
+      "slot": "throwable",
+      "capacity": 6,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-109 Urchin": {
+      "title": "G-109 Urchin",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-31 Arc": {
+      "title": "G-31 Arc",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-7 Pineapple": {
+      "title": "G-7 Pineapple",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "TM-1 Lure Mine": {
+      "title": "TM-1 Lure Mine",
+      "slot": "throwable",
+      "capacity": 4,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-89 Smokescreen": {
+      "title": "G-89 Smokescreen",
+      "slot": "throwable",
+      "capacity": 5,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G/SH-39 Shield": {
+      "title": "G/SH-39 Shield",
+      "slot": "throwable",
+      "capacity": 4,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-48 Giga Grenade": {
+      "title": "G-48 Giga Grenade",
+      "slot": "throwable",
+      "capacity": 2,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G/40-K Melta Mine": {
+      "title": "G/40-K Melta Mine",
+      "slot": "throwable",
+      "capacity": 4,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-60 Anti-Tank Seeker": {
+      "title": "G-60 Anti-Tank Seeker",
+      "slot": "throwable",
+      "capacity": 3,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-8 Immolation": {
+      "title": "G-8 Immolation",
+      "slot": "throwable",
+      "capacity": 6,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    },
+    "G-11 Caltrops": {
+      "title": "G-11 Caltrops",
+      "slot": "throwable",
+      "capacity": null,
+      "mags_max": null,
+      "ammo_type": "magazine"
+    }
+  },
+  "stratagems": {
+    "Stratagems": {
+      "title": "Stratagems"
+    },
+    "40-K Meltagun": {
+      "title": "40-K Meltagun"
+    },
+    "A/AC-8 Autocannon Sentry": {
+      "title": "A/AC-8 Autocannon Sentry"
+    },
+    "A/ARC-3 Tesla Tower": {
+      "title": "A/ARC-3 Tesla Tower"
+    },
+    "A/FLAM-40 Flame Sentry": {
+      "title": "A/FLAM-40 Flame Sentry"
+    },
+    "A/G-16 Gatling Sentry": {
+      "title": "A/G-16 Gatling Sentry"
+    },
+    "A/GM-17 Gas Mortar Sentry": {
+      "title": "A/GM-17 Gas Mortar Sentry"
+    },
+    "A/LAS-98 Laser Sentry": {
+      "title": "A/LAS-98 Laser Sentry"
+    },
+    "A/M-12 Mortar Sentry": {
+      "title": "A/M-12 Mortar Sentry"
+    },
+    "A/M-23 EMS Mortar Sentry": {
+      "title": "A/M-23 EMS Mortar Sentry"
+    },
+    "A/MG-43 Machine Gun Sentry": {
+      "title": "A/MG-43 Machine Gun Sentry"
+    },
+    "A/MLS-4X Rocket Sentry": {
+      "title": "A/MLS-4X Rocket Sentry"
+    },
+    "AC-8 Autocannon": {
+      "title": "AC-8 Autocannon"
+    },
+    "AMW-20 Apex": {
+      "title": "AMW-20 Apex"
+    },
+    "APW-1 Anti-Materiel Rifle": {
+      "title": "APW-1 Anti-Materiel Rifle"
+    },
+    "ARC-3 Arc Thrower": {
+      "title": "ARC-3 Arc Thrower"
+    },
+    "AX/AR-23 Guard Dog": {
+      "title": "AX/AR-23 Guard Dog"
+    },
+    "AX/ARC-3 K-9": {
+      "title": "AX/ARC-3 K-9"
+    },
+    "AX/FLAM-75 Hot Dog": {
+      "title": "AX/FLAM-75 Hot Dog"
+    },
+    "AX/LAS-5 Rover": {
+      "title": "AX/LAS-5 Rover"
+    },
+    "AX/TX-13 Dog Breath": {
+      "title": "AX/TX-13 Dog Breath"
+    },
+    "B-1 Supply Pack": {
+      "title": "B-1 Supply Pack"
+    },
+    "B-100 Portable Hellbomb": {
+      "title": "B-100 Portable Hellbomb"
+    },
+    "B/FLAM-80 Cremator": {
+      "title": "B/FLAM-80 Cremator"
+    },
+    "B/MD C4 Pack": {
+      "title": "B/MD C4 Pack"
+    },
+    "Cargo Container": {
+      "title": "Cargo Container"
+    },
+    "CQC-1 One True Flag": {
+      "title": "CQC-1 One True Flag"
+    },
+    "CQC-20 Breaching Hammer": {
+      "title": "CQC-20 Breaching Hammer"
+    },
+    "CQC-9 Defoliation Tool": {
+      "title": "CQC-9 Defoliation Tool"
+    },
+    "E/AT-12 Anti-Tank Emplacement": {
+      "title": "E/AT-12 Anti-Tank Emplacement"
+    },
+    "E/GL-21 Grenadier Battlement": {
+      "title": "E/GL-21 Grenadier Battlement"
+    },
+    "E/MG-101 HMG Emplacement": {
+      "title": "E/MG-101 HMG Emplacement"
+    },
+    "Eagle 110mm Rocket Pods": {
+      "title": "Eagle 110mm Rocket Pods"
+    },
+    "Eagle 500kg Bomb": {
+      "title": "Eagle 500kg Bomb"
+    },
+    "Eagle Airstrike": {
+      "title": "Eagle Airstrike"
+    },
+    "Eagle Cluster Bomb": {
+      "title": "Eagle Cluster Bomb"
+    },
+    "Eagle Fly By": {
+      "title": "Eagle Fly By"
+    },
+    "Eagle Gas Airstrike": {
+      "title": "Eagle Gas Airstrike"
+    },
+    "Eagle Napalm Airstrike": {
+      "title": "Eagle Napalm Airstrike"
+    },
+    "Eagle Smoke Strike": {
+      "title": "Eagle Smoke Strike"
+    },
+    "Eagle Strafing Run": {
+      "title": "Eagle Strafing Run"
+    },
+    "EAT-17 Expendable Anti-Tank": {
+      "title": "EAT-17 Expendable Anti-Tank"
+    },
+    "EAT-411 Leveller": {
+      "title": "EAT-411 Leveller"
+    },
+    "EAT-700 Expendable Napalm": {
+      "title": "EAT-700 Expendable Napalm"
+    },
+    "EXO-45 Patriot Exosuit": {
+      "title": "EXO-45 Patriot Exosuit"
+    },
+    "EXO-49 Emancipator Exosuit": {
+      "title": "EXO-49 Emancipator Exosuit"
+    },
+    "EXO-51 Lumberer Exosuit": {
+      "title": "EXO-51 Lumberer Exosuit"
+    },
+    "EXO-55 Breakthrough Exosuit": {
+      "title": "EXO-55 Breakthrough Exosuit"
+    },
+    "Exosuit (disambiguation)": {
+      "title": "Exosuit (disambiguation)"
+    },
+    "FAF-14 Spear": {
+      "title": "FAF-14 Spear"
+    },
+    "FLAM-40 Flamethrower": {
+      "title": "FLAM-40 Flamethrower"
+    },
+    "FRV (disambiguation)": {
+      "title": "FRV (disambiguation)"
+    },
+    "FX-12 Shield Generator Relay": {
+      "title": "FX-12 Shield Generator Relay"
+    },
+    "GL-21 Grenade Launcher": {
+      "title": "GL-21 Grenade Launcher"
+    },
+    "GL-28 Belt-Fed Grenade Launcher": {
+      "title": "GL-28 Belt-Fed Grenade Launcher"
+    },
+    "GL-52 De-Escalator": {
+      "title": "GL-52 De-Escalator"
+    },
+    "GR-8 Recoilless Rifle": {
+      "title": "GR-8 Recoilless Rifle"
+    },
+    "LAS-44 Nova": {
+      "title": "LAS-44 Nova"
+    },
+    "LAS-98 Laser Cannon": {
+      "title": "LAS-98 Laser Cannon"
+    },
+    "LAS-99 Quasar Cannon": {
+      "title": "LAS-99 Quasar Cannon"
+    },
+    "LIFT-182 Warp Pack": {
+      "title": "LIFT-182 Warp Pack"
+    },
+    "LIFT-850 Jump Pack": {
+      "title": "LIFT-850 Jump Pack"
+    },
+    "LIFT-860 Hover Pack": {
+      "title": "LIFT-860 Hover Pack"
+    },
+    "M-1000 Maxigun": {
+      "title": "M-1000 Maxigun"
+    },
+    "M-102 Gunner FRV": {
+      "title": "M-102 Gunner FRV"
+    },
+    "M-103 Supply FRV": {
+      "title": "M-103 Supply FRV"
+    },
+    "M-104 Incinerator FRV": {
+      "title": "M-104 Incinerator FRV"
+    },
+    "M-105 Stalwart": {
+      "title": "M-105 Stalwart"
+    },
+    "MD-17 Anti-Tank Mines": {
+      "title": "MD-17 Anti-Tank Mines"
+    },
+    "MD-6 Anti-Personnel Minefield": {
+      "title": "MD-6 Anti-Personnel Minefield"
+    },
+    "MD-8 Gas Mines": {
+      "title": "MD-8 Gas Mines"
+    },
+    "MD-I4 Incendiary Mines": {
+      "title": "MD-I4 Incendiary Mines"
+    },
+    "MG-206 Heavy Machine Gun": {
+      "title": "MG-206 Heavy Machine Gun"
+    },
+    "MG-43 Machine Gun": {
+      "title": "MG-43 Machine Gun"
+    },
+    "MGX-42 Bullet Storm": {
+      "title": "MGX-42 Bullet Storm"
+    },
+    "MLS-4X Commando": {
+      "title": "MLS-4X Commando"
+    },
+    "MS-11 Solo Silo": {
+      "title": "MS-11 Solo Silo"
+    },
+    "Orbital 120mm HE Barrage": {
+      "title": "Orbital 120mm HE Barrage"
+    },
+    "Orbital 380mm HE Barrage": {
+      "title": "Orbital 380mm HE Barrage"
+    },
+    "Orbital Airburst Strike": {
+      "title": "Orbital Airburst Strike"
+    },
+    "Orbital Confetti": {
+      "title": "Orbital Confetti"
+    },
+    "Orbital EMS Strike": {
+      "title": "Orbital EMS Strike"
+    },
+    "Orbital Gas Strike": {
+      "title": "Orbital Gas Strike"
+    },
+    "Orbital Gatling Barrage": {
+      "title": "Orbital Gatling Barrage"
+    },
+    "Orbital Laser": {
+      "title": "Orbital Laser"
+    },
+    "Orbital Napalm Barrage": {
+      "title": "Orbital Napalm Barrage"
+    },
+    "Orbital Precision Strike": {
+      "title": "Orbital Precision Strike"
+    },
+    "Orbital Railcannon Strike": {
+      "title": "Orbital Railcannon Strike"
+    },
+    "Orbital Smoke Strike": {
+      "title": "Orbital Smoke Strike"
+    },
+    "Orbital Walking Barrage": {
+      "title": "Orbital Walking Barrage"
+    },
+    "PLAS-45 Epoch": {
+      "title": "PLAS-45 Epoch"
+    },
+    "Rapid Acquisition": {
+      "title": "Rapid Acquisition"
+    },
+    "RL-77 Airburst Rocket Launcher": {
+      "title": "RL-77 Airburst Rocket Launcher"
+    },
+    "RS-422 Railgun": {
+      "title": "RS-422 Railgun"
+    },
+    "S-11 Speargun": {
+      "title": "S-11 Speargun"
+    },
+    "Seize Industrial Complex": {
+      "title": "Seize Industrial Complex"
+    },
+    "SH-20 Ballistic Shield Backpack": {
+      "title": "SH-20 Ballistic Shield Backpack"
+    },
+    "SH-32 Shield Generator Pack": {
+      "title": "SH-32 Shield Generator Pack"
+    },
+    "SH-51 Directional Shield": {
+      "title": "SH-51 Directional Shield"
+    },
+    "Spread Democracy": {
+      "title": "Spread Democracy"
+    },
+    "StA-X3 W.A.S.P. Launcher": {
+      "title": "StA-X3 W.A.S.P. Launcher"
+    },
+    "TD-110 Maelstrom": {
+      "title": "TD-110 Maelstrom"
+    },
+    "TD-220 Bastion MK XVI": {
+      "title": "TD-220 Bastion MK XVI"
+    },
+    "TX-41 Sterilizer": {
+      "title": "TX-41 Sterilizer"
+    },
+    "Activate E-711 Extraction Drill": {
+      "title": "Activate E-711 Extraction Drill"
+    },
+    "April Fools/Budget Helldiver": {
+      "title": "April Fools/Budget Helldiver"
+    },
+    "Aquifer Drill": {
+      "title": "Aquifer Drill"
+    },
+    "Call In Super Destroyer": {
+      "title": "Call In Super Destroyer"
+    },
+    "Dark Fluid Vessel": {
+      "title": "Dark Fluid Vessel"
+    },
+    "Eagle Rearm": {
+      "title": "Eagle Rearm"
+    },
+    "Equipment Traits": {
+      "title": "Equipment Traits"
+    },
+    "Hive Breaker Drill": {
+      "title": "Hive Breaker Drill"
+    },
+    "NUX-223 Hellbomb": {
+      "title": "NUX-223 Hellbomb"
+    },
+    "Orbital Illumination Flare": {
+      "title": "Orbital Illumination Flare"
+    },
+    "Portable Comms Relay": {
+      "title": "Portable Comms Relay"
+    },
+    "Prospecting Drill": {
+      "title": "Prospecting Drill"
+    },
+    "Reinforce": {
+      "title": "Reinforce"
+    },
+    "Reinforcement Pods": {
+      "title": "Reinforcement Pods"
+    },
+    "Resupply": {
+      "title": "Resupply"
+    },
+    "SEAF Artillery": {
+      "title": "SEAF Artillery"
+    },
+    "Seismic Probe": {
+      "title": "Seismic Probe"
+    },
+    "SoS Beacon": {
+      "title": "SoS Beacon"
+    },
+    "SSSD Delivery": {
+      "title": "SSSD Delivery"
+    },
+    "Super Earth Flag": {
+      "title": "Super Earth Flag"
+    },
+    "Tactical Video Camera": {
+      "title": "Tactical Video Camera"
+    },
+    "Tectonic Drill": {
+      "title": "Tectonic Drill"
+    },
+    "Upload Data": {
+      "title": "Upload Data"
+    }
+  },
+  "enemies": {
+    "Charger": {
+      "title": "Charger",
+      "faction": "terminid"
+    },
+    "Brood Commander": {
+      "title": "Brood Commander",
+      "faction": "terminid"
+    },
+    "Caustic Spewer": {
+      "title": "Caustic Spewer",
+      "faction": "terminid"
+    },
+    "Bile Titan": {
+      "title": "Bile Titan",
+      "faction": "terminid"
+    },
+    "Eliminate Chargers": {
+      "title": "Eliminate Chargers",
+      "faction": "terminid"
+    },
+    "Eradicate Terminid Swarm": {
+      "title": "Eradicate Terminid Swarm",
+      "faction": "terminid"
+    },
+    "Eliminate Bile Titans": {
+      "title": "Eliminate Bile Titans",
+      "faction": "terminid"
+    },
+    "Activate Terminid Control System": {
+      "title": "Activate Terminid Control System",
+      "faction": "terminid"
+    },
+    "Caustic Spitter": {
+      "title": "Caustic Spitter",
+      "faction": "terminid"
+    },
+    "Bug Nest": {
+      "title": "Bug Nest",
+      "faction": "terminid"
+    },
+    "Hive Guard": {
+      "title": "Hive Guard",
+      "faction": "terminid"
+    },
+    "Caustic Warrior": {
+      "title": "Caustic Warrior",
+      "faction": "terminid"
+    },
+    "Bug Hole": {
+      "title": "Bug Hole",
+      "faction": "terminid"
+    },
+    "Deactivate Terminid Control System": {
+      "title": "Deactivate Terminid Control System",
+      "faction": "terminid"
+    },
+    "Deploy Dark Fluid": {
+      "title": "Deploy Dark Fluid",
+      "faction": "terminid"
+    },
+    "Charger Behemoth": {
+      "title": "Charger Behemoth",
+      "faction": "terminid"
+    },
+    "Alpha Commander": {
+      "title": "Alpha Commander",
+      "faction": "terminid"
+    },
+    "Caustic Charger": {
+      "title": "Caustic Charger",
+      "faction": "terminid"
+    },
+    "Alpha Warrior": {
+      "title": "Alpha Warrior",
+      "faction": "terminid"
+    },
+    "Eliminate Impaler": {
+      "title": "Eliminate Impaler",
+      "faction": "terminid"
+    },
+    "Cleanse Infested District": {
+      "title": "Cleanse Infested District",
+      "faction": "terminid"
+    },
+    "Dragonroach": {
+      "title": "Dragonroach",
+      "faction": "terminid"
+    },
+    "Hive Lord": {
+      "title": "Hive Lord",
+      "faction": "terminid"
+    },
+    "Destroy Spore Lung": {
+      "title": "Destroy Spore Lung",
+      "faction": "terminid"
+    },
+    "Destroy High-Value Target": {
+      "title": "Destroy High-Value Target",
+      "faction": "terminid"
+    },
+    "Caustic Strain": {
+      "title": "Caustic Strain",
+      "faction": "terminid"
+    },
+    "Warrior": {
+      "title": "Warrior",
+      "faction": "terminid"
+    },
+    "Scavenger": {
+      "title": "Scavenger",
+      "faction": "terminid"
+    },
+    "Stalker": {
+      "title": "Stalker",
+      "faction": "terminid"
+    },
+    "Hunter": {
+      "title": "Hunter",
+      "faction": "terminid"
+    },
+    "Purge Hatcheries": {
+      "title": "Purge Hatcheries",
+      "faction": "terminid"
+    },
+    "Pouncer": {
+      "title": "Pouncer",
+      "faction": "terminid"
+    },
+    "Shrieker": {
+      "title": "Shrieker",
+      "faction": "terminid"
+    },
+    "Shrieker Nest": {
+      "title": "Shrieker Nest",
+      "faction": "terminid"
+    },
+    "Nursing Spewer": {
+      "title": "Nursing Spewer",
+      "faction": "terminid"
+    },
+    "Spore Spewer": {
+      "title": "Spore Spewer",
+      "faction": "terminid"
+    },
+    "Stalker Lair": {
+      "title": "Stalker Lair",
+      "faction": "terminid"
+    },
+    "Nuke Nursery": {
+      "title": "Nuke Nursery",
+      "faction": "terminid"
+    },
+    "Impaler": {
+      "title": "Impaler",
+      "faction": "terminid"
+    },
+    "Retrieve Mutant Larva": {
+      "title": "Retrieve Mutant Larva",
+      "faction": "terminid"
+    },
+    "Predator Strain": {
+      "title": "Predator Strain",
+      "faction": "terminid"
+    },
+    "Predator Hunter": {
+      "title": "Predator Hunter",
+      "faction": "terminid"
+    },
+    "Predator Stalker": {
+      "title": "Predator Stalker",
+      "faction": "terminid"
+    },
+    "Spore Burst Warrior": {
+      "title": "Spore Burst Warrior",
+      "faction": "terminid"
+    },
+    "Spore Burst Scavenger": {
+      "title": "Spore Burst Scavenger",
+      "faction": "terminid"
+    },
+    "Spore Burst Hunter": {
+      "title": "Spore Burst Hunter",
+      "faction": "terminid"
+    },
+    "Spore Burst Strain": {
+      "title": "Spore Burst Strain",
+      "faction": "terminid"
+    },
+    "Restore Air Quality": {
+      "title": "Restore Air Quality",
+      "faction": "terminid"
+    },
+    "Rupture Spewer": {
+      "title": "Rupture Spewer",
+      "faction": "terminid"
+    },
+    "Rupture Warrior": {
+      "title": "Rupture Warrior",
+      "faction": "terminid"
+    },
+    "Rupture Charger": {
+      "title": "Rupture Charger",
+      "faction": "terminid"
+    },
+    "Rupture Strain": {
+      "title": "Rupture Strain",
+      "faction": "terminid"
+    },
+    "Recover Scientific Specimen": {
+      "title": "Recover Scientific Specimen",
+      "faction": "terminid"
+    },
+    "Spore Burst Bile Titan": {
+      "title": "Spore Burst Bile Titan",
+      "faction": "terminid"
+    },
+    "Noxious Strain": {
+      "title": "Noxious Strain",
+      "faction": "terminid"
+    },
+    "Noxious Spewer": {
+      "title": "Noxious Spewer",
+      "faction": "terminid"
+    },
+    "Noxious Scavenger": {
+      "title": "Noxious Scavenger",
+      "faction": "terminid"
+    },
+    "Hive World Membrane": {
+      "title": "Hive World Membrane",
+      "faction": "terminid"
+    },
+    "Annihilator Tank": {
+      "title": "Annihilator Tank",
+      "faction": "automaton"
+    },
+    "Dropship": {
+      "title": "Dropship",
+      "faction": "automaton"
+    },
+    "Devastator": {
+      "title": "Devastator",
+      "faction": "automaton"
+    },
+    "Berserker": {
+      "title": "Berserker",
+      "faction": "automaton"
+    },
+    "Commissar": {
+      "title": "Commissar",
+      "faction": "automaton"
+    },
+    "Eradicate Automaton Forces": {
+      "title": "Eradicate Automaton Forces",
+      "faction": "automaton"
+    },
+    "Eliminate Automaton Hulks": {
+      "title": "Eliminate Automaton Hulks",
+      "faction": "automaton"
+    },
+    "Destroy Command Bunkers": {
+      "title": "Destroy Command Bunkers",
+      "faction": "automaton"
+    },
+    "Anti-Air Emplacement": {
+      "title": "Anti-Air Emplacement",
+      "faction": "automaton"
+    },
+    "Automaton Outpost": {
+      "title": "Automaton Outpost",
+      "faction": "automaton"
+    },
+    "Factory Strider": {
+      "title": "Factory Strider",
+      "faction": "automaton"
+    },
+    "Gunship": {
+      "title": "Gunship",
+      "faction": "automaton"
+    },
+    "Gunship Facility": {
+      "title": "Gunship Facility",
+      "faction": "automaton"
+    },
+    "Detector Tower": {
+      "title": "Detector Tower",
+      "faction": "automaton"
+    },
+    "Cannon Turret": {
+      "title": "Cannon Turret",
+      "faction": "automaton"
+    },
+    "Automaton MG Emplacement": {
+      "title": "Automaton MG Emplacement",
+      "faction": "automaton"
+    },
+    "Automaton Fabricator": {
+      "title": "Automaton Fabricator",
+      "faction": "automaton"
+    },
+    "Barrager Tank": {
+      "title": "Barrager Tank",
+      "faction": "automaton"
+    },
+    "Enemy Bio-Processors": {
+      "title": "Enemy Bio-Processors",
+      "faction": "automaton"
+    },
+    "Bunker Turret": {
+      "title": "Bunker Turret",
+      "faction": "automaton"
+    },
+    "Brawler": {
+      "title": "Brawler",
+      "faction": "automaton"
+    },
+    "Assault Raider": {
+      "title": "Assault Raider",
+      "faction": "automaton"
+    },
+    "Bulk Fabricator": {
+      "title": "Bulk Fabricator",
+      "faction": "automaton"
+    },
+    "Conflagration Devastator": {
+      "title": "Conflagration Devastator",
+      "faction": "automaton"
+    },
+    "Annex Untapped Mineral Sites": {
+      "title": "Annex Untapped Mineral Sites",
+      "faction": "automaton"
+    },
+    "Blitz: Destroy Bio-Processors": {
+      "title": "Blitz: Destroy Bio-Processors",
+      "faction": "automaton"
+    },
+    "Commando: Extract Intel": {
+      "title": "Commando: Extract Intel",
+      "faction": "automaton"
+    },
+    "Commando: Acquire Evidence": {
+      "title": "Commando: Acquire Evidence",
+      "faction": "automaton"
+    },
+    "Commando: Secure Black Box": {
+      "title": "Commando: Secure Black Box",
+      "faction": "automaton"
+    },
+    "Cyborg Legion": {
+      "title": "Cyborg Legion",
+      "faction": "automaton"
+    },
+    "Agitator": {
+      "title": "Agitator",
+      "faction": "automaton"
+    },
+    "Erase Terrorist Memorials": {
+      "title": "Erase Terrorist Memorials",
+      "faction": "automaton"
+    },
+    "Hulk (disambiguation)": {
+      "title": "Hulk (disambiguation)",
+      "faction": "automaton"
+    },
+    "Trooper": {
+      "title": "Trooper",
+      "faction": "automaton"
+    },
+    "Scout Strider": {
+      "title": "Scout Strider",
+      "faction": "automaton"
+    },
+    "Sabotage Supply Bases": {
+      "title": "Sabotage Supply Bases",
+      "faction": "automaton"
+    },
+    "Sabotage Air Base": {
+      "title": "Sabotage Air Base",
+      "faction": "automaton"
+    },
+    "Mortar Emplacement": {
+      "title": "Mortar Emplacement",
+      "faction": "automaton"
+    },
+    "Stratagem Jammer": {
+      "title": "Stratagem Jammer",
+      "faction": "automaton"
+    },
+    "Shredder Tank": {
+      "title": "Shredder Tank",
+      "faction": "automaton"
+    },
+    "Reinforced Scout Strider": {
+      "title": "Reinforced Scout Strider",
+      "faction": "automaton"
+    },
+    "Jet Brigade": {
+      "title": "Jet Brigade",
+      "faction": "automaton"
+    },
+    "MG Raider": {
+      "title": "MG Raider",
+      "faction": "automaton"
+    },
+    "Rocket Raider": {
+      "title": "Rocket Raider",
+      "faction": "automaton"
+    },
+    "Marauder": {
+      "title": "Marauder",
+      "faction": "automaton"
+    },
+    "Rocket Devastator": {
+      "title": "Rocket Devastator",
+      "faction": "automaton"
+    },
+    "Heavy Devastator": {
+      "title": "Heavy Devastator",
+      "faction": "automaton"
+    },
+    "Hulk Bruiser": {
+      "title": "Hulk Bruiser",
+      "faction": "automaton"
+    },
+    "Hulk Scorcher": {
+      "title": "Hulk Scorcher",
+      "faction": "automaton"
+    },
+    "Hulk Obliterator": {
+      "title": "Hulk Obliterator",
+      "faction": "automaton"
+    },
+    "Incineration Corps": {
+      "title": "Incineration Corps",
+      "faction": "automaton"
+    },
+    "Intercept Convoy": {
+      "title": "Intercept Convoy",
+      "faction": "automaton"
+    },
+    "Hulk Firebomber": {
+      "title": "Hulk Firebomber",
+      "faction": "automaton"
+    },
+    "Incendiary MG Devastator": {
+      "title": "Incendiary MG Devastator",
+      "faction": "automaton"
+    },
+    "Pyro Trooper": {
+      "title": "Pyro Trooper",
+      "faction": "automaton"
+    },
+    "Jet Brigade Devastator": {
+      "title": "Jet Brigade Devastator",
+      "faction": "automaton"
+    },
+    "Jet Brigade Hulk Bruiser": {
+      "title": "Jet Brigade Hulk Bruiser",
+      "faction": "automaton"
+    },
+    "War Strider": {
+      "title": "War Strider",
+      "faction": "automaton"
+    },
+    "Sabotage Orgo-Plasma Synthesis": {
+      "title": "Sabotage Orgo-Plasma Synthesis",
+      "faction": "automaton"
+    },
+    "Incendiary Rocket Raider": {
+      "title": "Incendiary Rocket Raider",
+      "faction": "automaton"
+    },
+    "Jet Brigade Hulk Scorcher": {
+      "title": "Jet Brigade Hulk Scorcher",
+      "faction": "automaton"
+    },
+    "Jet Brigade Commissar": {
+      "title": "Jet Brigade Commissar",
+      "faction": "automaton"
+    },
+    "Jet Brigade MG Raider": {
+      "title": "Jet Brigade MG Raider",
+      "faction": "automaton"
+    },
+    "Jet Brigade Trooper": {
+      "title": "Jet Brigade Trooper",
+      "faction": "automaton"
+    },
+    "Radical": {
+      "title": "Radical",
+      "faction": "automaton"
+    },
+    "Vox Engine": {
+      "title": "Vox Engine",
+      "faction": "automaton"
+    },
+    "Raze Strategic Infrastructure": {
+      "title": "Raze Strategic Infrastructure",
+      "faction": "automaton"
+    },
+    "Strider": {
+      "title": "Strider",
+      "faction": "automaton"
+    },
+    "Evacuate Colonists": {
+      "title": "Evacuate Colonists",
+      "faction": "illuminate"
+    },
+    "Retrieve Recon Craft Intel": {
+      "title": "Retrieve Recon Craft Intel",
+      "faction": "illuminate"
+    },
+    "Free Colony": {
+      "title": "Free Colony",
+      "faction": "illuminate"
+    },
+    "Cognitive Disruptor": {
+      "title": "Cognitive Disruptor",
+      "faction": "illuminate"
+    },
+    "Destroy Harvesters": {
+      "title": "Destroy Harvesters",
+      "faction": "illuminate"
+    },
+    "Overseer": {
+      "title": "Overseer",
+      "faction": "illuminate"
+    },
+    "Elevated Overseer": {
+      "title": "Elevated Overseer",
+      "faction": "illuminate"
+    },
+    "Harvester": {
+      "title": "Harvester",
+      "faction": "illuminate"
+    },
+    "Eliminate Overseers": {
+      "title": "Eliminate Overseers",
+      "faction": "illuminate"
+    },
+    "Monolith": {
+      "title": "Monolith",
+      "faction": "illuminate"
+    },
+    "Grounded Warp Ship": {
+      "title": "Grounded Warp Ship",
+      "faction": "illuminate"
+    },
+    "Lightning Spire": {
+      "title": "Lightning Spire",
+      "faction": "illuminate"
+    },
+    "Fleshmob": {
+      "title": "Fleshmob",
+      "faction": "illuminate"
+    },
+    "Crescent Overseer": {
+      "title": "Crescent Overseer",
+      "faction": "illuminate"
+    },
+    "Stingray": {
+      "title": "Stingray",
+      "faction": "illuminate"
+    },
+    "The Great Host": {
+      "title": "The Great Host",
+      "faction": "illuminate"
+    },
+    "Take Down Overship": {
+      "title": "Take Down Overship",
+      "faction": "illuminate"
+    },
+    "Leviathan": {
+      "title": "Leviathan",
+      "faction": "illuminate"
+    },
+    "Repel Invasion Fleet": {
+      "title": "Repel Invasion Fleet",
+      "faction": "illuminate"
+    },
+    "Gazer": {
+      "title": "Gazer",
+      "faction": "illuminate"
+    },
+    "Appropriators": {
+      "title": "Appropriators",
+      "faction": "illuminate"
+    },
+    "Veracitor": {
+      "title": "Veracitor",
+      "faction": "illuminate"
+    },
+    "Gatekeeper": {
+      "title": "Gatekeeper",
+      "faction": "illuminate"
+    },
+    "Obtruder": {
+      "title": "Obtruder",
+      "faction": "illuminate"
+    },
+    "Mindless Masses": {
+      "title": "Mindless Masses",
+      "faction": "illuminate"
+    },
+    "Destroy Exospire": {
+      "title": "Destroy Exospire",
+      "faction": "illuminate"
+    },
+    "Crusher": {
+      "title": "Crusher",
+      "faction": "illuminate"
+    },
+    "Destroy Gazer Spire": {
+      "title": "Destroy Gazer Spire",
+      "faction": "illuminate"
+    },
+    "Invasion Fleet": {
+      "title": "Invasion Fleet",
+      "faction": "illuminate"
+    },
+    "Blitz: Suppress Toxic Pollination": {
+      "title": "Blitz: Suppress Toxic Pollination",
+      "faction": "illuminate"
+    },
+    "Gazer Spire": {
+      "title": "Gazer Spire",
+      "faction": "illuminate"
+    },
+    "Voteless": {
+      "title": "Voteless",
+      "faction": "illuminate"
+    },
+    "Warp Ship": {
+      "title": "Warp Ship",
+      "faction": "illuminate"
+    },
+    "Watcher": {
+      "title": "Watcher",
+      "faction": "illuminate"
+    },
+    "Wretch": {
+      "title": "Wretch",
+      "faction": "illuminate"
+    },
+    "Vote Snatchers": {
+      "title": "Vote Snatchers",
+      "faction": "illuminate"
+    },
+    "Warp Gateway": {
+      "title": "Warp Gateway",
+      "faction": "illuminate"
+    }
+  }
+}

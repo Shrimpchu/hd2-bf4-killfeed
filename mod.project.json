@@ -1,0 +1,7 @@
+{
+ "kind": "lua",
+ "module": "mods/local/bf4_killfeed",
+ "option": "core",
+ "script": "src/main.lua",
+ "target": "mdl3"
+}

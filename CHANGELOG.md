@@ -1,0 +1,39 @@
+# Changelog
+
+## v0.8.4
+- Added dedicated BF4 ribbon earned sound effect (`ribbon:1`, 48 kHz stereo PCM16) played when each ribbon banner pops up.
+- Uploaded `ribbon:1` in audio stage 2 alongside streak pitch-up variants with pool `{ kill = 3, hit = 2, ribbon = 1 }`.
+
+## v0.8.3
+- Switched BF4 ribbon rendering from Lua `cv:rect` pixel runs to native `512×256` RGBA GPU textures & materials compiled via `gui_assets.py` (`core/9ba626afa44a3aa3.patch_0.gpu_resources`) and drawn via `cv:image()`.
+- Fixed Exosuit stomp/chassis kills (`combat_walker`, `combat_walker_breacher`, `combat_walker_shield`, `combat_walker_obsidian`) being misattributed to `EXO-55 Breakthrough Exosuit`; now resolves to the active called-in Exosuit model (`EXO-45`/`EXO-49`/`EXO-51`/`EXO-55`) or generic `EXOSUIT` while still crediting the Exosuit Ribbon.
+
+## v0.8.2
+- Fixed Exosuit and Tank kills (`avatar_helldiver` fallback / `combat_walker_*` / `vehicle/exo*`) being miscounted toward Melee Ribbon; added retroactive `melee` progress rollback when `player_kill_credited` resolves the real weapon.
+
+## v0.8.1
+- Removed semi-transparent backing box and blue accent bar from ribbon popups.
+- Moved ribbon typewriter title above the ribbon icon.
+
+## v0.8.0
+- Renamed elite unit bonus from `爆头奖励` / `HEADSHOT BONUS` to `中型击毙` / `中型擊斃` / `MEDIUM KILL`.
+- Added 16 BF4 Ribbons with scale-up pop-in, left-to-right typewriter cursor, FIFO queue, and unified fade-out, plus `ModOptionsMenu` ribbon toggles and sliders.
+
+## v0.7.5
+- Updated English language option labels to `Language (SC/TC/EN)` (`Auto / SC / TC / EN`).
+
+## v0.7.0 – v0.7.4
+- Added BF2042 hit/kill SFX with 8-step streak pitch-up (48 kHz stereo PCM16 via `MDL.audio`).
+- Added explosion-zone DoT attribution (e.g., `G-4 Gas`), `canister` → `爆炸桶`, friendly turret filtering, and reverse-typewriter cursor erase animation.
+
+## v0.6.1
+- Fixed `ModOptionsMenu` choice `default` (1-based index) and migrated sliders/callbacks.
+
+## v0.6.0
+- Integrated `ModOptionsMenu` live settings (`font_size`, `anim_speed`, `lang`, `show_arrow`, `y_pos`, `crosshair`, `follow_aim`).
+
+## v0.5.0
+- Added official `en` / `zh_cn` / `zh_tw` string table extracted from `9ba626afa44a3aa3`.
+
+## v0.4.0
+- Added Wiki full name lookup, `player_ammo()` capacity/mag fingerprinting, and `entity_damaged` entity name caching.
