@@ -1,15 +1,29 @@
 {
  "Version": 1,
  "Guid": "c56cf95f-aaf7-424f-aa76-45d8fd883303",
- "Name": "BF4 Kill Feedback v0.8.4",
- "Description": "仿《战地 4》多人模式击杀得分打字机反馈、16种战地4勋带横幅、准星命中/击杀标记与《战地 2042》连杀升调击杀音效。模块路径 mods/local/bf4_killfeed。需要 MDL3 3.0.0-dev.57+ 与 HD2 Data Hub 0.6.6。",
+ "Name": "BF4 Kill Feedback v0.8.5",
+ "Description": "仿《战地 4》多人模式击杀得分打字机反馈、16种战地4勋带横幅、准星命中/击杀标记与《战地 2042》连杀升调击杀音效（支持独立开关击杀/命中与勋带音效，可选屏蔽原版命中反馈与连杀提示）。模块路径 mods/local/bf4_killfeed。需要 MDL3 3.0.0-dev.57+ 与 HD2 Data Hub 0.6.6。",
  "IconPath": "cover.jpg",
  "Options": [
   {
    "Name": "核心 / Core（必选）",
-   "Description": "玩法脚本主体",
+   "Description": "战地4 击杀反馈、16种勋带横幅与音效主体",
    "Include": [
     "core"
+   ]
+  },
+  {
+   "Name": "屏蔽原版命中反馈 / Hide Vanilla Hitmarker（可选）",
+   "Description": "隐藏游戏原版准星命中反馈贴图，避免与本 Mod 准星反馈重叠",
+   "Include": [
+    "hide_hitmarker"
+   ]
+  },
+  {
+   "Name": "屏蔽原版连杀提示 / Hide Vanilla Killstreak（可选）",
+   "Description": "隐藏游戏原版底部连杀骷髅图标与 x连杀 计数文本（支持全部15种语言）",
+   "Include": [
+    "hide_killstreak"
    ]
   }
  ]

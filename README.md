@@ -1,4 +1,4 @@
-# BF4 Kill Feedback (`v0.8.4`)
+# BF4 Kill Feedback (`v0.8.5`)
 
 [简体中文](#简体中文) | [English](#english)
 
@@ -44,18 +44,23 @@
    | 手枪勋带 | 非爆炸/非能量类 `P-*` 副武器击杀 | 每 `10` 杀 |
    | 近战勋带 | 近战攻击或 `CQC-*` 近战武器击杀 | 每 `5` 杀 |
 
-3. **《战地 2042》连杀升调音效 + 勋带提示音**
+3. **《战地 2042》连杀升调音效 + 独立勋带提示音**
    - 内置 48 kHz 立体声 PCM16 音频资产，连续击杀时尾段自动升调（最多 8 级）。
    - 达成勋带时同步播放专属 `获得勋带` 音效。
+   - 在 `ModOptionsMenu` 中提供**独立开关**：`击杀/命中音效`（`bf4_kf_sfx_enabled`）与`勋带音效`（`bf4_kf_ribbon_sfx_enabled`）可分别单独开启或关闭。
 
-4. **准星命中/击杀标记与三语本地化**
+4. **准星命中/击杀标记、原版 HUD 屏蔽可选项与三语本地化**
    - 命中白色短标记、击杀红色外弹标记，支持跟随动态瞄准点。
-   - 内置官方简体中文 / 繁體中文 / English 三语名称库，并在 `ModOptionsMenu` 提供总开关、语言切换（`Auto / SC / TC / EN`）、字号、动画速度、小箭头、垂直位置、准星开关、音效开关/音量、勋带开关/大小/位置及船上测试预览。
+   - 提供两个 Mod 管理器**可选补丁**：
+     - **屏蔽原版命中反馈（Hide Vanilla Hitmarker）**：隐藏游戏原版准星命中贴图，避免与本 Mod 准星反馈重叠。
+     - **屏蔽原版连杀提示（Hide Vanilla Killstreak）**：隐藏游戏原版底部连杀骷髅图标与 `x连杀` 计数文本（支持全部 15 种游戏语言）。
+     > **兼容性提示**：若同时使用其他修改原版 HUD 图集或游戏语言文本表（strings）的 Mod，请按需勾选上述可选补丁，避免资源覆盖冲突。
+   - 内置官方简体中文 / 繁體中文 / English 三语名称库，并在 `ModOptionsMenu` 提供总开关、语言切换（`Auto / SC / TC / EN`）、字号、动画速度、小箭头、垂直位置、准星开关、击杀/命中音效开关、勋带音效开关、音效音量、勋带开关/大小/位置及船上测试预览。
 
 ### 环境依赖与安装
 
 - **前置依赖**：`MDL3 3.0.0-dev.57+` 与 `HD2 Data Hub 0.6.6`
-- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v0.8.4.zip`，使用 Mod 管理器导入并**部署（Deploy）**。
+- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v0.8.5.zip`，使用 Mod 管理器导入，按需勾选可选补丁后**部署（Deploy）**。
   > **注意**：由于本 Mod 包含原生 `.gpu_resources` 勋带贴图，请务必通过 Mod 管理器部署后进入游戏测试；若在未部署状态下于 MDL 面板直接热启动，贴图将无法加载。
 - **卸载**：在 Mod 管理器中停用并重新部署即可。
 
@@ -98,17 +103,22 @@ A Battlefield 4 multiplayer-style kill/score feed, 16 native GPU-textured BF4 Ri
    | Handgun Ribbon | Non-explosive / non-energy `P-*` sidearms | Every `10` kills |
    | Melee Ribbon | Melee attacks or `CQC-*` melee weapons | Every `5` kills |
 
-3. **BF2042 Streak Pitch-Up SFX & Ribbon Chime**
+3. **BF2042 Streak Pitch-Up SFX & Independent Ribbon Chime**
    - 48 kHz stereo PCM16 audio assets with up to 8-step streak pitch escalation on consecutive kills.
    - Dedicated ribbon-earned chime synchronized with each ribbon popup.
+   - **Independent SFX Toggles** in `ModOptionsMenu`: `Kill & Hit SFX` (`bf4_kf_sfx_enabled`) and `Ribbon SFX` (`bf4_kf_ribbon_sfx_enabled`) can be toggled separately.
 
-4. **Crosshair Hit/Killmarker & Trilingual `ModOptionsMenu`**
+4. **Crosshair Hit/Killmarker, Optional Vanilla HUD Suppression & Trilingual `ModOptionsMenu`**
    - White hitmarker and red killmarker with optional dynamic aim-point tracking.
-   - Official `SC / TC / EN` localization (`Auto / SC / TC / EN`), full `ModOptionsMenu` customization (scale, speed, Y-offset, arrow toggle, SFX volume, ribbon toggles/scale/Y-offset, and in-ship Test Preview).
+   - Two optional Mod Manager patch options:
+     - **Hide Vanilla Hitmarker**: Hides the vanilla crosshair hitmarker texture so it does not overlap with this mod's crosshair markers.
+     - **Hide Vanilla Killstreak**: Hides the vanilla bottom killstreak skull icon and `x#COUNT` text across all 15 supported game languages.
+     > **Compatibility Note**: If you use other mods that modify the vanilla HUD texture atlas or game localization strings, enable these optional patches selectively to avoid asset conflicts.
+   - Official `SC / TC / EN` localization (`Auto / SC / TC / EN`), full `ModOptionsMenu` customization (scale, speed, Y-offset, arrow toggle, independent kill/hit & ribbon SFX toggles, SFX volume, ribbon toggles/scale/Y-offset, and in-ship Test Preview).
 
 ### Requirements & Installation
 
 - **Requirements**: `MDL3 3.0.0-dev.57+` and `HD2 Data Hub 0.6.6`
-- **Installation**: Download `BF4_Kill_Feedback_v0.8.4.zip` from [Releases](../../releases), import it into your Mod Manager, and **Deploy**.
+- **Installation**: Download `BF4_Kill_Feedback_v0.8.5.zip` from [Releases](../../releases), import it into your Mod Manager, select desired optional patches, and **Deploy**.
   > **Note**: Because this mod ships native `.gpu_resources` ribbon textures, it must be deployed through your Mod Manager rather than hot-started undeployed from the MDL library.
 - **Uninstall**: Disable the mod in your Mod Manager and re-deploy.

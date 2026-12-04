@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.8.4).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.8.5).
 
 local M = {
     last_error = nil,
@@ -23,6 +23,7 @@ local CFG = {
     queue_interval = 0.16,
     scroll_speed = 7.5,
     sfx_enabled = true,
+    ribbon_sfx_enabled = true,
     sfx_volume = 80,
     ribbons_enabled = true,
     ribbon_scale = 1.0,
@@ -933,7 +934,7 @@ local function log_audio(msg)
 end
 
 function UTIL.drive_audio()
-    if not CFG.sfx_enabled then return end
+    if not CFG.sfx_enabled and not CFG.ribbon_sfx_enabled then return end
     local A = get_audio()
     if not A then return end
     local ns = 'bf4_killfeed'
@@ -1046,7 +1047,12 @@ function UTIL.drive_audio()
 end
 
 function UTIL.play_sfx(key, role, vol_scale)
-    if not CFG.sfx_enabled or CFG.sfx_volume <= 0 then return false end
+    if CFG.sfx_volume <= 0 then return false end
+    if role == 'ribbon' then
+        if not CFG.ribbon_sfx_enabled then return false end
+    else
+        if not CFG.sfx_enabled then return false end
+    end
     UTIL.drive_audio()
     local A = ST.audio_reg
     if not A then
@@ -2288,6 +2294,8 @@ function UTIL.apply_option(key, val)
         CFG.follow_aim = val
     elseif key == 'bf4_kf_sfx_enabled' and type(val) == 'boolean' then
         CFG.sfx_enabled = val
+    elseif key == 'bf4_kf_ribbon_sfx_enabled' and type(val) == 'boolean' then
+        CFG.ribbon_sfx_enabled = val
     elseif key == 'bf4_kf_sfx_volume' then
         CFG.sfx_volume = math.floor(UTIL.parse_mult(val, 0, 100, 80) + 0.5)
     elseif key == 'bf4_kf_ribbons_enabled' and type(val) == 'boolean' then
@@ -2466,13 +2474,24 @@ function UTIL.register_options(context)
             },
         },
         {
+            id = 'bf4_kf_ribbon_sfx_enabled',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'toggle',
+                label = tr('Ribbon SFX', '勋带音效', '勳帶音效'),
+                description = tr('Play sound effect when a BF4 ribbon is awarded.', '获得战地4勋带时播放提示音效。', '獲得戰地4勳帶時播放提示音效。'),
+                default = true,
+            },
+        },
+        {
             id = 'bf4_kf_sfx_volume',
             spec = {
                 mod = mod_title,
                 mod_id = 'mods/local/bf4_killfeed',
                 type = 'slider',
                 label = tr('SFX Volume', '音效音量', '音效音量'),
-                description = tr('Adjust kill and hit sound effect volume (0 - 100).', '调整击杀与命中音效的播放音量（0 ~ 100）。', '調整擊殺與命中音效的播放音量（0 ~ 100）。'),
+                description = tr('Adjust kill, hit, and ribbon sound effect volume (0 - 100).', '调整击杀、命中与勋带音效的播放音量（0 ~ 100）。', '調整擊殺、命中與勳帶音效的播放音量（0 ~ 100）。'),
                 min = 0,
                 max = 100,
                 step = 5,
@@ -3216,6 +3235,8 @@ function M.diagnostics()
         font_scale = CFG.feed_scale,
         anim_speed = CFG.anim_mult,
         show_arrow = CFG.show_arrow,
+        sfx_enabled = CFG.sfx_enabled,
+        ribbon_sfx_enabled = CFG.ribbon_sfx_enabled,
         in_mission = ST.in_mission,
         gui_ok = ST.gui_ref ~= nil,
         canvas_feed_ok = UI.cv_feed ~= nil,

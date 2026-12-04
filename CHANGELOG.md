@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.5
+- Split audio settings in `ModOptionsMenu` into two independent toggles: `Kill & Hit SFX` (`bf4_kf_sfx_enabled`) and `Ribbon SFX` (`bf4_kf_ribbon_sfx_enabled`).
+- Added two optional Mod Manager suppression patches:
+  - `hide_hitmarker`: hides the vanilla crosshair hitmarker texture & material.
+  - `hide_killstreak`: hides the vanilla killstreak skull icon in the HUD atlas and blanks `x#COUNT` across all 15 game languages.
+
 ## v0.8.4
 - Added dedicated BF4 ribbon earned sound effect (`ribbon:1`, 48 kHz stereo PCM16) played when each ribbon banner pops up.
 - Uploaded `ribbon:1` in audio stage 2 alongside streak pitch-up variants with pool `{ kill = 3, hit = 2, ribbon = 1 }`.
