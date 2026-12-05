@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.8.5).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.8.6).
 
 local M = {
     last_error = nil,
@@ -756,6 +756,27 @@ WEAPONS['g13 incendiary impact'] = WEAPONS['g 13 incendiary impact']
 WEAPONS['md8 gas mines'] = WEAPONS['md 8 gas mines']
 WEAPONS['mdi4 incendiary mines'] = WEAPONS['md i4 incendiary mines']
 WEAPONS['agm17 gas mortar sentry'] = WEAPONS['a gm 17 gas mortar sentry']
+WEAPONS['a las 98'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['a las 98 laser cannon sentry'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['las 98 laser sentry'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['alas98'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['alas98 laser sentry'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['laser sentry'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['sentry laser'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['turret laser'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['a ac 8'] = WEAPONS['a ac 8 autocannon sentry']
+WEAPONS['a arc 3'] = WEAPONS['a arc 3 tesla tower']
+WEAPONS['a flam 40'] = WEAPONS['a flam 40 flame sentry']
+WEAPONS['a g 16'] = WEAPONS['a g 16 gatling sentry']
+WEAPONS['a gm 17'] = WEAPONS['a gm 17 gas mortar sentry']
+WEAPONS['a m 12'] = WEAPONS['a m 12 mortar sentry']
+WEAPONS['a m 23'] = WEAPONS['a m 23 ems mortar sentry']
+WEAPONS['a mg 43'] = WEAPONS['a mg 43 machine gun sentry']
+WEAPONS['a mls 4x'] = WEAPONS['a mls 4x rocket sentry']
+WEAPONS['ax las 5'] = WEAPONS['ax las 5 rover']
+WEAPONS['ax arc 3'] = WEAPONS['ax arc 3 k 9']
+WEAPONS['e at 12'] = WEAPONS['e at 12 anti tank emplacement']
+WEAPONS['e mg 101'] = WEAPONS['e mg 101 hmg emplacement']
 WEAPONS['eat700 expendable napalm'] = WEAPONS['eat 700 expendable napalm']
 WEAPONS['canister'] = { en = 'EXPLOSIVE BARREL', zh_cn = '爆炸桶', zh_tw = '爆炸桶' }
 WEAPONS['habs barrel fuel'] = WEAPONS['canister']
@@ -1372,15 +1393,21 @@ function UTIL.lookup_weapon_name(raw)
         end
         return entry[lang] or entry.en
     end
-    -- Partial match against known weapon keys (e.g. "ar 23" inside longer string)
+    -- Partial match against known weapon keys (longest key wins, e.g. "a las 98" over "las 98")
     if n ~= '' then
+        local best_len = 0
+        local best_entry = nil
         for k, entry in pairs(WEAPONS) do
-            if #k >= 4 and string.find(n, k, 1, true) then
-                if entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
-                    entry = WEAPONS[ST.active_exosuit]
-                end
-                return entry[lang] or entry.en
+            if #k >= 4 and #k > best_len and string.find(n, k, 1, true) then
+                best_len = #k
+                best_entry = entry
             end
+        end
+        if best_entry then
+            if best_entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
+                best_entry = WEAPONS[ST.active_exosuit]
+            end
+            return best_entry[lang] or best_entry.en
         end
     end
     if #raw <= 32 and not string.find(raw, '_', 1, true) and not string.find(raw, '/', 1, true) then
@@ -2008,6 +2035,9 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     if string.find(wname, '爆炸桶', 1, true) or string.find(wname, '地狱火', 1, true) or string.find(wname, '地獄火', 1, true) then
         return 'demolition'
     end
+    if string.find(wname, '等离子', 1, true) or string.find(wname, '電漿', 1, true) then
+        return 'energy'
+    end
 
     local k = norm_ribbon_str(combined_raw)
     if k == '' then return nil end
@@ -2043,8 +2073,8 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
         return 'demolition'
     end
     if has_any_word(k, {
-        ' arc ', ' las ', ' plas ', ' blitzer ', ' quasar ', ' sickle ', ' scythe ', ' dagger ',
-        ' scorcher ', ' purifier ', ' loyalist ', ' talon ', ' accelerator ', ' double edge ', ' trident ',
+        ' arc ', ' las ', ' plas ', ' plasma ', ' sg 8p ', ' sg8p ', ' blitzer ', ' quasar ', ' sickle ', ' scythe ', ' dagger ',
+        ' scorcher ', ' purifier ', ' loyalist ', ' talon ', ' accelerator ', ' double edge ', ' trident ', ' epoch ', ' sai ', ' nova ', ' shear ',
     }) then
         return 'energy'
     end
