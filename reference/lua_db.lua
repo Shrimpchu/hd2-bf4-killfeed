@@ -489,7 +489,7 @@ local ENEMIES = {
     { pat = 'annihilator tank', tier = 'heavy', en = 'ANNIHILATOR TANK', zh_cn = '湮灭坦克', zh_tw = '殲滅者坦克' },
     { pat = 'charger behemoth', tier = 'heavy', en = 'CHARGER BEHEMOTH', zh_cn = '巨兽级强袭虫', zh_tw = '巨型衝鋒蟲' },
     { pat = 'heavy devastator', tier = 'elite', en = 'HEAVY DEVASTATOR', zh_cn = '重型蹂躏者', zh_tw = '重型破壞者' },
-    { pat = 'hulk obliterator', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹煞者', zh_tw = '巨型消滅者' },
+    { pat = 'hulk obliterator', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹杀者', zh_tw = '巨型消滅者' },
     { pat = 'predator stalker', tier = 'elite', en = 'PREDATOR STALKER', zh_cn = '掠食追踪虫', zh_tw = '掠食者跟蹤蟲' },
     { pat = 'alpha commander', tier = 'elite', en = 'ALPHA COMMANDER', zh_cn = '阿尔法指挥官', zh_tw = '阿爾法蟲族指揮官' },
     { pat = 'brood commander', tier = 'elite', en = 'BROOD COMMANDER', zh_cn = '虫族指挥官', zh_tw = '蟲族指揮官' },

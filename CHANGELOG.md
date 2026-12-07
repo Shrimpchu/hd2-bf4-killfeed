@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.7
+- Fixed `LAS-44 Nova` (and sibling `AR-23L`, `R-40`, `P-44`, `AMW-20`) kills being misattributed when `player_kill_credited` reports `sources[i].type` without `sources[i].name`: added `SOURCE_TYPE_WEAPONS` decimal/hex type ID lookup and general ribbon rollback on retroactive weapon patching.
+- Fixed `enemy/v1/automatons/siege_engine` being misidentified as `Factory Strider` (`移动工厂`); now maps to `VOX ENGINE` (`噪轰引擎` / `噪轟引擎`), plus Vox Engine type hashes.
+- Updated `Hulk Obliterator` Simplified Chinese (`zh_cn`) name to `巨型抹杀者` (keeping `zh_tw = '巨型消滅者'`).
+
 ## v0.8.6
 - Fixed `A/LAS-98` Laser Sentry kills being misidentified as `LAS-98 Laser Cannon`: added short-code/internal aliases for `A/*`, `AX/*`, and `E/*` sentries/drones/emplacements, and switched `UTIL.lookup_weapon_name` partial matching to longest-key-wins.
 - Fixed `SG-8P Punisher Plasma` (`SG-8P 等离子“制裁者”`) kills being counted toward Shotgun Ribbon instead of Energy Weapon Ribbon.

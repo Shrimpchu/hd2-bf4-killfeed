@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.8.6).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.8.7).
 
 local M = {
     last_error = nil,
@@ -645,7 +645,7 @@ local ENEMIES = {
     { pat = 'annihilator tank', tier = 'heavy', en = 'ANNIHILATOR TANK', zh_cn = '湮灭坦克', zh_tw = '殲滅者坦克' },
     { pat = 'charger behemoth', tier = 'heavy', en = 'CHARGER BEHEMOTH', zh_cn = '巨兽级强袭虫', zh_tw = '巨型衝鋒蟲' },
     { pat = 'heavy devastator', tier = 'elite', en = 'HEAVY DEVASTATOR', zh_cn = '重型蹂躏者', zh_tw = '重型破壞者' },
-    { pat = 'hulk obliterator', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹煞者', zh_tw = '巨型消滅者' },
+    { pat = 'hulk obliterator', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹杀者', zh_tw = '巨型消滅者' },
     { pat = 'predator stalker', tier = 'elite', en = 'PREDATOR STALKER', zh_cn = '掠食追踪虫', zh_tw = '掠食者跟蹤蟲' },
     { pat = 'alpha commander', tier = 'elite', en = 'ALPHA COMMANDER', zh_cn = '阿尔法指挥官', zh_tw = '阿爾法蟲族指揮官' },
     { pat = 'brood commander', tier = 'elite', en = 'BROOD COMMANDER', zh_cn = '虫族指挥官', zh_tw = '蟲族指揮官' },
@@ -821,12 +821,32 @@ WEAPONS['td110'] = WEAPONS['td 110 maelstrom']
 WEAPONS['td110 maelstrom'] = WEAPONS['td 110 maelstrom']
 WEAPONS['td110 maelstrom slot 2'] = WEAPONS['td 110 maelstrom']
 
-local TYPE_HASH_ENEMIES = {}
+WEAPONS['ar 23l liberator legacy'] = { en = 'AR-23L LIBERATOR LEGACY', zh_cn = 'AR-23L 解放者传承', zh_tw = 'AR-23L 解放者傳承' }
+WEAPONS['ar 23l'] = WEAPONS['ar 23l liberator legacy']
+
+local SOURCE_TYPE_WEAPONS = {
+    ['8347508405287998274'] = 'las 44 nova',
+    ['73D84EAAE8C75342'] = 'las 44 nova',
+    ['13261220132843116788'] = 'ar 23l liberator legacy',
+    ['B80951732A5F58F4'] = 'ar 23l liberator legacy',
+    ['4752105698603780953'] = 'r 40 sightliner',
+    ['41F2DEF484634B59'] = 'r 40 sightliner',
+    ['179559337717557904'] = 'p 44 mist',
+    ['027DEC442CC26A90'] = 'p 44 mist',
+    ['13264489371434957764'] = 'amw 20 apex',
+    ['B814EECE17533BC4'] = 'amw 20 apex',
+}
+
+local TYPE_HASH_ENEMIES = {
+    ['13557003672051169255'] = { tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
+    ['13557003672051170680'] = { tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
+    ['BC242702FB46B7E7'] = { tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
+}
 
 local INTERNAL_ENEMIES = {
     -- Automatons (most specific first)
     { pat = 'big walker turret cannon', tier = 'heavy', en = 'FACTORY STRIDER', zh_cn = '移动工厂', zh_tw = '移動工廠' },
-    { pat = 'siege engine', tier = 'heavy', en = 'FACTORY STRIDER', zh_cn = '移动工厂', zh_tw = '移動工廠' },
+    { pat = 'siege engine', tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
     { pat = 'assault walker', tier = 'elite', en = 'WAR STRIDER', zh_cn = '战争纵步者', zh_tw = '戰爭闊步者' },
     { pat = 'walker scout', tier = 'elite', en = 'SCOUT STRIDER', zh_cn = '侦察纵步者', zh_tw = '偵察闊步者' },
     { pat = 'tank heavycannon', tier = 'heavy', en = 'ANNIHILATOR TANK', zh_cn = '湮灭坦克', zh_tw = '殲滅者坦克' },
@@ -840,7 +860,7 @@ local INTERNAL_ENEMIES = {
     { pat = 'tank hull mg', tier = 'heavy', en = 'TANK', zh_cn = '坦克', zh_tw = '坦克' },
     { pat = 'lieutenant assault', tier = 'elite', en = 'HULK SCORCHER', zh_cn = '巨型炙炎者', zh_tw = '巨型灼焦者' },
     { pat = 'lieutenant artillery', tier = 'elite', en = 'HULK BRUISER', zh_cn = '巨型碾压者', zh_tw = '巨型殲滅者' },
-    { pat = 'lieutenant suppressor', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹煞者', zh_tw = '巨型消滅者' },
+    { pat = 'lieutenant suppressor', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹杀者', zh_tw = '巨型消滅者' },
     { pat = 'lieutenant', tier = 'elite', en = 'HULK', zh_cn = '巨型者', zh_tw = '巨型者' },
     { pat = 'soldier shield', tier = 'elite', en = 'HEAVY DEVASTATOR', zh_cn = '重型蹂躏者', zh_tw = '重型破壞者' },
     { pat = 'soldier rpg', tier = 'normal', en = 'ROCKET RAIDER', zh_cn = '火箭奇袭者', zh_tw = '火箭襲擊者' },
@@ -1355,8 +1375,22 @@ local function detect_exosuit_model(raw)
     return nil
 end
 
+function UTIL.lookup_weapon_type(type_val)
+    if type_val == nil or type_val == '' then return nil end
+    local key = string.upper(tostring(type_val))
+    key = string.gsub(key, '^0X', '')
+    local wkey = SOURCE_TYPE_WEAPONS[key]
+    if wkey and WEAPONS[wkey] then
+        local lang = get_lang()
+        return WEAPONS[wkey][lang] or WEAPONS[wkey].en
+    end
+    return nil
+end
+
 function UTIL.lookup_weapon_name(raw)
     if type(raw) ~= 'string' or raw == '' then return nil end
+    local tfound = UTIL.lookup_weapon_type(raw)
+    if tfound then return tfound end
     local cleaned = raw
     cleaned = string.gsub(cleaned, '^vehicle/', '')
     cleaned = string.gsub(cleaned, '^stratagem/', '')
@@ -1500,13 +1534,30 @@ function UTIL.resolve_weapon(ev, D)
            or string.find(string.lower(tostring(ev.killer_semantic_id or '')), 'avatar_helldiver', 1, true) ~= nil then
             is_avatar_kill = true
         end
+        for _, k in ipairs({ 'weapon_type', 'source_type', 'killer_type' }) do
+            local found = UTIL.lookup_weapon_type(ev[k])
+            if found then return found end
+        end
         for _, k in ipairs({ 'weapon_name', 'weapon', 'killer_name', 'killer_semantic_id', 'source_name', 'stratagem', 'strike_name' }) do
             local found = UTIL.lookup_weapon_name(ev[k])
             if found then return found end
         end
-        if type(ev.sources) == 'table' and type(ev.sources[1]) == 'table' then
-            local found = UTIL.lookup_weapon_name(ev.sources[1].name)
-            if found then return found end
+        if type(ev.sources) == 'table' then
+            local fallback_s = nil
+            for i = 1, #ev.sources do
+                local s = ev.sources[i]
+                if type(s) == 'table' then
+                    local found = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
+                    if found then
+                        if (tonumber(s.kills) or 1) > 0 then
+                            return found
+                        elseif not fallback_s then
+                            fallback_s = found
+                        end
+                    end
+                end
+            end
+            if fallback_s then return fallback_s end
         end
     end
 
@@ -1721,12 +1772,15 @@ function UTIL.patch_recent_weapon(weapon_name, count)
                and (ST.clock - (ln.created_at or 0)) <= 0.70 then
                 ln.phase2 = UTIL.make_phase2(weapon_name, ln.phase2.enemy)
                 ln.weapon_resolved_by_credit = true
-                if ln.ribbon_fallback_melee and ln.ribbon_credited_id == 'melee' then
-                    ST.ribbon_progress.melee = math.max(0, (ST.ribbon_progress.melee or 0) - 1)
+                local new_rid = UTIL.classify_ribbon_weapon(weapon_name, weapon_name)
+                if ln.ribbon_fallback_melee or (ln.ribbon_credited_id and ln.ribbon_credited_id ~= new_rid) then
+                    if ln.ribbon_credited_id and ST.ribbon_progress[ln.ribbon_credited_id] then
+                        ST.ribbon_progress[ln.ribbon_credited_id] = math.max(0, ST.ribbon_progress[ln.ribbon_credited_id] - 1)
+                    end
                     ln.ribbon_fallback_melee = false
-                    local ok_r, new_rid = pcall(UTIL.track_ribbon_kill, weapon_name, nil, weapon_name)
+                    local ok_r, credited_rid = pcall(UTIL.track_ribbon_kill, weapon_name, nil, weapon_name)
                     if ok_r then
-                        ln.ribbon_credited_id = new_rid
+                        ln.ribbon_credited_id = credited_rid
                     end
                 end
                 remaining = remaining - 1
@@ -1850,10 +1904,41 @@ end
 function UTIL.on_kill_credited(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
     local credit_weapon = nil
-    if type(ev.sources) == 'table' and type(ev.sources[1]) == 'table' and type(ev.sources[1].name) == 'string' then
-        ST.last_credit_source = ev.sources[1].name
-        ST.last_credit_source_ttl = 1.8
-        credit_weapon = UTIL.lookup_weapon_name(ST.last_credit_source)
+    if type(ev.sources) == 'table' then
+        local chosen_src = nil
+        local chosen_weapon = nil
+        for i = 1, #ev.sources do
+            local s = ev.sources[i]
+            if type(s) == 'table' then
+                local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
+                if w then
+                    if (tonumber(s.kills) or 1) > 0 then
+                        chosen_src = s
+                        chosen_weapon = w
+                        break
+                    elseif not chosen_weapon then
+                        chosen_src = s
+                        chosen_weapon = w
+                    end
+                end
+            end
+        end
+        if not chosen_src and type(ev.sources[1]) == 'table' then
+            chosen_src = ev.sources[1]
+        end
+        if chosen_src then
+            local src_key = nil
+            if UTIL.lookup_weapon_type(chosen_src.type) then
+                src_key = tostring(chosen_src.type)
+            elseif type(chosen_src.name) == 'string' and chosen_src.name ~= '' then
+                src_key = chosen_src.name
+            end
+            if src_key then
+                ST.last_credit_source = src_key
+                ST.last_credit_source_ttl = 1.8
+            end
+            credit_weapon = chosen_weapon
+        end
     end
 
     local credited = math.max(1, math.floor(tonumber(ev.kills) or 1))
