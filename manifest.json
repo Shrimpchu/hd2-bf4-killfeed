@@ -1,8 +1,8 @@
 {
  "Version": 1,
  "Guid": "c56cf95f-aaf7-424f-aa76-45d8fd883303",
- "Name": "BF4 Kill Feedback v0.8.7",
- "Description": "仿《战地 4》多人模式击杀得分打字机反馈、16种战地4勋带横幅、准星命中/击杀标记与《战地 2042》连杀升调击杀音效（支持独立开关击杀/命中与勋带音效，可选屏蔽原版命中反馈与连杀提示）。模块路径 mods/local/bf4_killfeed。需要 MDL3 3.0.0-dev.57+ 与 HD2 Data Hub 0.6.6。",
+ "Name": "BF4 Kill Feedback v0.9.0",
+ "Description": "仿《战地 4》多人模式击杀得分打字机反馈、16种战地4勋带横幅、准星命中/击杀标记与《战地 2042》MS-ADPCM 连杀升调击杀音效（已适配 Hub 0.7.0 原生击杀归因与真爆头检测，支持独立开关音效与可选屏蔽原版命中/连杀提示）。模块路径 mods/local/bf4_killfeed。需要 MDL3 3.0.0-dev.67+ 与 HD2 Data Hub 0.7.0（向下兼容 0.6.6）。",
  "IconPath": "cover.jpg",
  "Options": [
   {

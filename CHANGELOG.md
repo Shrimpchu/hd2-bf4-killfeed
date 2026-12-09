@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.0
+- Adapted to **MDL3 3.0.0-dev.67** and **HD2 Data Hub 0.7.0** (while remaining backward compatible with Hub 0.6.6).
+- Integrated `kill_attributed` event as the primary kill-attribution source (`means.kind / type / name / confidence`) with `entity_id` deduplication against `entity_killed`.
+- Added true **`爆头奖励 +25` / `爆頭獎勵 +25` / `HEADSHOT BONUS +25`** detection via Hub 0.7.0 `entity_damaged.zones` (`z.name == 'head'`) and `kill_head` SFX trigger.
+- Re-encoded all 20 embedded SFX clips from 48 kHz PCM16 to **MS-ADPCM** via `audio_adpcm.py`, reducing `src/main.lua` from ~3.95 MB to ~1.15 MB (~74% audio reduction).
+
 ## v0.8.7
 - Fixed `LAS-44 Nova` (and sibling `AR-23L`, `R-40`, `P-44`, `AMW-20`) kills being misattributed when `player_kill_credited` reports `sources[i].type` without `sources[i].name`: added `SOURCE_TYPE_WEAPONS` decimal/hex type ID lookup and general ribbon rollback on retroactive weapon patching.
 - Fixed `enemy/v1/automatons/siege_engine` being misidentified as `Factory Strider` (`移动工厂`); now maps to `VOX ENGINE` (`噪轰引擎` / `噪轟引擎`), plus Vox Engine type hashes.
