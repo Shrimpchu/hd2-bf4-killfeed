@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.2
+- Added official `en / zh_cn / zh_tw` names for December 8 enemy units (`Crusher` / `粉碎者`, `Veracitor` / `证真者`, `Gatekeeper` / `御门者`, `Outcast Seeker/Slasher/Tracker`, `Baneful Sentinel`, `Prophet Illusionist`, `Zealot`, `Radical` / `激进先锋`, `Agitator` / `惑乱者`, `Cyborg Hound`, `Conflagration Devastator`, `Incendiary MG Devastator`, `Advanced Devastator`, `Pyro Trooper`, `Hulk Firebomber`, `Brood Warden`, `Rupture Charger/Spewer/Warrior`, `Spore Charger`, `Predator Hunter/Stalker`).
+- Fixed delayed cook-off kill attribution (e.g. `Vox Engine` / `噪轰引擎` cook-off death): tracks the player's attacking weapon per enemy `entity_id` on `entity_damaged` (`ST.last_dmg_weapon`, 20s TTL) and checks `downed_by_*` / `killer_self` / `killer_from_down` before falling back to held weapon or melee.
+
 ## v0.9.1
 - Rebuilt `hide_killstreak` optional patch (`patches/hide_killstreak/9ba626afa44a3aa3.patch_0` 15 language `strings` tables and `patch_1` HUD icon atlas `0xF9A3F22A93EEDCBD`) directly from the December 8 Helldivers 2 game update so all HUD icon UVs remain aligned.
 

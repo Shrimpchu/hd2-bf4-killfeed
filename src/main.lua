@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.1).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.2).
 
 local M = {
     last_error = nil,
@@ -100,6 +100,8 @@ local ST = {
     active_exosuit = nil,
     headshot_marks = {},
     headshot_order = {},
+    last_dmg_weapon = {},
+    last_dmg_order = {},
     hub_070 = false,
 }
 
@@ -867,11 +869,19 @@ local INTERNAL_ENEMIES = {
     { pat = 'lieutenant assault', tier = 'elite', en = 'HULK SCORCHER', zh_cn = '巨型炙炎者', zh_tw = '巨型灼焦者' },
     { pat = 'lieutenant artillery', tier = 'elite', en = 'HULK BRUISER', zh_cn = '巨型碾压者', zh_tw = '巨型殲滅者' },
     { pat = 'lieutenant suppressor', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹杀者', zh_tw = '巨型消滅者' },
+    { pat = 'lieutenant ivory legion assault', tier = 'elite', en = 'HULK FIREBOMBER', zh_cn = '巨型烈焰轰炸者', zh_tw = '巨型火焰炸彈兵' },
     { pat = 'lieutenant', tier = 'elite', en = 'HULK', zh_cn = '巨型者', zh_tw = '巨型者' },
+    { pat = 'soldier shotgun ivory legion', tier = 'elite', en = 'CONFLAGRATION DEVASTATOR', zh_cn = '烈火蹂躏者', zh_tw = '烈火破壞者' },
+    { pat = 'soldier mg ivory legion', tier = 'elite', en = 'INCENDIARY MG DEVASTATOR', zh_cn = '燃烧机枪蹂躏者', zh_tw = '燃燒機槍破壞者' },
+    { pat = 'conflagration devastator', tier = 'elite', en = 'CONFLAGRATION DEVASTATOR', zh_cn = '烈火蹂躏者', zh_tw = '烈火破壞者' },
+    { pat = 'incendiary mg devastator', tier = 'elite', en = 'INCENDIARY MG DEVASTATOR', zh_cn = '燃烧机枪蹂躏者', zh_tw = '燃燒機槍破壞者' },
+    { pat = 'advanced devastator', tier = 'elite', en = 'ADVANCED DEVASTATOR', zh_cn = '进阶蹂躏者', zh_tw = '高階破壞者' },
     { pat = 'soldier shield', tier = 'elite', en = 'HEAVY DEVASTATOR', zh_cn = '重型蹂躏者', zh_tw = '重型破壞者' },
     { pat = 'soldier rpg', tier = 'normal', en = 'ROCKET RAIDER', zh_cn = '火箭奇袭者', zh_tw = '火箭襲擊者' },
     { pat = 'soldier mg', tier = 'normal', en = 'MG RAIDER', zh_cn = '机枪奇袭者', zh_tw = '機槍襲擊者' },
     { pat = 'conscript backpack lmg', tier = 'normal', en = 'MG RAIDER', zh_cn = '机枪奇袭者', zh_tw = '機槍襲擊者' },
+    { pat = 'conscript flamer', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
+    { pat = 'pyro trooper', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
     { pat = 'soldier jumppack', tier = 'normal', en = 'JET BRIGADE TROOPER', zh_cn = '喷气旅装甲兵', zh_tw = '噴射隊騎兵' },
     { pat = 'conscript jump', tier = 'normal', en = 'JET BRIGADE TROOPER', zh_cn = '喷气旅装甲兵', zh_tw = '噴射隊騎兵' },
     { pat = 'conscript commander jump', tier = 'normal', en = 'JET BRIGADE TROOPER', zh_cn = '喷气旅装甲兵', zh_tw = '噴射隊騎兵' },
@@ -879,7 +889,11 @@ local INTERNAL_ENEMIES = {
     { pat = 'conscript elite', tier = 'normal', en = 'MARAUDER', zh_cn = '劫掠者', zh_tw = '掠奪者' },
     { pat = 'conscript', tier = 'normal', en = 'TROOPER', zh_cn = '装甲兵', zh_tw = '騎兵' },
     { pat = 'soldier', tier = 'elite', en = 'DEVASTATOR', zh_cn = '蹂躏者', zh_tw = '破壞者' },
-    { pat = 'cyborg elite', tier = 'elite', en = 'CYBORG ELITE', zh_cn = '生化人精英', zh_tw = '生化人菁英' },
+    { pat = 'cyborg elite rusher', tier = 'elite', en = 'RADICAL', zh_cn = '激进先锋', zh_tw = '激進份子' },
+    { pat = 'cyborg elite', tier = 'elite', en = 'AGITATOR', zh_cn = '惑乱者', zh_tw = '煽動者' },
+    { pat = 'cyborg hound', tier = 'normal', en = 'CYBORG HOUND', zh_cn = '生化猎犬', zh_tw = '生化獵犬' },
+    { pat = 'radical', tier = 'elite', en = 'RADICAL', zh_cn = '激进先锋', zh_tw = '激進份子' },
+    { pat = 'agitator', tier = 'elite', en = 'AGITATOR', zh_cn = '惑乱者', zh_tw = '煽動者' },
     { pat = 'turret', tier = 'elite', en = 'CANNON TURRET', zh_cn = '炮塔', zh_tw = '砲塔' },
     { pat = 'spawner', tier = 'heavy', en = 'AUTOMATON FABRICATOR', zh_cn = '机器人制造厂', zh_tw = '機器人製造廠' },
 
@@ -890,6 +904,18 @@ local INTERNAL_ENEMIES = {
     { pat = 'tripod', tier = 'heavy', en = 'HARVESTER', zh_cn = '猎杀器', zh_tw = '收割機' },
     { pat = 'illuminate attack ship', tier = 'heavy', en = 'STINGRAY', zh_cn = '刺魟', zh_tw = '魟艦' },
     { pat = 'illuminate dropship', tier = 'heavy', en = 'WARP SHIP', zh_cn = '穿梭舰', zh_tw = '傳送艇' },
+    { pat = 'bodyhorror helmetguy', tier = 'heavy', en = 'CRUSHER', zh_cn = '粉碎者', zh_tw = '粉碎者' },
+    { pat = 'crusher', tier = 'heavy', en = 'CRUSHER', zh_cn = '粉碎者', zh_tw = '粉碎者' },
+    { pat = 'exomech melee', tier = 'heavy', en = 'VERACITOR', zh_cn = '证真者', zh_tw = '真實者' },
+    { pat = 'veracitor', tier = 'heavy', en = 'VERACITOR', zh_cn = '证真者', zh_tw = '真實者' },
+    { pat = 'exomech ranged', tier = 'heavy', en = 'GATEKEEPER', zh_cn = '御门者', zh_tw = '守門者' },
+    { pat = 'gatekeeper', tier = 'heavy', en = 'GATEKEEPER', zh_cn = '御门者', zh_tw = '守門者' },
+    { pat = 'outcast seeker', tier = 'normal', en = 'OUTCAST SEEKER', zh_cn = '逐觅光弃者', zh_tw = '光棄追尋者' },
+    { pat = 'outcast slasher', tier = 'normal', en = 'OUTCAST SLASHER', zh_cn = '狂刃光弃者', zh_tw = '光棄殺戮者' },
+    { pat = 'outcast tracker', tier = 'normal', en = 'OUTCAST TRACKER', zh_cn = '循踪光弃者', zh_tw = '光棄追蹤者' },
+    { pat = 'baneful sentinel', tier = 'elite', en = 'BANEFUL SENTINEL', zh_cn = '祸患光能哨兵', zh_tw = '邪惡哨兵' },
+    { pat = 'prophet illusionist', tier = 'heavy', en = 'PROPHET ILLUSIONIST', zh_cn = '先知幻光大师', zh_tw = '先知幻光大師' },
+    { pat = 'zealot', tier = 'elite', en = 'ZEALOT', zh_cn = '狂热战士', zh_tw = '狂熱者' },
     { pat = 'bodyhorror bladed', tier = 'elite', en = 'FLESHMOB', zh_cn = '肉瘤体', zh_tw = '血肉暴徒' },
     { pat = 'meatglue', tier = 'elite', en = 'FLESHMOB', zh_cn = '肉瘤体', zh_tw = '血肉暴徒' },
     { pat = 'jet champion', tier = 'elite', en = 'ELEVATED OVERSEER', zh_cn = '崇高监视者', zh_tw = '高級監督者' },
@@ -903,16 +929,25 @@ local INTERNAL_ENEMIES = {
     -- Terminids
     { pat = 'hive lord', tier = 'heavy', en = 'HIVE LORD', zh_cn = '霸王虫', zh_tw = '霸王蟲' },
     { pat = 'dragon', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '龙蟑', zh_tw = '龍蟑' },
+    { pat = 'charger burrower', tier = 'heavy', en = 'RUPTURE CHARGER', zh_cn = '爆裂强袭虫', zh_tw = '裂破衝鋒蟲' },
+    { pat = 'rupture charger', tier = 'heavy', en = 'RUPTURE CHARGER', zh_cn = '爆裂强袭虫', zh_tw = '裂破衝鋒蟲' },
+    { pat = 'charger acid', tier = 'heavy', en = 'SPORE CHARGER', zh_cn = '孢子强袭虫', zh_tw = '孢子衝鋒蟲' },
+    { pat = 'spore charger', tier = 'heavy', en = 'SPORE CHARGER', zh_cn = '孢子强袭虫', zh_tw = '孢子衝鋒蟲' },
     { pat = 'charger bull', tier = 'heavy', en = 'CHARGER BEHEMOTH', zh_cn = '巨兽级强袭虫', zh_tw = '巨型衝鋒蟲' },
     { pat = 'charger tier2', tier = 'heavy', en = 'CHARGER BEHEMOTH', zh_cn = '巨兽级强袭虫', zh_tw = '巨型衝鋒蟲' },
+    { pat = 'boomer burrower', tier = 'elite', en = 'RUPTURE SPEWER', zh_cn = '爆裂喷涌虫', zh_tw = '裂破嘔吐蟲' },
+    { pat = 'rupture spewer', tier = 'elite', en = 'RUPTURE SPEWER', zh_cn = '爆裂喷涌虫', zh_tw = '裂破嘔吐蟲' },
     { pat = 'boomer nurser', tier = 'elite', en = 'NURSING SPEWER', zh_cn = '抚育喷涌虫', zh_tw = '噴射蟲' },
     { pat = 'boomer', tier = 'elite', en = 'BILE SPEWER', zh_cn = '吐酸喷涌虫', zh_tw = '膽汁噴吐蟲' },
     { pat = 'warrior big tier2', tier = 'elite', en = 'ALPHA COMMANDER', zh_cn = '阿尔法指挥官', zh_tw = '阿爾法蟲族指揮官' },
     { pat = 'warrior big', tier = 'elite', en = 'BROOD COMMANDER', zh_cn = '虫族指挥官', zh_tw = '蟲族指揮官' },
     { pat = 'warrior tier 2 guard', tier = 'elite', en = 'HIVE GUARD', zh_cn = '虫窝护卫', zh_tw = '守穴蟲' },
     { pat = 'warrior plus', tier = 'elite', en = 'HIVE GUARD', zh_cn = '虫窝护卫', zh_tw = '守穴蟲' },
+    { pat = 'brood warden', tier = 'elite', en = 'BROOD WARDEN', zh_cn = '虫族守卫', zh_tw = '蟲族看守者' },
     { pat = 'warrior acid', tier = 'normal', en = 'BILE WARRIOR', zh_cn = '吐酸武斗虫', zh_tw = '膽汁武鬥蟲' },
-    { pat = 'warrior burrower', tier = 'normal', en = 'RUPTURE WARRIOR', zh_cn = '破土武斗虫', zh_tw = '破土武鬥蟲' },
+    { pat = 'warrior burrower', tier = 'normal', en = 'RUPTURE WARRIOR', zh_cn = '爆裂武斗虫', zh_tw = '裂破武鬥蟲' },
+    { pat = 'predator hunter', tier = 'normal', en = 'PREDATOR HUNTER', zh_cn = '掠食追猎虫', zh_tw = '掠食者狩獵蟲' },
+    { pat = 'predator stalker', tier = 'elite', en = 'PREDATOR STALKER', zh_cn = '掠食追踪虫', zh_tw = '掠食者跟蹤蟲' },
     { pat = 'scavenger spitter', tier = 'normal', en = 'BILE SPITTER', zh_cn = '吐酸虫', zh_tw = '膽汁噴吐幼蟲' },
     { pat = 'scavenger gloom', tier = 'normal', en = 'SPORE BURST SCAVENGER', zh_cn = '孢裂食腐虫', zh_tw = '孢裂清掃蟲' },
     { pat = 'impaler tentacle', tier = 'heavy', en = 'IMPALER', zh_cn = '穿刺虫', zh_tw = '穿刺蟲' },
@@ -1327,6 +1362,8 @@ function UTIL.reset_runtime()
     ST.seen_kill_order = {}
     ST.headshot_marks = {}
     ST.headshot_order = {}
+    ST.last_dmg_weapon = {}
+    ST.last_dmg_order = {}
     ST.recent_ekills = {}
     ST.pending_credits = {}
     ST.last_credit_source = nil
@@ -1533,26 +1570,86 @@ function UTIL.classify_enemy(ev)
     return raw_name or T('hostile'), tier
 end
 
+function UTIL.resolve_ammo_weapon(D)
+    if not D or type(D.player_ammo) ~= 'function' then return nil, nil end
+    local ok, ammo = pcall(D.player_ammo)
+    if not ok or type(ammo) ~= 'table' then return nil, nil end
+    local w = ammo.weapon or ammo
+    if type(w) ~= 'table' then return nil, nil end
+
+    local lang = get_lang()
+    local found = UTIL.lookup_weapon_name(w.name or w.entity)
+    if found then return found, nil end
+
+    local slot_raw = string.lower(tostring(w.slot or w.category or ''))
+    local slot = 'primary'
+    if string.find(slot_raw, 'secondary', 1, true) or string.find(slot_raw, 'sidearm', 1, true) or slot_raw == '2' then
+        slot = 'secondary'
+    elseif string.find(slot_raw, 'support', 1, true) or slot_raw == '3' then
+        slot = 'support'
+    elseif string.find(slot_raw, 'stratagem', 1, true) then
+        slot = 'stratagem'
+    end
+
+    local cap = tonumber(w.capacity)
+    local mags = tonumber(w.mags_max or w.spare_magazines or w.spare_rounds)
+    if cap then
+        local wkey = nil
+        if mags then
+            local k1 = string.format('%s:%d:%d', slot, math.floor(cap), math.floor(mags))
+            wkey = WEAPON_FP[k1] or WEAPON_FP[string.format('%d:%d', math.floor(cap), math.floor(mags))]
+        end
+        if not wkey then
+            wkey = WEAPON_FP[string.format('%s:%d', slot, math.floor(cap))]
+        end
+        if wkey and WEAPONS[wkey] then
+            return WEAPONS[wkey][lang] or WEAPONS[wkey].en, nil
+        end
+    end
+
+    if slot == 'secondary' then return nil, T('secondary') end
+    if slot == 'support' then return nil, T('support') end
+    if slot == 'stratagem' then return nil, T('stratagem') end
+    if slot_raw ~= '' then return nil, T('primary') end
+    return nil, nil
+end
+
 function UTIL.resolve_weapon(ev, D)
     local lang = get_lang()
     local is_avatar_kill = false
     ST.last_kill_was_fallback_melee = false
+    local eid = type(ev) == 'table' and (ev.entity_id or (type(ev.victim) == 'table' and ev.victim.id) or (type(ev.entity) == 'table' and ev.entity.id)) or nil
+    local dmg_rec = eid and ST.last_dmg_weapon[tostring(eid)] or nil
+    if dmg_rec and (ST.clock - dmg_rec.at) > 20.0 then
+        dmg_rec = nil
+    end
+    local is_delayed_cookoff = type(ev) == 'table' and (
+        ev.killer_self == true
+        or ev.killer_from_down == true
+        or (dmg_rec ~= nil and (ST.clock - dmg_rec.at) >= 1.0 and type(ev.means) == 'table' and ev.means.confidence == 'held')
+    )
+
     if type(ev) == 'table' then
         if ev.killer_name == 'avatar_helldiver'
            or string.find(string.lower(tostring(ev.killer_semantic_id or '')), 'avatar_helldiver', 1, true) ~= nil then
             is_avatar_kill = true
         end
         if type(ev.means) == 'table' and ev.means.confidence ~= 'none' then
-            local mfound = UTIL.lookup_weapon_type(ev.means.type) or UTIL.lookup_weapon_name(ev.means.name)
-            if mfound then return mfound end
+            if ev.means.confidence ~= 'held' or not is_delayed_cookoff then
+                local mfound = UTIL.lookup_weapon_type(ev.means.type) or UTIL.lookup_weapon_name(ev.means.name)
+                if mfound then return mfound end
+            end
         end
-        for _, k in ipairs({ 'weapon_type', 'source_type', 'killer_type' }) do
+        for _, k in ipairs({ 'weapon_type', 'source_type', 'killer_type', 'downed_by_type' }) do
             local found = UTIL.lookup_weapon_type(ev[k])
             if found then return found end
         end
-        for _, k in ipairs({ 'weapon_name', 'weapon', 'killer_name', 'killer_semantic_id', 'source_name', 'stratagem', 'strike_name' }) do
+        for _, k in ipairs({ 'weapon_name', 'weapon', 'killer_name', 'killer_semantic_id', 'downed_by_name', 'downed_by_semantic_id', 'source_name', 'stratagem', 'strike_name' }) do
             local found = UTIL.lookup_weapon_name(ev[k])
             if found then return found end
+        end
+        if is_delayed_cookoff and dmg_rec and dmg_rec.weapon then
+            return dmg_rec.weapon
         end
         if type(ev.sources) == 'table' then
             local fallback_s = nil
@@ -1622,60 +1719,26 @@ function UTIL.resolve_weapon(ev, D)
                 end
             end
         end
+        if dmg_rec and dmg_rec.weapon then
+            return dmg_rec.weapon
+        end
         ST.last_kill_was_fallback_melee = true
         return T('melee')
     end
 
-    if D and type(D.player_ammo) == 'function' then
-        local ok, ammo = pcall(D.player_ammo)
-        if ok and type(ammo) == 'table' then
-            local w = ammo.weapon or ammo
-            if type(w) == 'table' then
-                local found = UTIL.lookup_weapon_name(w.name or w.entity)
-                if found then return found end
-
-                local slot_raw = string.lower(tostring(w.slot or w.category or ''))
-                local slot = 'primary'
-                if string.find(slot_raw, 'secondary', 1, true) or string.find(slot_raw, 'sidearm', 1, true) or slot_raw == '2' then
-                    slot = 'secondary'
-                elseif string.find(slot_raw, 'support', 1, true) or slot_raw == '3' then
-                    slot = 'support'
-                elseif string.find(slot_raw, 'stratagem', 1, true) then
-                    slot = 'stratagem'
-                end
-
-                local cap = tonumber(w.capacity)
-                local mags = tonumber(w.mags_max or w.spare_magazines or w.spare_rounds)
-                if cap then
-                    local wkey = nil
-                    if mags then
-                        local k1 = string.format('%s:%d:%d', slot, math.floor(cap), math.floor(mags))
-                        wkey = WEAPON_FP[k1] or WEAPON_FP[string.format('%d:%d', math.floor(cap), math.floor(mags))]
-                    end
-                    if not wkey then
-                        wkey = WEAPON_FP[string.format('%s:%d', slot, math.floor(cap))]
-                    end
-                    if wkey and WEAPONS[wkey] then
-                        return WEAPONS[wkey][lang] or WEAPONS[wkey].en
-                    end
-                end
-
-                if ST.last_strike and ST.last_strike_ttl > 0 then
-                    local sfound = UTIL.lookup_weapon_name(ST.last_strike)
-                    if sfound then return sfound end
-                end
-
-                if slot == 'secondary' then return T('secondary') end
-                if slot == 'support' then return T('support') end
-                if slot == 'stratagem' then return T('stratagem') end
-                if slot_raw ~= '' then return T('primary') end
-            end
-        end
-    end
+    local ammo_w, ammo_slot_label = UTIL.resolve_ammo_weapon(D)
+    if ammo_w then return ammo_w end
 
     if ST.last_strike and ST.last_strike_ttl > 0 then
         local sfound = UTIL.lookup_weapon_name(ST.last_strike)
         if sfound then return sfound end
+    end
+
+    if dmg_rec and dmg_rec.weapon then
+        return dmg_rec.weapon
+    end
+    if ammo_slot_label then
+        return ammo_slot_label
     end
 
     return T('primary')
@@ -1835,6 +1898,7 @@ function UTIL.emit_kill(ev, D, resolved_weapon_override)
                 is_headshot = true
             end
             ST.headshot_marks[hkey] = nil
+            ST.last_dmg_weapon[hkey] = nil
         end
     end
 
@@ -2341,15 +2405,35 @@ function UTIL.subs_healthy(D)
     return true
 end
 
-function UTIL.on_entity_damaged(ev)
+function UTIL.on_entity_damaged(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
-    if ev.local_attacker ~= true or ev.enemy ~= true or type(ev.zones) ~= 'table' then return end
+    if ev.local_attacker ~= true or ev.enemy ~= true then return end
     local eid = ev.entity_id or (type(ev.entity) == 'table' and ev.entity.id)
     if eid == nil then return end
+    local hkey = tostring(eid)
+
+    local dmg_w = UTIL.lookup_weapon_type(ev.attacker_type)
+        or UTIL.lookup_weapon_name(ev.attacker_name)
+        or UTIL.lookup_weapon_name(ev.attacker_semantic_id)
+    if not dmg_w then
+        local ammo_w = UTIL.resolve_ammo_weapon(D)
+        dmg_w = ammo_w or (ST.last_strike and ST.last_strike_ttl > 0 and UTIL.lookup_weapon_name(ST.last_strike)) or nil
+    end
+    if dmg_w then
+        if not ST.last_dmg_weapon[hkey] then
+            ST.last_dmg_order[#ST.last_dmg_order + 1] = hkey
+            if #ST.last_dmg_order > 128 then
+                local old = table.remove(ST.last_dmg_order, 1)
+                ST.last_dmg_weapon[old] = nil
+            end
+        end
+        ST.last_dmg_weapon[hkey] = { weapon = dmg_w, at = ST.clock }
+    end
+
+    if type(ev.zones) ~= 'table' then return end
     for i = 1, #ev.zones do
         local z = ev.zones[i]
         if type(z) == 'table' and z.name == 'head' and (z.destroyed == true or (tonumber(z.damage) or 0) > 0) then
-            local hkey = tostring(eid)
             if not ST.headshot_marks[hkey] then
                 ST.headshot_order[#ST.headshot_order + 1] = hkey
                 if #ST.headshot_order > 128 then
@@ -2392,6 +2476,11 @@ function UTIL.on_kill_attributed(k, D)
         position = k.position,
         killer_name = k.killer_name,
         killer_type = k.killer_type,
+        killer_self = k.killer_self,
+        killer_from_down = k.killer_from_down,
+        downed_by_type = k.downed_by_type,
+        downed_by_name = k.downed_by_name,
+        downed_by_semantic_id = k.downed_by_semantic_id,
         means = k.means,
     }
     UTIL.on_entity_killed(ev, D)
