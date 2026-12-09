@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.9.1
+- Rebuilt `hide_killstreak` optional patch (`patches/hide_killstreak/9ba626afa44a3aa3.patch_0` 15 language `strings` tables and `patch_1` HUD icon atlas `0xF9A3F22A93EEDCBD`) directly from the December 8 Helldivers 2 game update so all HUD icon UVs remain aligned.
+
 ## v0.9.0
 - Adapted to **MDL3 3.0.0-dev.67** and **HD2 Data Hub 0.7.0** (while remaining backward compatible with Hub 0.6.6).
 - Integrated `kill_attributed` event as the primary kill-attribution source (`means.kind / type / name / confidence`) with `entity_id` deduplication against `entity_killed`.
