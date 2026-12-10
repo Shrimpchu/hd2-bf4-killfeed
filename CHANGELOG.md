@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.3
+- Added `DoT Hit SFX (Fire / Gas)` (`bf4_kf_dot_sfx_enabled`) toggle in `ModOptionsMenu` to mute hit sound effects for damage-over-time (fire/burn, gas/acid) ticks while keeping direct weapon hit SFX and visual hitmarkers active.
+- Fixed burning/fire DoT kills misidentifying the kill weapon as `FLAM-66 Torcher` (`火炬手`): excluded heat-based laser weapons (`ammo_type == 'heat'`) from `WEAPON_FP` capacity-100 matching, prevented self-DoT `entity_damaged` events from overwriting cached weapon attribution, and checked `recent_zones` for `killer_self` / `confidence == 'none'` kills.
+- Added `Hitmarker Size` (`bf4_kf_hitmarker_scale`, `0.5`–`2.0`) slider in `ModOptionsMenu` to scale crosshair hit/killmarker dimensions and line thickness.
+
 ## v0.9.2
 - Added official `en / zh_cn / zh_tw` names for December 8 enemy units (`Crusher` / `粉碎者`, `Veracitor` / `证真者`, `Gatekeeper` / `御门者`, `Outcast Seeker/Slasher/Tracker`, `Baneful Sentinel`, `Prophet Illusionist`, `Zealot`, `Radical` / `激进先锋`, `Agitator` / `惑乱者`, `Cyborg Hound`, `Conflagration Devastator`, `Incendiary MG Devastator`, `Advanced Devastator`, `Pyro Trooper`, `Hulk Firebomber`, `Brood Warden`, `Rupture Charger/Spewer/Warrior`, `Spore Charger`, `Predator Hunter/Stalker`).
 - Fixed delayed cook-off kill attribution (e.g. `Vox Engine` / `噪轰引擎` cook-off death): tracks the player's attacking weapon per enemy `entity_id` on `entity_damaged` (`ST.last_dmg_weapon`, 20s TTL) and checks `downed_by_*` / `killer_self` / `killer_from_down` before falling back to held weapon or melee.

@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.2).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.3).
 
 local M = {
     last_error = nil,
@@ -19,10 +19,12 @@ local CFG = {
     streak_window = 4.0,
     crosshair_enabled = true,
     follow_aim = true,
+    hitmarker_scale = 1.0,
     max_lines = 7,
     queue_interval = 0.16,
     scroll_speed = 7.5,
     sfx_enabled = true,
+    dot_sfx_enabled = true,
     ribbon_sfx_enabled = true,
     sfx_volume = 80,
     ribbons_enabled = true,
@@ -102,6 +104,8 @@ local ST = {
     headshot_order = {},
     last_dmg_weapon = {},
     last_dmg_order = {},
+    last_direct_hit_at = -10,
+    last_self_dot_at = -10,
     hub_070 = false,
 }
 
@@ -1364,6 +1368,8 @@ function UTIL.reset_runtime()
     ST.headshot_order = {}
     ST.last_dmg_weapon = {}
     ST.last_dmg_order = {}
+    ST.last_direct_hit_at = -10
+    ST.last_self_dot_at = -10
     ST.recent_ekills = {}
     ST.pending_credits = {}
     ST.last_credit_source = nil
@@ -1578,7 +1584,7 @@ function UTIL.resolve_ammo_weapon(D)
     if type(w) ~= 'table' then return nil, nil end
 
     local lang = get_lang()
-    local found = UTIL.lookup_weapon_name(w.name or w.entity)
+    local found = UTIL.lookup_weapon_type(w.type) or UTIL.lookup_weapon_name(w.name or w.entity)
     if found then return found, nil end
 
     local slot_raw = string.lower(tostring(w.slot or w.category or ''))
@@ -1593,13 +1599,14 @@ function UTIL.resolve_ammo_weapon(D)
 
     local cap = tonumber(w.capacity)
     local mags = tonumber(w.mags_max or w.spare_magazines or w.spare_rounds)
-    if cap then
+    local is_heat_weapon = (w.ammo_type == 'heat') or (type(w.heat) == 'table')
+    if cap and not is_heat_weapon then
         local wkey = nil
         if mags then
             local k1 = string.format('%s:%d:%d', slot, math.floor(cap), math.floor(mags))
             wkey = WEAPON_FP[k1] or WEAPON_FP[string.format('%d:%d', math.floor(cap), math.floor(mags))]
         end
-        if not wkey then
+        if not wkey and not (slot == 'primary' and math.floor(cap) == 100 and mags ~= nil and math.floor(mags) ~= 6) then
             wkey = WEAPON_FP[string.format('%s:%d', slot, math.floor(cap))]
         end
         if wkey and WEAPONS[wkey] then
@@ -1612,6 +1619,31 @@ function UTIL.resolve_ammo_weapon(D)
     if slot == 'stratagem' then return nil, T('stratagem') end
     if slot_raw ~= '' then return nil, T('primary') end
     return nil, nil
+end
+
+local function find_recent_zone_weapon(pos)
+    local has_pos = type(pos) == 'table' and type(pos.x) == 'number' and type(pos.y) == 'number'
+    local best_w = nil
+    local best_d2 = 1e18
+    for i = #ST.recent_zones, 1, -1 do
+        local z = ST.recent_zones[i]
+        if z.expires > ST.clock then
+            if has_pos and z.x and z.y then
+                local dx = pos.x - z.x
+                local dy = pos.y - z.y
+                local dz = (pos.z or 0) - (z.z or 0)
+                local d2 = dx * dx + dy * dy + dz * dz
+                local max_r = z.is_dot and 16.0 or 10.0
+                if d2 <= max_r * max_r and d2 < best_d2 then
+                    best_d2 = d2
+                    best_w = z.weapon
+                end
+            elseif z.is_dot and not best_w then
+                best_w = z.weapon
+            end
+        end
+    end
+    return best_w
 end
 
 function UTIL.resolve_weapon(ev, D)
@@ -1651,6 +1683,10 @@ function UTIL.resolve_weapon(ev, D)
         if is_delayed_cookoff and dmg_rec and dmg_rec.weapon then
             return dmg_rec.weapon
         end
+        if is_delayed_cookoff or (type(ev.means) == 'table' and ev.means.confidence == 'none') then
+            local zw = find_recent_zone_weapon(ev.position)
+            if zw then return zw end
+        end
         if type(ev.sources) == 'table' then
             local fallback_s = nil
             for i = 1, #ev.sources do
@@ -1676,28 +1712,7 @@ function UTIL.resolve_weapon(ev, D)
     end
 
     if is_avatar_kill then
-        local pos = type(ev) == 'table' and ev.position or nil
-        local has_pos = type(pos) == 'table' and type(pos.x) == 'number' and type(pos.y) == 'number'
-        local best_w = nil
-        local best_d2 = 1e18
-        for i = #ST.recent_zones, 1, -1 do
-            local z = ST.recent_zones[i]
-            if z.expires > ST.clock then
-                if has_pos and z.x and z.y then
-                    local dx = pos.x - z.x
-                    local dy = pos.y - z.y
-                    local dz = (pos.z or 0) - (z.z or 0)
-                    local d2 = dx * dx + dy * dy + dz * dz
-                    local max_r = z.is_dot and 16.0 or 10.0
-                    if d2 <= max_r * max_r and d2 < best_d2 then
-                        best_d2 = d2
-                        best_w = z.weapon
-                    end
-                elseif z.is_dot and not best_w then
-                    best_w = z.weapon
-                end
-            end
-        end
+        local best_w = find_recent_zone_weapon(type(ev) == 'table' and ev.position or nil)
         if best_w then return best_w end
         if D and type(D.player) == 'function' then
             local ok_p, pl = pcall(D.player)
@@ -2316,7 +2331,18 @@ function UTIL.track_ribbon_kill(weapon_info, tier, raw_weapon)
     return r_id
 end
 
-function UTIL.on_hit(ev)
+local function is_dot_source_name(s)
+    if type(s) ~= 'string' or s == '' then return false end
+    local low = string.lower(s)
+    for _, pat in ipairs({ 'fire', 'burn', 'gas', 'acid', 'toxic', 'poison', 'status', 'dot', 'incendiary', 'napalm', 'sterilizer', 'flam' }) do
+        if string.find(low, pat, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+function UTIL.on_hit(ev, is_dot_tick)
     if not CFG.enabled or not ST.in_mission then return end
     UTIL.cache_entity(ev)
     if ST.hit_debounce > 0 then return end
@@ -2328,10 +2354,44 @@ function UTIL.on_hit(ev)
     ST.hit_is_kill = false
     ST.hit_dur = 0.16
     ST.hit_timer = ST.hit_dur
-    if ST.hit_sfx_cd <= 0 then
+    if ST.hit_sfx_cd <= 0 and (not is_dot_tick or CFG.dot_sfx_enabled) then
         ST.hit_sfx_cd = 0.06
         UTIL.play_sfx('hit:1', 'hit', 0.75)
     end
+end
+
+function UTIL.on_player_hit(ev)
+    ST.last_direct_hit_at = ST.clock
+    UTIL.on_hit(ev, false)
+end
+
+function UTIL.on_damage_dealt(ev)
+    local is_dot_tick = false
+    if (ST.clock - ST.last_direct_hit_at) > 0.08 then
+        local dmg = type(ev) == 'table' and (tonumber(ev.damage) or 0) or 0
+        local unattr = type(ev) == 'table' and (tonumber(ev.unattributed) or 0) or 0
+        local sources = type(ev) == 'table' and type(ev.sources) == 'table' and ev.sources or nil
+        if not sources or #sources == 0 then
+            is_dot_tick = true
+        elseif unattr > 0 and (dmg <= 0 or unattr >= dmg * 0.5) then
+            is_dot_tick = true
+        else
+            local all_dot = true
+            for i = 1, #sources do
+                local s = sources[i]
+                if type(s) ~= 'table' or not is_dot_source_name(s.name) then
+                    all_dot = false
+                    break
+                end
+            end
+            if all_dot then
+                is_dot_tick = true
+            elseif (ST.clock - ST.last_self_dot_at) <= 0.08 then
+                is_dot_tick = true
+            end
+        end
+    end
+    UTIL.on_hit(ev, is_dot_tick)
 end
 
 function UTIL.on_strike(ev)
@@ -2412,22 +2472,30 @@ function UTIL.on_entity_damaged(ev, D)
     if eid == nil then return end
     local hkey = tostring(eid)
 
-    local dmg_w = UTIL.lookup_weapon_type(ev.attacker_type)
-        or UTIL.lookup_weapon_name(ev.attacker_name)
-        or UTIL.lookup_weapon_name(ev.attacker_semantic_id)
-    if not dmg_w then
-        local ammo_w = UTIL.resolve_ammo_weapon(D)
-        dmg_w = ammo_w or (ST.last_strike and ST.last_strike_ttl > 0 and UTIL.lookup_weapon_name(ST.last_strike)) or nil
+    local is_self_dot = (ev.attacker_entity ~= nil and ev.attacker_entity == eid)
+        or (ev.attacker_entity == nil and ev.attacker_name == nil and ev.attacker_type == nil and ev.attacker_semantic_id == nil and type(ev.zones) ~= 'table')
+    if is_self_dot then
+        ST.last_self_dot_at = ST.clock
     end
-    if dmg_w then
-        if not ST.last_dmg_weapon[hkey] then
-            ST.last_dmg_order[#ST.last_dmg_order + 1] = hkey
-            if #ST.last_dmg_order > 128 then
-                local old = table.remove(ST.last_dmg_order, 1)
-                ST.last_dmg_weapon[old] = nil
-            end
+
+    if not is_self_dot then
+        local dmg_w = UTIL.lookup_weapon_type(ev.attacker_type)
+            or UTIL.lookup_weapon_name(ev.attacker_name)
+            or UTIL.lookup_weapon_name(ev.attacker_semantic_id)
+        if not dmg_w then
+            local ammo_w = UTIL.resolve_ammo_weapon(D)
+            dmg_w = ammo_w or (ST.last_strike and ST.last_strike_ttl > 0 and UTIL.lookup_weapon_name(ST.last_strike)) or nil
         end
-        ST.last_dmg_weapon[hkey] = { weapon = dmg_w, at = ST.clock }
+        if dmg_w then
+            if not ST.last_dmg_weapon[hkey] then
+                ST.last_dmg_order[#ST.last_dmg_order + 1] = hkey
+                if #ST.last_dmg_order > 128 then
+                    local old = table.remove(ST.last_dmg_order, 1)
+                    ST.last_dmg_weapon[old] = nil
+                end
+            end
+            ST.last_dmg_weapon[hkey] = { weapon = dmg_w, at = ST.clock }
+        end
     end
 
     if type(ev.zones) ~= 'table' then return end
@@ -2531,8 +2599,8 @@ function UTIL.ensure_subscriptions(D)
     sub('entity_killed', 'ekill', UTIL.on_entity_killed)
     sub('player_kill_credited', 'ckill', UTIL.on_kill_credited)
     sub('bughole_destroyed', 'nest', UTIL.on_bughole)
-    sub('player_hit', 'hit', UTIL.on_hit)
-    sub('player_damage_dealt', 'dmg', UTIL.on_hit)
+    sub('player_hit', 'hit', UTIL.on_player_hit)
+    sub('player_damage_dealt', 'dmg', UTIL.on_damage_dealt)
     sub('stratagem_called', 'strat', UTIL.on_strike)
     sub('explosion', 'expl', UTIL.on_explosion)
     ST.sub_handles = handles
@@ -2602,8 +2670,16 @@ function UTIL.apply_option(key, val)
         end
     elseif key == 'bf4_kf_follow_aim' and type(val) == 'boolean' then
         CFG.follow_aim = val
+    elseif key == 'bf4_kf_hitmarker_scale' then
+        local hsc = UTIL.parse_mult(val, 0.5, 2.0, 1.0)
+        if hsc ~= CFG.hitmarker_scale then
+            CFG.hitmarker_scale = hsc
+            ST.hit_sig = ''
+        end
     elseif key == 'bf4_kf_sfx_enabled' and type(val) == 'boolean' then
         CFG.sfx_enabled = val
+    elseif key == 'bf4_kf_dot_sfx_enabled' and type(val) == 'boolean' then
+        CFG.dot_sfx_enabled = val
     elseif key == 'bf4_kf_ribbon_sfx_enabled' and type(val) == 'boolean' then
         CFG.ribbon_sfx_enabled = val
     elseif key == 'bf4_kf_sfx_volume' then
@@ -2773,6 +2849,20 @@ function UTIL.register_options(context)
             },
         },
         {
+            id = 'bf4_kf_hitmarker_scale',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'slider',
+                label = tr('Hitmarker Size', '命中反馈大小', '命中回饋大小'),
+                description = tr('Scale the crosshair hit and killmarker size (0.5 - 2.0).', '调整准星命中与击杀反馈标记的大小倍率（0.5 ~ 2.0）。', '調整準星命中與擊殺回饋標記的大小倍率（0.5 ~ 2.0）。'),
+                min = 0.5,
+                max = 2.0,
+                step = 0.05,
+                default = 1.0,
+            },
+        },
+        {
             id = 'bf4_kf_sfx_enabled',
             spec = {
                 mod = mod_title,
@@ -2780,6 +2870,17 @@ function UTIL.register_options(context)
                 type = 'toggle',
                 label = tr('Kill & Hit SFX', '击杀/命中音效', '擊殺/命中音效'),
                 description = tr('Play BF2042 kill and hit sounds with up to 8-step streak pitch-up.', '播放战地2042击杀与命中音效，连杀时音效尾段自动升调（最多8级）。', '播放戰地2042擊殺與命中音效，連殺時音效尾段自動升調（最多8級）。'),
+                default = true,
+            },
+        },
+        {
+            id = 'bf4_kf_dot_sfx_enabled',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'toggle',
+                label = tr('DoT Hit SFX (Fire / Gas)', '持续性伤害音效（火/毒）', '持續性傷害音效（火/毒）'),
+                description = tr('Play hit SFX on fire/gas damage-over-time ticks (disable to mute DoT ticks).', '燃烧、毒气等持续性伤害跳字时是否播放命中音效（关闭可屏蔽持续伤害音效）。', '燃燒、毒氣等持續性傷害跳字時是否播放命中音效（關閉可屏蔽持續傷害音效）。'),
                 default = true,
             },
         },
@@ -3211,7 +3312,8 @@ function UTIL.draw_hitmarker(D)
 
     local frac = UTIL.clamp(ST.hit_timer / math.max(0.01, ST.hit_dur), 0, 1)
     local alpha = math.floor(255 * frac)
-    local sig = string.format('%d:%d:%d:%d', ST.hit_is_kill and 1 or 0, math.floor(frac * 24), math.floor(cx), math.floor(cy))
+    local hsc = CFG.hitmarker_scale or 1.0
+    local sig = string.format('%d:%d:%d:%d:%.2f', ST.hit_is_kill and 1 or 0, math.floor(frac * 24), math.floor(cx), math.floor(cy), hsc)
     if sig == ST.hit_sig then
         return
     end
@@ -3219,15 +3321,15 @@ function UTIL.draw_hitmarker(D)
 
     local gap, len, thick, col
     if ST.hit_is_kill then
-        local pop = (1.0 - frac) * 5.0
-        gap = 8 + pop
-        len = 13
-        thick = 2.6
+        local pop = (1.0 - frac) * 5.0 * hsc
+        gap = 8 * hsc + pop
+        len = 13 * hsc
+        thick = 2.6 * hsc
         col = UTIL.rgba(255, 59, 31, alpha)
     else
-        gap = 7
-        len = 9
-        thick = 2.0
+        gap = 7 * hsc
+        len = 9 * hsc
+        thick = 2.0 * hsc
         col = UTIL.rgba(255, 255, 255, alpha)
     end
 
