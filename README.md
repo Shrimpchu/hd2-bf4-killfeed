@@ -1,4 +1,4 @@
-# BF4 Kill Feedback (`v0.9.3`)
+# BF4 Kill Feedback (`v0.9.4`)
 
 [简体中文](#简体中文) | [English](#english)
 
@@ -17,9 +17,8 @@
 
 1. **战地 4 两阶段打字机击杀得分条**
    - 第一阶段打印 `敌人击毙  100`，短暂延迟后扫字切换为 `[武器名称] 敌人名称  100`（敌人名称高亮显示）。
-   - 底部最多同时保留 7 行，多杀时平滑上推滚动；停留结束时**光标自右向左逐字擦除**。
-   - **分级奖励**：Hub 0.7.0 下通过 `entity_damaged.zones` 部位检测还原真 **`爆头奖励  25`**，同时保留精英单位 `中型击毙  25`、重型单位 `载具摧毁  100`，以及连杀 `双杀奖励` / `三杀奖励` / `连杀 xN`。
-   - **原生击杀归因与载具追踪**：在 HD2 Data Hub 0.7.0 下自动启用 `kill_attributed`（结合 `means.kind / type / name / confidence` 与 `entity_killed` 自动去重，向下兼容 0.6.6），并支持毒气/燃烧持续伤害（16m 爆炸区域归因）、`爆炸桶`、友方炮塔过滤，以及外骨骼（`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`）与坦克（`TD-220 堡垒` / `TD-110 风暴漩涡`）击杀与踩踏识别。
+   - 底部最多同时保留可调行数（默认 7 行，支持 `2`–`12` 行），多杀时平滑上推滚动；1 秒内爆发击杀超过设定行数时自动压缩早期额外奖励行（总分仍完整保留），仅保留最后设定行数与末次击杀奖励；停留结束时**光标自右向左逐字擦除**。
+   - **原生击杀归因与载具/设施追踪**：在 HD2 Data Hub 0.7.0 下自动启用 `kill_attributed`（结合 `means.kind / type / name / confidence` 与 `entity_killed` 自动去重，向下兼容 0.6.6），支持机器人构筑者 / 巨型构筑者 / 光能穿梭舰摧毁提示、喷气旅与炽灼部队全单位识别、致命部件防重复/防漏计归因、毒气/燃烧持续伤害（16m 爆炸区域归因）、`爆炸桶`、友方炮塔过滤，以及外骨骼（`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`）与坦克（`TD-220 堡垒` / `TD-110 风暴漩涡`）击杀与踩踏识别。
 
 2. **16 种原生 `512×256` GPU 贴图战地4勋带**
    - 使用 `gui_assets.py` 将 16 张高清勋带打包为原生 DDS 贴图与材质，配合 `cv:image()` 硬件滤波渲染。
@@ -55,12 +54,12 @@
      - **屏蔽原版命中反馈（Hide Vanilla Hitmarker）**：隐藏游戏原版准星命中贴图，避免与本 Mod 准星反馈重叠。
      - **屏蔽原版连杀提示（Hide Vanilla Killstreak）**：隐藏游戏原版底部连杀骷髅图标与 `x连杀` 计数文本（支持全部 15 种游戏语言）。
      > **兼容性提示**：若同时使用其他修改原版 HUD 图集或游戏语言文本表（strings）的 Mod，请按需勾选上述可选补丁，避免资源覆盖冲突。
-   - 内置官方简体中文 / 繁體中文 / English 三语名称库，并在 `ModOptionsMenu` 提供总开关、语言切换（`Auto / SC / TC / EN`）、字号、动画速度、小箭头、垂直位置、准星开关、击杀/命中音效开关、勋带音效开关、音效音量、勋带开关/大小/位置及船上测试预览。
+   - 内置官方简体中文 / 繁體中文 / English 三语名称库，并在 `ModOptionsMenu` 提供总开关、语言切换（`Auto / SC / TC / EN`）、字号、总显示行数、出现/消失独立动画速度、小箭头、垂直位置、准星开关与大小、击杀/命中/持续伤害/勋带音效独立开关、音效音量、勋带开关/大小/位置及船上测试预览。
 
 ### 环境依赖与安装
 
 - **前置依赖**：`MDL3 3.0.0-dev.67+` 与 `HD2 Data Hub 0.7.0`（向下兼容 `0.6.6`）
-- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v0.9.3.zip`，使用 Mod 管理器导入，按需勾选可选补丁后**部署（Deploy）**。
+- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v0.9.4.zip`，使用 Mod 管理器导入，按需勾选可选补丁后**部署（Deploy）**。
   > **注意**：由于本 Mod 包含原生 `.gpu_resources` 勋带贴图，请务必通过 Mod 管理器部署后进入游戏测试；若在未部署状态下于 MDL 面板直接热启动，贴图将无法加载。
 - **卸载**：在 Mod 管理器中停用并重新部署即可。
 
@@ -76,9 +75,8 @@ A Battlefield 4 multiplayer-style kill/score feed, 16 native GPU-textured BF4 Ri
 
 1. **BF4 Two-Phase Typewriter Kill & Score Feed**
    - Prints `ENEMY KILLED  100`, then sweeps into `[WEAPON NAME] ENEMY NAME  100` after a short delay.
-   - Smooth upward scrolling stack (up to 7 lines) with a **right-to-left reverse cursor erase** animation on fade.
-   - **Tiered Bonuses**: True **`HEADSHOT BONUS  25`** via Hub 0.7.0 `entity_damaged.zones` head-zone detection, alongside `MEDIUM KILL  25` for elite units, `VEHICLE DESTROYED  100` for heavy units, plus `DOUBLE KILL`, `TRIPLE KILL`, and `MULTI KILL xN`.
-   - **Native Attribution & Vehicle Tracking**: Automatically enables HD2 Data Hub 0.7.0 `kill_attributed` (`means.kind / type / name / confidence`, deduplicated with `entity_killed`, backward compatible with 0.6.6), plus gas/incendiary DoT zone attribution (16m radius), `EXPLOSIVE BARREL`, friendly turret filtering, and Exosuit (`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`) / Tank (`TD-220 BASTION` / `TD-110 MAELSTROM`) kill and stomp tracking.
+   - Smooth upward scrolling stack (configurable `2`–`12` lines, default `7`) with a **right-to-left reverse cursor erase** animation on fade; burst kills exceeding `Max Feed Lines` within 1s automatically compress earlier bonus lines while preserving `score_total`.
+   - **Native Attribution, Structure & Sub-Part Tracking**: Automatically enables HD2 Data Hub 0.7.0 `kill_attributed` (`means.kind / type / name / confidence`, deduplicated with `entity_killed`, backward compatible with 0.6.6), Automaton Fabricator / Bulk Fabricator & Illuminate Warp Ship destruction feeds, full Jet Brigade & Incineration Corps unit names, lethal sub-part deduplication/parent credit resolution, gas/incendiary DoT zone attribution (16m radius), `EXPLOSIVE BARREL`, friendly turret filtering, and Exosuit (`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`) / Tank (`TD-220 BASTION` / `TD-110 MAELSTROM`) kill and stomp tracking.
 
 2. **16 Native `512×256` GPU-Textured BF4 Ribbons**
    - Packed as native DDS textures & GUI materials via `gui_assets.py` and rendered with hardware filtering via `cv:image()`.
@@ -114,11 +112,11 @@ A Battlefield 4 multiplayer-style kill/score feed, 16 native GPU-textured BF4 Ri
      - **Hide Vanilla Hitmarker**: Hides the vanilla crosshair hitmarker texture so it does not overlap with this mod's crosshair markers.
      - **Hide Vanilla Killstreak**: Hides the vanilla bottom killstreak skull icon and `x#COUNT` text across all 15 supported game languages.
      > **Compatibility Note**: If you use other mods that modify the vanilla HUD texture atlas or game localization strings, enable these optional patches selectively to avoid asset conflicts.
-   - Official `SC / TC / EN` localization (`Auto / SC / TC / EN`), full `ModOptionsMenu` customization (scale, speed, Y-offset, arrow toggle, independent kill/hit & ribbon SFX toggles, SFX volume, ribbon toggles/scale/Y-offset, and in-ship Test Preview).
+   - Official `SC / TC / EN` localization (`Auto / SC / TC / EN`), full `ModOptionsMenu` customization (scale, max feed lines, independent appear/disappear animation speeds, Y-offset, arrow toggle, hitmarker scale, independent kill/hit, DoT & ribbon SFX toggles, SFX volume, ribbon toggles/scale/Y-offset, and in-ship Test Preview).
 
 ### Requirements & Installation
 
 - **Requirements**: `MDL3 3.0.0-dev.67+` and `HD2 Data Hub 0.7.0` (backward compatible with `0.6.6`)
-- **Installation**: Download `BF4_Kill_Feedback_v0.9.3.zip` from [Releases](../../releases), import it into your Mod Manager, select desired optional patches, and **Deploy**.
+- **Installation**: Download `BF4_Kill_Feedback_v0.9.4.zip` from [Releases](../../releases), import it into your Mod Manager, select desired optional patches, and **Deploy**.
   > **Note**: Because this mod ships native `.gpu_resources` ribbon textures, it must be deployed through your Mod Manager rather than hot-started undeployed from the MDL library.
 - **Uninstall**: Disable the mod in your Mod Manager and re-deploy.

@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.3).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.4).
 
 local M = {
     last_error = nil,
@@ -12,6 +12,7 @@ local CFG = {
     feed_y_frac = 0.715,
     feed_scale = 1.0,
     anim_mult = 1.0,
+    exit_mult = 1.0,
     show_arrow = true,
     type_speed = 32,
     phase_delay = 0.55,
@@ -106,6 +107,8 @@ local ST = {
     last_dmg_order = {},
     last_direct_hit_at = -10,
     last_self_dot_at = -10,
+    burst_kills = {},
+    recent_subparts = {},
     hub_070 = false,
 }
 
@@ -125,6 +128,9 @@ local I18N = {
         triple_kill = '三杀奖励',
         multi_kill = '连杀 x%d',
         nest_destroyed = '摧毁巢穴',
+        fabricator_destroyed = '摧毁机器人构筑者',
+        bulk_fabricator_destroyed = '摧毁巨型构筑者',
+        warpship_destroyed = '摧毁光能穿梭舰',
         hostile = '敌方单位',
         primary = '主武器',
         secondary = '副武器',
@@ -141,6 +147,9 @@ local I18N = {
         triple_kill = '三殺獎勵',
         multi_kill = '連殺 x%d',
         nest_destroyed = '摧毀巢穴',
+        fabricator_destroyed = '摧毀機器人製造廠',
+        bulk_fabricator_destroyed = '摧毀巨型製造廠',
+        warpship_destroyed = '摧毀光能傳送艇',
         hostile = '敵方單位',
         primary = '主武器',
         secondary = '副武器',
@@ -157,6 +166,9 @@ local I18N = {
         triple_kill = 'TRIPLE KILL',
         multi_kill = 'MULTI KILL x%d',
         nest_destroyed = 'NEST DESTROYED',
+        fabricator_destroyed = 'FABRICATOR DESTROYED',
+        bulk_fabricator_destroyed = 'BULK FABRICATOR DESTROYED',
+        warpship_destroyed = 'WARP SHIP DESTROYED',
         hostile = 'HOSTILE',
         primary = 'PRIMARY',
         secondary = 'SECONDARY',
@@ -835,6 +847,19 @@ WEAPONS['td110 maelstrom slot 2'] = WEAPONS['td 110 maelstrom']
 
 WEAPONS['ar 23l liberator legacy'] = { en = 'AR-23L LIBERATOR LEGACY', zh_cn = 'AR-23L 解放者传承', zh_tw = 'AR-23L 解放者傳承' }
 WEAPONS['ar 23l'] = WEAPONS['ar 23l liberator legacy']
+WEAPONS['m90a shotgun'] = { en = 'M90A SHOTGUN', zh_cn = 'M90A 霰弹枪', zh_tw = 'M90A 散彈槍' }
+WEAPONS['m90a'] = WEAPONS['m90a shotgun']
+WEAPONS['ma5c assault rifle'] = { en = 'MA5C ASSAULT RIFLE', zh_cn = 'MA5C 突击步枪', zh_tw = 'MA5C 突擊步槍' }
+WEAPONS['ma5c'] = WEAPONS['ma5c assault rifle']
+WEAPONS['m6c socom pistol'] = { en = 'M6C/SOCOM PISTOL', zh_cn = 'M6C/特种作战手枪', zh_tw = 'M6C/SOCOM 手槍' }
+WEAPONS['m6c socom'] = WEAPONS['m6c socom pistol']
+WEAPONS['m6c'] = WEAPONS['m6c socom pistol']
+WEAPONS['m7s smg'] = { en = 'M7S SMG', zh_cn = 'M7S 冲锋枪', zh_tw = 'M7S 衝鋒槍' }
+WEAPONS['m7s'] = WEAPONS['m7s smg']
+WEAPONS['md i4 incendiary mines'] = { en = 'MD-I4 INCENDIARY MINES', zh_cn = 'MD-I4 燃烧地雷', zh_tw = 'MD-I4 燃燒地雷' }
+WEAPONS['mdi4 incendiary mines'] = WEAPONS['md i4 incendiary mines']
+WEAPONS['sta x3 w a s p launcher'] = { en = 'STA-X3 W.A.S.P. LAUNCHER', zh_cn = 'StA-X3 W.A.S.P.发射器', zh_tw = 'StA-X3 W.A.S.P.火箭發射器' }
+WEAPONS['b md c4 pack'] = { en = 'B/MD C4 PACK', zh_cn = 'B/MD C4背包', zh_tw = 'B/MD C4背包' }
 
 local SOURCE_TYPE_WEAPONS = {
     ['8347508405287998274'] = 'las 44 nova',
@@ -874,21 +899,31 @@ local INTERNAL_ENEMIES = {
     { pat = 'lieutenant artillery', tier = 'elite', en = 'HULK BRUISER', zh_cn = '巨型碾压者', zh_tw = '巨型殲滅者' },
     { pat = 'lieutenant suppressor', tier = 'elite', en = 'HULK OBLITERATOR', zh_cn = '巨型抹杀者', zh_tw = '巨型消滅者' },
     { pat = 'lieutenant ivory legion assault', tier = 'elite', en = 'HULK FIREBOMBER', zh_cn = '巨型烈焰轰炸者', zh_tw = '巨型火焰炸彈兵' },
+    { pat = 'lieutenant ivory legion', tier = 'elite', en = 'HULK FIREBOMBER', zh_cn = '巨型烈焰轰炸者', zh_tw = '巨型火焰炸彈兵' },
     { pat = 'lieutenant', tier = 'elite', en = 'HULK', zh_cn = '巨型者', zh_tw = '巨型者' },
     { pat = 'soldier shotgun ivory legion', tier = 'elite', en = 'CONFLAGRATION DEVASTATOR', zh_cn = '烈火蹂躏者', zh_tw = '烈火破壞者' },
     { pat = 'soldier mg ivory legion', tier = 'elite', en = 'INCENDIARY MG DEVASTATOR', zh_cn = '燃烧机枪蹂躏者', zh_tw = '燃燒機槍破壞者' },
+    { pat = 'soldier rpg ivory legion', tier = 'elite', en = 'ROCKET DEVASTATOR', zh_cn = '火箭蹂躏者', zh_tw = '火箭炮破壞者' },
+    { pat = 'soldier ivory legion', tier = 'elite', en = 'CONFLAGRATION DEVASTATOR', zh_cn = '烈火蹂躏者', zh_tw = '烈火破壞者' },
     { pat = 'conflagration devastator', tier = 'elite', en = 'CONFLAGRATION DEVASTATOR', zh_cn = '烈火蹂躏者', zh_tw = '烈火破壞者' },
     { pat = 'incendiary mg devastator', tier = 'elite', en = 'INCENDIARY MG DEVASTATOR', zh_cn = '燃烧机枪蹂躏者', zh_tw = '燃燒機槍破壞者' },
     { pat = 'advanced devastator', tier = 'elite', en = 'ADVANCED DEVASTATOR', zh_cn = '进阶蹂躏者', zh_tw = '高階破壞者' },
+    { pat = 'berserker ivory legion', tier = 'elite', en = 'BERSERKER', zh_cn = '狂战士', zh_tw = '狂戰士' },
+    { pat = 'berserker jumppack', tier = 'elite', en = 'JET BRIGADE BERSERKER', zh_cn = '喷气旅狂战士', zh_tw = '噴射隊狂戰士' },
+    { pat = 'cha soldier jumppack', tier = 'elite', en = 'JET BRIGADE DEVASTATOR', zh_cn = '喷气旅蹂躏者', zh_tw = '噴氣旅破壞者' },
+    { pat = 'soldier iron fleet', tier = 'elite', en = 'DEVASTATOR', zh_cn = '蹂躏者', zh_tw = '破壞者' },
     { pat = 'soldier shield', tier = 'elite', en = 'HEAVY DEVASTATOR', zh_cn = '重型蹂躏者', zh_tw = '重型破壞者' },
     { pat = 'soldier rpg', tier = 'normal', en = 'ROCKET RAIDER', zh_cn = '火箭奇袭者', zh_tw = '火箭襲擊者' },
     { pat = 'soldier mg', tier = 'normal', en = 'MG RAIDER', zh_cn = '机枪奇袭者', zh_tw = '機槍襲擊者' },
     { pat = 'conscript backpack lmg', tier = 'normal', en = 'MG RAIDER', zh_cn = '机枪奇袭者', zh_tw = '機槍襲擊者' },
     { pat = 'conscript flamer', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
+    { pat = 'conscript shotgun', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
+    { pat = 'conscript ivory legion', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
     { pat = 'pyro trooper', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
-    { pat = 'soldier jumppack', tier = 'normal', en = 'JET BRIGADE TROOPER', zh_cn = '喷气旅装甲兵', zh_tw = '噴射隊騎兵' },
+    { pat = 'soldier jumppack', tier = 'elite', en = 'JET BRIGADE DEVASTATOR', zh_cn = '喷气旅蹂躏者', zh_tw = '噴氣旅破壞者' },
+    { pat = 'conscript commander jump', tier = 'normal', en = 'JET BRIGADE COMMISSAR', zh_cn = '喷气旅机械统帅', zh_tw = '噴射隊統帥' },
+    { pat = 'conscript jump melee', tier = 'normal', en = 'JET BRIGADE RAIDER', zh_cn = '喷气旅奇袭者', zh_tw = '噴射隊襲擊者' },
     { pat = 'conscript jump', tier = 'normal', en = 'JET BRIGADE TROOPER', zh_cn = '喷气旅装甲兵', zh_tw = '噴射隊騎兵' },
-    { pat = 'conscript commander jump', tier = 'normal', en = 'JET BRIGADE TROOPER', zh_cn = '喷气旅装甲兵', zh_tw = '噴射隊騎兵' },
     { pat = 'conscript commander', tier = 'normal', en = 'COMMISSAR', zh_cn = '机械统帅', zh_tw = '統帥' },
     { pat = 'conscript elite', tier = 'normal', en = 'MARAUDER', zh_cn = '劫掠者', zh_tw = '掠奪者' },
     { pat = 'conscript', tier = 'normal', en = 'TROOPER', zh_cn = '装甲兵', zh_tw = '騎兵' },
@@ -899,7 +934,10 @@ local INTERNAL_ENEMIES = {
     { pat = 'radical', tier = 'elite', en = 'RADICAL', zh_cn = '激进先锋', zh_tw = '激進份子' },
     { pat = 'agitator', tier = 'elite', en = 'AGITATOR', zh_cn = '惑乱者', zh_tw = '煽動者' },
     { pat = 'turret', tier = 'elite', en = 'CANNON TURRET', zh_cn = '炮塔', zh_tw = '砲塔' },
-    { pat = 'spawner', tier = 'heavy', en = 'AUTOMATON FABRICATOR', zh_cn = '机器人制造厂', zh_tw = '機器人製造廠' },
+    { pat = 'colony spawner', tier = 'heavy', en = 'BULK FABRICATOR', zh_cn = '巨型构筑者', zh_tw = '巨型製造廠' },
+    { pat = 'bulk fabricator', tier = 'heavy', en = 'BULK FABRICATOR', zh_cn = '巨型构筑者', zh_tw = '巨型製造廠' },
+    { pat = 'spawner factory', tier = 'heavy', en = 'AUTOMATON FABRICATOR', zh_cn = '机器人构筑者', zh_tw = '機器人製造廠' },
+    { pat = 'spawner', tier = 'heavy', en = 'AUTOMATON FABRICATOR', zh_cn = '机器人构筑者', zh_tw = '機器人製造廠' },
 
     -- Illuminate
     { pat = 'illuminate war machine', tier = 'heavy', en = 'LEVIATHAN', zh_cn = '利维坦', zh_tw = '利維坦' },
@@ -1370,6 +1408,8 @@ function UTIL.reset_runtime()
     ST.last_dmg_order = {}
     ST.last_direct_hit_at = -10
     ST.last_self_dot_at = -10
+    ST.burst_kills = {}
+    ST.recent_subparts = {}
     ST.recent_ekills = {}
     ST.pending_credits = {}
     ST.last_credit_source = nil
@@ -1759,13 +1799,14 @@ function UTIL.resolve_weapon(ev, D)
     return T('primary')
 end
 
-function UTIL.push_line(label, pts, is_bonus, color, phase2_info, resolved_by_credit)
+function UTIL.push_line(label, pts, is_bonus, color, phase2_info, resolved_by_credit, kill_id)
     local score_str = (pts and pts > 0) and tostring(pts) or ''
     local full = score_str ~= '' and (label .. '  ' .. score_str) or label
     local chars = UTIL.utf8_chars(full)
     ST.next_seq = ST.next_seq + 1
     local entry = {
         id = ST.next_seq,
+        kill_id = kill_id,
         label = label,
         pts = pts or 0,
         full = full,
@@ -1884,6 +1925,50 @@ function UTIL.patch_recent_weapon(weapon_name, count)
     end
 end
 
+local function compress_burst_lines(latest_kill_id)
+    local active_n = 0
+    for i = 1, #ST.lines do
+        if not ST.lines[i].exiting then
+            active_n = active_n + 1
+        end
+    end
+    for i = #ST.queue, 1, -1 do
+        local ln = ST.queue[i]
+        if ln.is_bonus and ln.kill_id ~= latest_kill_id then
+            if ln.pts and ln.pts > 0 then
+                ST.score_total = ST.score_total + ln.pts
+            end
+            table.remove(ST.queue, i)
+        end
+    end
+    for i = #ST.lines, 1, -1 do
+        local ln = ST.lines[i]
+        if not ln.exiting and ln.is_bonus and ln.kill_id ~= latest_kill_id then
+            table.remove(ST.lines, i)
+            active_n = active_n - 1
+        end
+    end
+    while (active_n + #ST.queue) > CFG.max_lines and active_n > 0 do
+        local removed = false
+        for i = #ST.lines, 1, -1 do
+            if not ST.lines[i].exiting then
+                table.remove(ST.lines, i)
+                active_n = active_n - 1
+                removed = true
+                break
+            end
+        end
+        if not removed then break end
+    end
+    while (active_n + #ST.queue) > CFG.max_lines and #ST.queue > 0 do
+        local popped = table.remove(ST.queue, 1)
+        if popped and popped.pts and popped.pts > 0 then
+            ST.score_total = ST.score_total + popped.pts
+        end
+    end
+    ST.feed_sig = ''
+end
+
 function UTIL.emit_kill(ev, D, resolved_weapon_override)
     if not CFG.enabled or (not ST.in_mission and not ST.test_preview) then return end
     ST.kills = ST.kills + 1
@@ -1922,23 +2007,34 @@ function UTIL.emit_kill(ev, D, resolved_weapon_override)
     local bank = (is_headshot or tier == 'elite' or tier == 'heavy') and 'kill_head' or 'kill_body'
     UTIL.play_sfx(bank .. ':' .. tostring(step_idx), 'kill', 1.0)
 
-    local main_line = UTIL.push_line(T('enemy_killed'), 100, false, { 244, 249, 255 }, phase2_info, resolved_weapon_override ~= nil)
+    local kid = ST.kills
+    local main_line = UTIL.push_line(T('enemy_killed'), 100, false, { 244, 249, 255 }, phase2_info, resolved_weapon_override ~= nil, kid)
 
     if is_headshot then
-        UTIL.push_line(T('true_headshot'), 25, true, { 255, 215, 95 }, nil)
+        UTIL.push_line(T('true_headshot'), 25, true, { 255, 215, 95 }, nil, false, kid)
     end
     if tier == 'elite' then
-        UTIL.push_line(T('headshot_bonus'), 25, true, { 175, 228, 255 }, nil)
+        UTIL.push_line(T('headshot_bonus'), 25, true, { 175, 228, 255 }, nil, false, kid)
     elseif tier == 'heavy' then
-        UTIL.push_line(T('vehicle_destroyed'), 100, true, { 255, 194, 92 }, nil)
+        UTIL.push_line(T('vehicle_destroyed'), 100, true, { 255, 194, 92 }, nil, false, kid)
     end
 
     if ST.streak == 2 then
-        UTIL.push_line(T('double_kill'), 50, true, { 145, 222, 255 }, nil)
+        UTIL.push_line(T('double_kill'), 50, true, { 145, 222, 255 }, nil, false, kid)
     elseif ST.streak == 3 then
-        UTIL.push_line(T('triple_kill'), 100, true, { 255, 205, 96 }, nil)
+        UTIL.push_line(T('triple_kill'), 100, true, { 255, 205, 96 }, nil, false, kid)
     elseif ST.streak >= 4 then
-        UTIL.push_line(string.format(T('multi_kill'), ST.streak), 100, true, { 255, 168, 76 }, nil)
+        UTIL.push_line(string.format(T('multi_kill'), ST.streak), 100, true, { 255, 168, 76 }, nil, false, kid)
+    end
+
+    for i = #ST.burst_kills, 1, -1 do
+        if (ST.clock - ST.burst_kills[i]) > 1.0 then
+            table.remove(ST.burst_kills, i)
+        end
+    end
+    ST.burst_kills[#ST.burst_kills + 1] = ST.clock
+    if #ST.burst_kills > CFG.max_lines then
+        compress_burst_lines(kid)
     end
 
     if not ST.test_preview then
@@ -1951,9 +2047,116 @@ function UTIL.emit_kill(ev, D, resolved_weapon_override)
     end
 end
 
+local SUBPART_PARENTS = {
+    { pat = 'conscript jumppack', name = 'Jet Brigade Trooper', tier = 'normal' },
+    { pat = 'lieutenant jetpack', name = 'Jet Brigade Hulk Bruiser', tier = 'elite' },
+    { pat = 'conscript backpack lmg', name = 'MG Raider', tier = 'normal' },
+    { pat = 'soldier shield ivory legion', name = 'Heavy Devastator', tier = 'elite' },
+    { pat = 'soldier shield', name = 'Heavy Devastator', tier = 'elite' },
+    { pat = 'lieutenant flag ivory legion', name = 'Hulk', tier = 'elite' },
+    { pat = 'lieutenant flag', name = 'Hulk', tier = 'elite' },
+    { pat = 'tank turret heavycannon', name = 'Annihilator Tank', tier = 'heavy' },
+    { pat = 'tank turret autocannons', name = 'Shredder Tank', tier = 'heavy' },
+    { pat = 'tank turret rocketlauncher', name = 'Barrager Tank', tier = 'heavy' },
+    { pat = 'tank turret base', name = 'Tank', tier = 'heavy' },
+    { pat = 'tank hull mg', name = 'Tank', tier = 'heavy' },
+    { pat = 'big walker turret cannon', name = 'Factory Strider', tier = 'heavy' },
+    { pat = 'illuminate turret wm cannon', name = 'Leviathan', tier = 'heavy' },
+    { pat = 'illuminate warmachine bombball', name = 'Leviathan', tier = 'heavy' },
+    { pat = 'shield forcefield', ignore_only = true },
+    { pat = 'hexagon shield', ignore_only = true },
+    { pat = 'impaler tentacle', ignore_only = true },
+}
+
+local function classify_subpart(ev)
+    if type(ev) ~= 'table' then return nil end
+    local v = type(ev.victim) == 'table' and ev.victim or nil
+    local cands = { ev.semantic_id, ev.name, ev.display_name, v and v.semantic_id, v and v.name }
+    for _, raw in ipairs(cands) do
+        if type(raw) == 'string' and raw ~= '' then
+            local n = UTIL.norm_str(raw)
+            if n ~= '' then
+                if string.find(n, 'equipment backpacks', 1, true) and string.find(n, 'soldier jumppack', 1, true) then
+                    return { name = 'Jet Brigade Devastator', tier = 'elite' }
+                end
+                for i = 1, #SUBPART_PARENTS do
+                    local item = SUBPART_PARENTS[i]
+                    if string.find(n, item.pat, 1, true) then
+                        return item
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function classify_spawner_structure(ev)
+    if type(ev) ~= 'table' then return nil end
+    local v = type(ev.victim) == 'table' and ev.victim or nil
+    local cands = { ev.semantic_id, ev.name, ev.display_name, v and v.semantic_id, v and v.name }
+    for _, raw in ipairs(cands) do
+        if type(raw) == 'string' and raw ~= '' then
+            local n = UTIL.norm_str(raw)
+            if n ~= '' then
+                if string.find(n, 'door shield', 1, true) or string.find(n, 'jammer', 1, true) then
+                    return nil
+                end
+                if string.find(n, 'colony spawner', 1, true) or string.find(n, 'bulk fabricator', 1, true) then
+                    return 'bulk_fabricator_destroyed'
+                end
+                if string.find(n, 'spawner factory', 1, true) or string.find(n, 'fabricator', 1, true) or n == 'spawner' then
+                    return 'fabricator_destroyed'
+                end
+                if string.find(n, 'illuminate dropship', 1, true)
+                    or string.find(n, 'mothership', 1, true)
+                    or string.find(n, 'warp ship', 1, true)
+                    or string.find(n, 'encounter ship landed', 1, true) then
+                    return 'warpship_destroyed'
+                end
+            end
+        end
+    end
+    return nil
+end
+
+function UTIL.emit_structure_destroyed(ev, struct_key)
+    local eid = type(ev) == 'table' and (ev.entity_id or (type(ev.victim) == 'table' and ev.victim.id)) or nil
+    if eid ~= nil then
+        local key = tostring(eid)
+        if ST.seen_kills[key] then return end
+        ST.seen_kills[key] = true
+        ST.seen_kill_order[#ST.seen_kill_order + 1] = key
+        if #ST.seen_kill_order > 256 then
+            local old = table.remove(ST.seen_kill_order, 1)
+            ST.seen_kills[old] = nil
+        end
+    end
+    ST.hit_is_kill = true
+    ST.hit_dur = 0.32
+    ST.hit_timer = ST.hit_dur
+    UTIL.play_sfx('kill_head:' .. tostring(UTIL.clamp(math.max(1, ST.streak), 1, 9)), 'kill', 1.0)
+    UTIL.push_line(T(struct_key), 150, true, { 255, 205, 96 }, nil)
+    pcall(UTIL.track_ribbon_progress, 'mcom')
+end
+
+function UTIL.on_entity_died(ev, D)
+    if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
+    if ev.local_killer ~= true then return end
+    local struct_key = classify_spawner_structure(ev)
+    if struct_key then
+        UTIL.emit_structure_destroyed(ev, struct_key)
+    end
+end
+
 function UTIL.on_entity_killed(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
     if ev.local_killer ~= true then return end
+    local struct_key = classify_spawner_structure(ev)
+    if struct_key then
+        UTIL.emit_structure_destroyed(ev, struct_key)
+        return
+    end
     if ev.avatar == true or ev.kind == 'structure' then return end
     if ev.faction == 'helldivers' or ev.faction == 'super_earth' then return end
     local hash_known = type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] ~= nil
@@ -1989,15 +2192,56 @@ function UTIL.on_entity_killed(ev, D)
         end
     end
 
+    local sp = classify_subpart(ev)
+    if sp then
+        if not sp.ignore_only then
+            ST.recent_subparts[#ST.recent_subparts + 1] = {
+                enemy = sp.name,
+                tier = sp.tier,
+                weapon = UTIL.resolve_weapon(ev, D),
+                expires = ST.clock + 1.5,
+            }
+            if #ST.recent_subparts > 16 then
+                table.remove(ST.recent_subparts, 1)
+            end
+        end
+        return
+    end
+
+    local sp_fallback_weapon = nil
+    for i = #ST.recent_subparts, 1, -1 do
+        local rec = ST.recent_subparts[i]
+        if rec.expires <= ST.clock then
+            table.remove(ST.recent_subparts, i)
+        elseif ev.killer_self == true then
+            sp_fallback_weapon = rec.weapon
+            table.remove(ST.recent_subparts, i)
+            break
+        end
+    end
+
     ST.ekills = ST.ekills + 1
     while #ST.pending_credits > 0 and ST.pending_credits[1].expires <= ST.clock do
         local expired = table.remove(ST.pending_credits, 1)
         ST.ckills = ST.ckills + 1
-        UTIL.emit_kill(expired.ev, D, expired.weapon)
+        local pev = expired.ev
+        local pweapon = expired.weapon
+        for j = #ST.recent_subparts, 1, -1 do
+            local rec = ST.recent_subparts[j]
+            if rec.expires > ST.clock then
+                pev = { display_name = rec.enemy, enemy_tier = rec.tier }
+                pweapon = pweapon or rec.weapon
+                table.remove(ST.recent_subparts, j)
+                break
+            else
+                table.remove(ST.recent_subparts, j)
+            end
+        end
+        UTIL.emit_kill(pev, D, pweapon)
     end
     if #ST.pending_credits > 0 then
         local credit = table.remove(ST.pending_credits, 1)
-        UTIL.emit_kill(ev, D, credit.weapon)
+        UTIL.emit_kill(ev, D, credit.weapon or sp_fallback_weapon)
         return
     end
 
@@ -2005,7 +2249,7 @@ function UTIL.on_entity_killed(ev, D)
     if #ST.recent_ekills > 64 then
         table.remove(ST.recent_ekills, 1)
     end
-    UTIL.emit_kill(ev, D, nil)
+    UTIL.emit_kill(ev, D, sp_fallback_weapon)
 end
 
 function UTIL.on_kill_credited(ev, D)
@@ -2224,11 +2468,21 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     if string.find(wname, '近战', 1, true) or string.find(wname, '近戰', 1, true) then
         return 'melee'
     end
-    if string.find(wname, '爆炸桶', 1, true) or string.find(wname, '地狱火', 1, true) or string.find(wname, '地獄火', 1, true) then
+    if string.find(wname, '爆炸桶', 1, true) or string.find(wname, '地狱火', 1, true) or string.find(wname, '地獄火', 1, true)
+        or string.find(wname, '地雷', 1, true) or string.find(wname, '雷区', 1, true) or string.find(wname, '雷區', 1, true)
+        or string.find(wname, '发射井', 1, true) or string.find(wname, '發射井', 1, true)
+        or string.find(wname, '大炮', 1, true) or string.find(wname, '毒气喷口', 1, true) or string.find(wname, '毒氣噴口', 1, true) then
         return 'demolition'
     end
     if string.find(wname, '等离子', 1, true) or string.find(wname, '電漿', 1, true) then
         return 'energy'
+    end
+    if string.find(wname, '矛枪', 1, true) or string.find(wname, '矛槍', 1, true)
+        or string.find(wname, '快速侦察载具', 1, true) or string.find(wname, '快速偵察載具', 1, true) then
+        return 'support_weapon'
+    end
+    if string.find(wname, '霰弹枪', 1, true) or string.find(wname, '散彈槍', 1, true) then
+        return 'shotgun'
     end
 
     local k = norm_ribbon_str(combined_raw)
@@ -2253,7 +2507,7 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     if has_any_word(k, { ' melee ', ' cqc ', ' stun lance ', ' stun baton ', ' saber ', ' hatchet ', ' machete ', ' one true flag ', ' breaching hammer ' }) then
         return 'melee'
     end
-    if (string.sub(k, 1, 2) == 'g ' or string.match(k, '^g%d+ ')) and not string.find(k, 'launcher', 1, true) then
+    if (string.sub(k, 1, 2) == 'g ' or string.match(k, '^g%d+ ') or string.sub(k, 1, 5) == 'g sh ') and not string.find(k, 'launcher', 1, true) then
         return nil
     end
     if has_any_word(k, {
@@ -2261,12 +2515,15 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
         ' faf 14 ', ' mls 4x ', ' eat ', ' rl 77 ', ' sta x3 ', ' ac 8 ', ' autocannon ', ' b 100 ',
         ' portable hellbomb ', ' b md ', ' c4 ', ' grenade launcher ', ' recoilless ', ' spear ',
         ' airburst ', ' commando ', ' ultimatum ', ' hellbomb ', ' explosive barrel ', ' canister ', ' barrel fuel ',
+        ' ms 11 ', ' solo silo ', ' md 6 ', ' md 17 ', ' md 8 ', ' md i4 ', ' mdi4 ', ' md8 ', ' mine ', ' mines ',
+        ' minefield ', ' seaf artillery ', ' gas vent ', ' jar 5 ', ' dominator ',
     }) then
         return 'demolition'
     end
     if has_any_word(k, {
         ' arc ', ' las ', ' plas ', ' plasma ', ' sg 8p ', ' sg8p ', ' blitzer ', ' quasar ', ' sickle ', ' scythe ', ' dagger ',
         ' scorcher ', ' purifier ', ' loyalist ', ' talon ', ' accelerator ', ' double edge ', ' trident ', ' epoch ', ' sai ', ' nova ', ' shear ',
+        ' 40 k meltagun ', ' meltagun ',
     }) then
         return 'energy'
     end
@@ -2274,22 +2531,23 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
         ' mg 43 ', ' m 105 ', ' stalwart ', ' mg 206 ', ' heavy machine gun ', ' mgx 42 ', ' apw 1 ',
         ' anti materiel ', ' flam ', ' flamethrower ', ' tx 41 ', ' sterilizer ', ' rs 422 ', ' railgun ',
         ' m 1000 ', ' maxigun ', ' b flam ', ' harpoon ', ' torcher ', ' crisper ', ' machine gun ',
+        ' s 11 ', ' speargun ', ' amw 20 ', ' apex ', ' m 102 ', ' m 103 ', ' m 104 ', ' frv ',
     }) then
         return 'support_weapon'
     end
-    if has_any_word(k, { ' ar ', ' br 14 ', ' adjudicator ', ' sta 52 ', ' liberator ', ' tenderizer ', ' coyote ', ' arbitrator ', ' pacifier ', ' suppressor ' }) then
+    if has_any_word(k, { ' ar ', ' br 14 ', ' adjudicator ', ' sta 52 ', ' liberator ', ' tenderizer ', ' coyote ', ' arbitrator ', ' pacifier ', ' suppressor ', ' ma5c ', ' assault rifle ', ' vg 70 ', ' variable ' }) then
         return 'assault_rifle'
     end
-    if has_any_word(k, { ' r 63 ', ' r 2 ', ' r 4 ', ' r 2124 ', ' diligence ', ' amendment ', ' constitution ', ' hyena ' }) then
+    if has_any_word(k, { ' r 63 ', ' r 63cs ', ' r 2 ', ' r 4 ', ' r 6 ', ' r 40 ', ' r 72 ', ' r 2124 ', ' diligence ', ' amendment ', ' constitution ', ' hyena ', ' deadeye ', ' sightliner ', ' censor ', ' marksman rifle ', ' hot shot ' }) then
         return 'dmr'
     end
-    if has_any_word(k, { ' smg ', ' sta 11 ', ' mp 98 ', ' knight ', ' defender ', ' pummeler ', ' reprimand ', ' gallant ' }) then
+    if has_any_word(k, { ' smg ', ' sta 11 ', ' mp 98 ', ' knight ', ' defender ', ' pummeler ', ' reprimand ', ' gallant ', ' m7s ' }) then
         return 'pdw'
     end
-    if has_any_word(k, { ' sg ', ' breaker ', ' punisher ', ' slugger ', ' halt ', ' cookout ', ' spray ', ' bushwhacker ' }) then
+    if has_any_word(k, { ' sg ', ' breaker ', ' punisher ', ' slugger ', ' halt ', ' cookout ', ' spray ', ' bushwhacker ', ' m90a ', ' shotgun ', ' dbs 2 ', ' double freedom ' }) then
         return 'shotgun'
     end
-    if has_any_word(k, { ' p ', ' peacemaker ', ' redeemer ', ' verdict ', ' senator ', ' warrant ', ' stim pistol ' }) then
+    if has_any_word(k, { ' p ', ' peacemaker ', ' redeemer ', ' verdict ', ' senator ', ' warrant ', ' stim pistol ', ' m6c ', ' socom ', ' pistol ' }) then
         return 'handgun'
     end
     return nil
@@ -2597,6 +2855,7 @@ function UTIL.ensure_subscriptions(D)
         sub('entity_damaged', 'zone', UTIL.on_entity_damaged)
     end
     sub('entity_killed', 'ekill', UTIL.on_entity_killed)
+    sub('entity_died', 'edied', UTIL.on_entity_died)
     sub('player_kill_credited', 'ckill', UTIL.on_kill_credited)
     sub('bughole_destroyed', 'nest', UTIL.on_bughole)
     sub('player_hit', 'hit', UTIL.on_player_hit)
@@ -2649,8 +2908,16 @@ function UTIL.apply_option(key, val)
             CFG.feed_scale = sc
             ST.feed_sig = ''
         end
+    elseif key == 'bf4_kf_max_lines' then
+        local ml = math.floor(UTIL.parse_mult(val, 2, 12, 7) + 0.5)
+        if ml ~= CFG.max_lines then
+            CFG.max_lines = ml
+            ST.feed_sig = ''
+        end
     elseif key == 'bf4_kf_anim_speed' then
-        CFG.anim_mult = UTIL.parse_mult(val, 0.5, 2.0, 1.0)
+        CFG.anim_mult = UTIL.parse_mult(val, 0.5, 3.0, 1.0)
+    elseif key == 'bf4_kf_exit_speed' then
+        CFG.exit_mult = UTIL.parse_mult(val, 0.5, 3.0, 1.0)
     elseif key == 'bf4_kf_show_arrow' and type(val) == 'boolean' then
         if val ~= CFG.show_arrow then
             CFG.show_arrow = val
@@ -2788,15 +3055,43 @@ function UTIL.register_options(context)
             },
         },
         {
+            id = 'bf4_kf_max_lines',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'slider',
+                label = tr('Max Feed Lines', '总显示行数', '總顯示行數'),
+                description = tr('Maximum number of visible kill/bonus feed lines (2 - 12).', '调整底部击杀反馈最多同时显示的总行数（2 ~ 12）。', '調整底部擊殺回饋最多同時顯示的總行數（2 ~ 12）。'),
+                min = 2,
+                max = 12,
+                step = 1,
+                default = 7,
+            },
+        },
+        {
             id = 'bf4_kf_anim_speed',
             spec = {
                 mod = mod_title,
                 mod_id = 'mods/local/bf4_killfeed',
                 type = 'slider',
-                label = tr('Animation Speed', '动画速度', '動畫速度'),
-                description = tr('Adjust typewriter printing, phase transition, and scroll speed.', '调整打字机打印、阶段变形与多杀滚动速度。', '調整打字機列印、階段變形與多殺捲動速度。'),
+                label = tr('Appear Animation Speed', '出现动画速度', '出現動畫速度'),
+                description = tr('Adjust typewriter printing, phase transition, and scroll-in speed.', '调整打字机打印、阶段变形与滚动出现的动画速度。', '調整打字機列印、階段變形與捲動出現的動畫速度。'),
                 min = 0.5,
-                max = 2.0,
+                max = 3.0,
+                step = 0.1,
+                default = 1.0,
+            },
+        },
+        {
+            id = 'bf4_kf_exit_speed',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'slider',
+                label = tr('Disappear Animation Speed', '消失动画速度', '消失動畫速度'),
+                description = tr('Adjust reverse cursor erase and fade-out speed.', '调整光标自右向左擦除与淡出消失的动画速度。', '調整游標自右向左擦除與淡出消失的動畫速度。'),
+                min = 0.5,
+                max = 3.0,
                 step = 0.1,
                 default = 1.0,
             },
@@ -3175,7 +3470,8 @@ function UTIL.update_ribbon(dt)
     end
 
     local act = ST.ribbon_active
-    act.t = act.t + dt * CFG.anim_mult
+    local r_rate = (act.t > 2.60) and CFG.exit_mult or CFG.anim_mult
+    act.t = act.t + dt * r_rate
     if act.t >= 0.10 then
         if act.revealed < act.total_chars then
             act.type_acc = act.type_acc + dt * 26 * CFG.anim_mult
@@ -3464,7 +3760,20 @@ function M.on_update(context, dt)
         while #ST.pending_credits > 0 and ST.pending_credits[1].expires <= ST.clock do
             local expired = table.remove(ST.pending_credits, 1)
             ST.ckills = ST.ckills + 1
-            UTIL.emit_kill(expired.ev, D, expired.weapon)
+            local pev = expired.ev
+            local pweapon = expired.weapon
+            for j = #ST.recent_subparts, 1, -1 do
+                local rec = ST.recent_subparts[j]
+                if rec.expires > ST.clock then
+                    pev = { display_name = rec.enemy, enemy_tier = rec.tier }
+                    pweapon = pweapon or rec.weapon
+                    table.remove(ST.recent_subparts, j)
+                    break
+                else
+                    table.remove(ST.recent_subparts, j)
+                end
+            end
+            UTIL.emit_kill(pev, D, pweapon)
         end
         if ST.hit_debounce > 0 then
             ST.hit_debounce = math.max(0, ST.hit_debounce - dt)
@@ -3501,7 +3810,7 @@ function M.on_update(context, dt)
                 ST.score_hold = CFG.hold_time
             else
                 ST.score_hold = math.max(0, ST.score_hold - dt)
-                if ST.score_hold <= 0.85 then
+                if ST.score_hold <= (0.85 / CFG.exit_mult) then
                     for i = 1, #ST.lines do
                         local ln = ST.lines[i]
                         if not ln.exiting and not ln.erasing then
@@ -3526,8 +3835,8 @@ function M.on_update(context, dt)
         for i = 1, #ST.lines do
             local ln = ST.lines[i]
             if ln.exiting then
-                ln.exit_alpha = math.max(0, ln.exit_alpha - dt * 4.5 * CFG.anim_mult)
-                ln.y_cur = (ln.y_cur or (base_y - (CFG.max_lines - 1) * row_gap)) - dt * row_gap * 1.4 * CFG.anim_mult
+                ln.exit_alpha = math.max(0, ln.exit_alpha - dt * 4.5 * CFG.exit_mult)
+                ln.y_cur = (ln.y_cur or (base_y - (CFG.max_lines - 1) * row_gap)) - dt * row_gap * 1.4 * CFG.exit_mult
             else
                 slot = slot + 1
                 local target_y = base_y - (slot - 1) * row_gap
@@ -3542,7 +3851,7 @@ function M.on_update(context, dt)
             end
 
             if ln.erasing then
-                local erase_speed = CFG.type_speed * 1.65 * CFG.anim_mult
+                local erase_speed = CFG.type_speed * 1.65 * CFG.exit_mult
                 if ln.revealed > 0 then
                     ln.erase_acc = (ln.erase_acc or 0) + dt * erase_speed
                     local sub = math.floor(ln.erase_acc)

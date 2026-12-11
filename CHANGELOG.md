@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.4
+- Fixed `M90A Shotgun` (and sibling `MA5C`, `M6C/SOCOM`, `M7S`, `MD-I4`, `StA-X3 W.A.S.P.`, `B/MD C4`) Chinese localization names in `WEAPONS`.
+- Completed `UTIL.classify_ribbon_weapon` coverage across all combat weapons (`M90A`/`DBS-2` -> `shotgun`, `S-11 Speargun`/`AMW-20`/`FRV` -> `support_weapon`, `MA5C`/`VG-70` -> `assault_rifle`, `M6C/SOCOM` -> `handgun`, `M7S` -> `pdw`, `R-6`/`R-40`/`R-72`/`R-63CS` -> `dmr`, `JAR-5`/`MS-11`/mines/`SEAF Artillery` -> `demolition`, `40-K Meltagun` -> `energy`), including localized CJK-only lookups.
+- Added destruction feed & `M-COM Destroyer` ribbon tracking for Automaton Fabricators (`摧毁机器人构筑者`), Bulk Fabricators (`摧毁巨型构筑者`), and Illuminate Warp Ships (`摧毁光能穿梭舰`) via `entity_killed` and structure-filtered `entity_died`.
+- Fixed Automaton Incineration Corps (`炽灼部队`) and Jet Brigade (`喷气旅`) enemy names (`Hulk Firebomber`, `Conflagration Devastator`, `Pyro Trooper`, `Jet Brigade Commissar/Raider/Trooper/Devastator/Berserker`, etc.).
+- Fixed lethal Automaton sub-part kills (jump packs, shields, tank turrets, Factory Strider cannons, Leviathan turrets) causing duplicate or zero kill counts by filtering sub-parts and resolving parent unit credits cleanly.
+- Added independent `Max Feed Lines` (`bf4_kf_max_lines`, `2`–`12`), `Appear Animation Speed` (`bf4_kf_anim_speed`, `0.5`–`3.0`), and `Disappear Animation Speed` (`bf4_kf_exit_speed`, `0.5`–`3.0`) sliders, plus burst-kill compression (> `max_lines` kills within 1s keeps only the latest `max_lines` lines and compresses earlier bonus lines while preserving `score_total`).
+
 ## v0.9.3
 - Added `DoT Hit SFX (Fire / Gas)` (`bf4_kf_dot_sfx_enabled`) toggle in `ModOptionsMenu` to mute hit sound effects for damage-over-time (fire/burn, gas/acid) ticks while keeping direct weapon hit SFX and visual hitmarkers active.
 - Fixed burning/fire DoT kills misidentifying the kill weapon as `FLAM-66 Torcher` (`火炬手`): excluded heat-based laser weapons (`ammo_type == 'heat'`) from `WEAPON_FP` capacity-100 matching, prevented self-DoT `entity_damaged` events from overwriting cached weapon attribution, and checked `recent_zones` for `killer_self` / `confidence == 'none'` kills.
