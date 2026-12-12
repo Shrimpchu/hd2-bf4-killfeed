@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.5).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.10.0).
 
 local M = {
     last_error = nil,
@@ -31,6 +31,7 @@ local CFG = {
     ribbons_enabled = true,
     ribbon_scale = 1.0,
     ribbon_y_frac = 0.16,
+    helllog_export = true,
 }
 
 local ST = {
@@ -87,6 +88,7 @@ local ST = {
     last_credit_source = nil,
     last_credit_source_ttl = 0,
     last_strike = nil,
+    hl = nil,
     last_strike_ttl = 0,
     recent_zones = {},
     logged_unknowns = {},
@@ -1989,6 +1991,329 @@ local function compress_burst_lines(latest_kill_id)
     ST.feed_sig = ''
 end
 
+local function hl_json_str(s)
+    s = tostring(s or '')
+    s = string.gsub(s, '\\', '\\\\')
+    s = string.gsub(s, '"', '\\"')
+    s = string.gsub(s, '\n', '\\n')
+    s = string.gsub(s, '\r', '\\r')
+    s = string.gsub(s, '\t', '\\t')
+    return '"' .. s .. '"'
+end
+
+local function hl_json_val(v)
+    local tv = type(v)
+    if tv == 'nil' then
+        return 'null'
+    elseif tv == 'boolean' then
+        return v and 'true' or 'false'
+    elseif tv == 'number' then
+        if v ~= v or v == math.huge or v == -math.huge then
+            return '0'
+        end
+        if math.floor(v) == v then
+            return string.format('%.0f', v)
+        end
+        return string.format('%.3f', v)
+    elseif tv == 'string' then
+        return hl_json_str(v)
+    elseif tv == 'table' then
+        local n = #v
+        local is_arr = n > 0
+        if is_arr then
+            for k, _ in pairs(v) do
+                if type(k) ~= 'number' or k < 1 or k > n or math.floor(k) ~= k then
+                    is_arr = false
+                    break
+                end
+            end
+        end
+        if is_arr then
+            local parts = {}
+            for i = 1, n do
+                parts[#parts + 1] = hl_json_val(v[i])
+            end
+            return '[' .. table.concat(parts, ',') .. ']'
+        else
+            local parts = {}
+            for k, val in pairs(v) do
+                if type(k) == 'string' or type(k) == 'number' then
+                    parts[#parts + 1] = hl_json_str(k) .. ':' .. hl_json_val(val)
+                end
+            end
+            return '{' .. table.concat(parts, ',') .. '}'
+        end
+    end
+    return 'null'
+end
+
+local function hl_get_base_dir()
+    if type(os) ~= 'table' or type(os.getenv) ~= 'function' then return nil end
+    local up = os.getenv('USERPROFILE') or os.getenv('HOME')
+    if type(up) == 'string' and up ~= '' then
+        return up .. '\\Documents\\HELLLOG'
+    end
+    return nil
+end
+
+local function hl_open_write(primary_path, fallback_path, mode)
+    if type(io) ~= 'table' or type(io.open) ~= 'function' then return nil, nil end
+    if primary_path then
+        local ok, f = pcall(io.open, primary_path, mode)
+        if ok and f then return f, primary_path end
+    end
+    if fallback_path then
+        local ok2, f2 = pcall(io.open, fallback_path, mode)
+        if ok2 and f2 then return f2, fallback_path end
+    end
+    return nil, nil
+end
+
+function UTIL.hl_append_jsonl(obj)
+    if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
+    local line = hl_json_val(obj) .. '\n'
+    local hl = ST.hl
+    local f, used = hl_open_write(hl.jsonl_primary, hl.jsonl_fallback, 'ab')
+    if f then
+        pcall(function()
+            f:write(line)
+            f:close()
+        end)
+        hl.jsonl_used = used
+    end
+end
+
+function UTIL.hl_infer_faction(ev, enemy_name)
+    if type(ev) == 'table' and type(ev.faction) == 'string' and ev.faction ~= '' then
+        local f = string.lower(ev.faction)
+        if string.find(f, 'terminid', 1, true) or string.find(f, 'bug', 1, true) then return 'terminids' end
+        if string.find(f, 'automaton', 1, true) or string.find(f, 'bot', 1, true) or string.find(f, 'cyborg', 1, true) then return 'automatons' end
+        if string.find(f, 'illuminate', 1, true) or string.find(f, 'squid', 1, true) then return 'illuminate' end
+    end
+    local s = string.lower(tostring(enemy_name or '') .. ' ' .. tostring(type(ev) == 'table' and (ev.semantic_id or ev.name or '') or ''))
+    if string.find(s, 'terminid', 1, true) or string.find(s, 'scavenger', 1, true) or string.find(s, 'hunter', 1, true)
+        or string.find(s, 'charger', 1, true) or string.find(s, 'titan', 1, true) or string.find(s, 'stalker', 1, true)
+        or string.find(s, 'brood', 1, true) or string.find(s, 'shrieker', 1, true) or string.find(s, 'impaler', 1, true)
+        or string.find(s, '虫', 1, true) or string.find(s, '蟲', 1, true) or string.find(s, '泰坦', 1, true) then
+        return 'terminids'
+    elseif string.find(s, 'automaton', 1, true) or string.find(s, 'devastator', 1, true) or string.find(s, 'hulk', 1, true)
+        or string.find(s, 'strider', 1, true) or string.find(s, 'tank', 1, true) or string.find(s, 'trooper', 1, true)
+        or string.find(s, 'berserker', 1, true) or string.find(s, 'raider', 1, true) or string.find(s, 'gunship', 1, true)
+        or string.find(s, '机器人', 1, true) or string.find(s, '毀滅者', 1, true) or string.find(s, '毁灭者', 1, true) or string.find(s, '巨型', 1, true) then
+        return 'automatons'
+    elseif string.find(s, 'illuminate', 1, true) or string.find(s, 'voteless', 1, true) or string.find(s, 'overseer', 1, true)
+        or string.find(s, 'harvester', 1, true) or string.find(s, 'leviathan', 1, true) or string.find(s, 'watcher', 1, true)
+        or string.find(s, '无票者', 1, true) or string.find(s, '監察者', 1, true) or string.find(s, '监察者', 1, true) or string.find(s, '收割者', 1, true) then
+        return 'illuminate'
+    end
+    return nil
+end
+
+function UTIL.hl_start_session(D)
+    if not CFG.helllog_export or ST.hl then return end
+    local stamp = (type(os) == 'table' and type(os.date) == 'function') and os.date('%Y%m%d_%H%M%S') or tostring(math.floor(ST.clock * 1000))
+    local iso = (type(os) == 'table' and type(os.date) == 'function') and os.date('%Y-%m-%dT%H:%M:%S') or ''
+    local sid = stamp .. '_' .. tostring(math.random(1000, 9999))
+    local base = hl_get_base_dir()
+    ST.hl = {
+        session_id = sid,
+        started_at = iso,
+        start_clock = ST.clock,
+        mod_version = '0.10.0',
+        jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
+        jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
+        report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
+        report_fallback = 'helllog_report_' .. sid .. '.json',
+        kills = 0,
+        deaths = 0,
+        headshots = 0,
+        hits = 0,
+        damage_dealt = 0,
+        score_total = 0,
+        max_streak = 0,
+        events_count = 0,
+        weapons = {},
+        enemies = {},
+        factions = { terminids = 0, automatons = 0, illuminate = 0 },
+        structures = { nest = 0, fabricator = 0, bulk_fabricator = 0, warpship = 0 },
+        ribbons = {},
+    }
+    UTIL.hl_append_jsonl({
+        t = 0,
+        type = 'session_start',
+        session_id = sid,
+        started_at = iso,
+        mod_version = '0.10.0',
+    })
+end
+
+function UTIL.hl_record_kill(ev, enemy_name, tier, weapon_name, is_headshot, score_delta)
+    if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
+    local hl = ST.hl
+    local t = math.max(0, math.floor((ST.clock - hl.start_clock) * 100 + 0.5) / 100)
+    local wkey = tostring(weapon_name or 'Primary')
+    local ekey = tostring(enemy_name or 'Hostile')
+    local fac = UTIL.hl_infer_faction(ev, ekey)
+    hl.kills = hl.kills + 1
+    hl.events_count = hl.events_count + 1
+    if is_headshot then hl.headshots = hl.headshots + 1 end
+    hl.score_total = hl.score_total + (score_delta or 100)
+    if ST.streak > hl.max_streak then hl.max_streak = ST.streak end
+    if fac and hl.factions[fac] ~= nil then
+        hl.factions[fac] = hl.factions[fac] + 1
+    end
+    local wrec = hl.weapons[wkey]
+    if not wrec then
+        wrec = { kills = 0, headshots = 0, heavy = 0, elite = 0 }
+        hl.weapons[wkey] = wrec
+    end
+    wrec.kills = wrec.kills + 1
+    if is_headshot then wrec.headshots = wrec.headshots + 1 end
+    if tier == 'heavy' then wrec.heavy = wrec.heavy + 1
+    elseif tier == 'elite' then wrec.elite = wrec.elite + 1 end
+    hl.enemies[ekey] = (hl.enemies[ekey] or 0) + 1
+    UTIL.hl_append_jsonl({
+        t = t,
+        type = 'kill',
+        enemy = ekey,
+        weapon = wkey,
+        tier = tier or 'normal',
+        hs = is_headshot and true or false,
+        streak = ST.streak,
+        score = score_delta or 100,
+        faction = fac or 'unknown',
+    })
+end
+
+function UTIL.hl_record_structure(struct_key)
+    if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
+    local hl = ST.hl
+    local kind = 'nest'
+    if struct_key == 'fabricator_destroyed' then
+        kind = 'fabricator'
+        hl.factions.automatons = hl.factions.automatons + 1
+    elseif struct_key == 'bulk_fabricator_destroyed' then
+        kind = 'bulk_fabricator'
+        hl.factions.automatons = hl.factions.automatons + 1
+    elseif struct_key == 'warpship_destroyed' then
+        kind = 'warpship'
+        hl.factions.illuminate = hl.factions.illuminate + 1
+    else
+        hl.factions.terminids = hl.factions.terminids + 1
+    end
+    hl.structures[kind] = (hl.structures[kind] or 0) + 1
+    hl.score_total = hl.score_total + 150
+    hl.events_count = hl.events_count + 1
+    local t = math.max(0, math.floor((ST.clock - hl.start_clock) * 100 + 0.5) / 100)
+    UTIL.hl_append_jsonl({
+        t = t,
+        type = 'structure',
+        kind = kind,
+        score = 150,
+    })
+end
+
+function UTIL.hl_record_ribbon(id)
+    if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
+    local hl = ST.hl
+    hl.ribbons[id] = (hl.ribbons[id] or 0) + 1
+    hl.events_count = hl.events_count + 1
+    local t = math.max(0, math.floor((ST.clock - hl.start_clock) * 100 + 0.5) / 100)
+    UTIL.hl_append_jsonl({
+        t = t,
+        type = 'ribbon',
+        id = id,
+        count = hl.ribbons[id],
+    })
+end
+
+function UTIL.hl_record_death()
+    if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
+    local hl = ST.hl
+    hl.deaths = hl.deaths + 1
+    hl.events_count = hl.events_count + 1
+    local t = math.max(0, math.floor((ST.clock - hl.start_clock) * 100 + 0.5) / 100)
+    UTIL.hl_append_jsonl({
+        t = t,
+        type = 'death',
+    })
+end
+
+function UTIL.hl_record_hit(dmg)
+    if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
+    ST.hl.hits = ST.hl.hits + 1
+    if type(dmg) == 'number' and dmg > 0 then
+        ST.hl.damage_dealt = ST.hl.damage_dealt + math.floor(dmg + 0.5)
+    end
+end
+
+function UTIL.hl_end_session(reason)
+    if not ST.hl then return end
+    local hl = ST.hl
+    ST.hl = nil
+    if not CFG.helllog_export then return end
+    local dur = math.max(1, math.floor(ST.clock - hl.start_clock + 0.5))
+    local fac = 'unknown'
+    local best_f = 0
+    for k, v in pairs(hl.factions) do
+        if v > best_f then
+            best_f = v
+            fac = k
+        end
+    end
+    local struct_pts = (hl.structures.nest or 0) * 50
+        + (hl.structures.fabricator or 0) * 50
+        + (hl.structures.bulk_fabricator or 0) * 100
+        + (hl.structures.warpship or 0) * 50
+    local xp_est = math.floor(150 + hl.kills * 2 + struct_pts + math.min(600, dur * 0.4))
+    local ended_at = (type(os) == 'table' and type(os.date) == 'function') and os.date('%Y-%m-%dT%H:%M:%S') or ''
+    local end_line = hl_json_val({
+        t = dur,
+        type = 'session_end',
+        reason = reason or 'mission_end',
+        kills = hl.kills,
+        deaths = hl.deaths,
+        score_total = hl.score_total,
+    }) .. '\n'
+    local jf = select(1, hl_open_write(hl.jsonl_primary, hl.jsonl_fallback, 'ab'))
+    if jf then
+        pcall(function()
+            jf:write(end_line)
+            jf:close()
+        end)
+    end
+    if hl.kills > 0 or hl.events_count > 0 or dur >= 15 then
+        local report = {
+            session_id = hl.session_id,
+            mod_version = hl.mod_version,
+            started_at = hl.started_at,
+            ended_at = ended_at,
+            duration_sec = dur,
+            faction = fac,
+            kills = hl.kills,
+            deaths = hl.deaths,
+            headshots = hl.headshots,
+            hits = hl.hits,
+            damage_dealt = hl.damage_dealt,
+            max_streak = hl.max_streak,
+            score_total = hl.score_total,
+            xp_estimated = xp_est,
+            weapons = hl.weapons,
+            enemies = hl.enemies,
+            factions = hl.factions,
+            structures = hl.structures,
+            ribbons = hl.ribbons,
+        }
+        local rf = select(1, hl_open_write(hl.report_primary, hl.report_fallback, 'wb'))
+        if rf then
+            pcall(function()
+                rf:write(hl_json_val(report))
+                rf:close()
+            end)
+        end
+    end
+end
+
 function UTIL.emit_kill(ev, D, resolved_weapon_override)
     if not CFG.enabled or (not ST.in_mission and not ST.test_preview) then return end
     ST.kills = ST.kills + 1
@@ -2030,21 +2355,32 @@ function UTIL.emit_kill(ev, D, resolved_weapon_override)
     local kid = ST.kills
     local main_line = UTIL.push_line(T('enemy_killed'), 100, false, { 244, 249, 255 }, phase2_info, resolved_weapon_override ~= nil, kid)
 
+    local kill_score = 100
     if is_headshot then
+        kill_score = kill_score + 25
         UTIL.push_line(T('true_headshot'), 25, true, { 255, 215, 95 }, nil, false, kid)
     end
     if tier == 'elite' then
+        kill_score = kill_score + 25
         UTIL.push_line(T('headshot_bonus'), 25, true, { 175, 228, 255 }, nil, false, kid)
     elseif tier == 'heavy' then
+        kill_score = kill_score + 100
         UTIL.push_line(T('vehicle_destroyed'), 100, true, { 255, 194, 92 }, nil, false, kid)
     end
 
     if ST.streak == 2 then
+        kill_score = kill_score + 50
         UTIL.push_line(T('double_kill'), 50, true, { 145, 222, 255 }, nil, false, kid)
     elseif ST.streak == 3 then
+        kill_score = kill_score + 100
         UTIL.push_line(T('triple_kill'), 100, true, { 255, 205, 96 }, nil, false, kid)
     elseif ST.streak >= 4 then
+        kill_score = kill_score + 100
         UTIL.push_line(string.format(T('multi_kill'), ST.streak), 100, true, { 255, 168, 76 }, nil, false, kid)
+    end
+
+    if not ST.test_preview then
+        pcall(UTIL.hl_record_kill, ev, enemy_name, tier, weapon_name, is_headshot, kill_score)
     end
 
     for i = #ST.burst_kills, 1, -1 do
@@ -2157,6 +2493,7 @@ function UTIL.emit_structure_destroyed(ev, struct_key)
     ST.hit_timer = ST.hit_dur
     UTIL.play_sfx('kill_head:' .. tostring(UTIL.clamp(math.max(1, ST.streak), 1, 9)), 'kill', 1.0)
     UTIL.push_line(T(struct_key), 150, true, { 255, 205, 96 }, nil)
+    pcall(UTIL.hl_record_structure, struct_key)
     pcall(UTIL.track_ribbon_progress, 'mcom')
 end
 
@@ -2335,6 +2672,10 @@ end
 
 function UTIL.on_entity_died(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
+    if ev.avatar == true and (ev.local_player == true or ev['local'] == true) then
+        pcall(UTIL.hl_record_death)
+        return
+    end
     local struct_key = classify_spawner_structure(ev)
     if struct_key then
         if ev.local_killer == true then
@@ -2524,6 +2865,7 @@ end
 function UTIL.on_bughole(ev)
     if not CFG.enabled or not ST.in_mission then return end
     UTIL.push_line(T('nest_destroyed'), 150, true, { 255, 205, 96 }, nil)
+    pcall(UTIL.hl_record_structure, 'nest_destroyed')
     pcall(UTIL.track_ribbon_progress, 'mcom')
 end
 
@@ -2766,6 +3108,9 @@ function UTIL.award_ribbon(id)
         id = id,
         count = ST.ribbon_earned[id],
     }
+    if not ST.test_preview then
+        pcall(UTIL.hl_record_ribbon, id)
+    end
 end
 
 function UTIL.track_ribbon_progress(id)
@@ -2811,6 +3156,7 @@ function UTIL.on_hit(ev, is_dot_tick)
     if ST.hit_debounce > 0 then return end
     ST.hit_debounce = 0.04
     ST.hits = ST.hits + 1
+    pcall(UTIL.hl_record_hit, type(ev) == 'table' and tonumber(ev.damage) or 0)
     if ST.hit_timer > 0 and ST.hit_is_kill then
         return
     end
@@ -3219,6 +3565,8 @@ function UTIL.apply_option(key, val)
             CFG.ribbon_y_frac = ryf
             ST.ribbon_sig = ''
         end
+    elseif key == 'bf4_kf_helllog_export' and type(val) == 'boolean' then
+        CFG.helllog_export = val
     elseif key == 'bf4_kf_test_preview' and type(val) == 'boolean' then
         if val ~= ST.test_preview then
             ST.test_preview = val
@@ -3488,6 +3836,17 @@ function UTIL.register_options(context)
                 max = 0.35,
                 step = 0.01,
                 default = 0.16,
+            },
+        },
+        {
+            id = 'bf4_kf_helllog_export',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'toggle',
+                label = tr('HELLLOG Data Export', 'HELLLOG 数据导出', 'HELLLOG 資料匯出'),
+                description = tr('Export real-time mission telemetry (JSONL/JSON) to Documents\\HELLLOG for the HELLLOG companion app.', '将实时战绩数据（JSONL/JSON）导出到 文档\\HELLLOG，供外部 HELLLOG 战绩面板读取与汇总。', '將即時戰績資料（JSONL/JSON）匯出至 文件\\HELLLOG，供外部 HELLLOG 戰績面板讀取與彙整。'),
+                default = true,
             },
         },
         {
@@ -3903,6 +4262,7 @@ function M.on_enable(context)
         if m_ok and type(mission) == 'table' and mission.in_mission == true then
             ST.in_mission = true
             UTIL.ensure_subscriptions(D)
+            pcall(UTIL.hl_start_session, D)
         end
     end
 end
@@ -3933,6 +4293,7 @@ function M.on_update(context, dt)
     if not in_mission then
         if ST.in_mission then
             ST.in_mission = false
+            pcall(UTIL.hl_end_session, 'mission_end')
             UTIL.unsubscribe_all()
             UTIL.reset_runtime()
         elseif ST.subscribed then
@@ -3943,6 +4304,7 @@ function M.on_update(context, dt)
             return
         end
     else
+        local was_in_mission = ST.in_mission
         ST.in_mission = true
         if not CFG.enabled then
             UTIL.unsubscribe_all()
@@ -3950,6 +4312,9 @@ function M.on_update(context, dt)
             return
         end
         UTIL.ensure_subscriptions(D)
+        if not was_in_mission then
+            pcall(UTIL.hl_start_session, D)
+        end
     end
 
     if not UTIL.ensure_canvases() then
@@ -4150,6 +4515,7 @@ end
 function M.on_disable()
     ST.enabled = false
     ST.in_mission = false
+    pcall(UTIL.hl_end_session, 'mod_disabled')
     if ST.audio_reg and type(ST.audio_reg.release) == 'function' then
         pcall(ST.audio_reg.release, 'bf4_killfeed')
     end

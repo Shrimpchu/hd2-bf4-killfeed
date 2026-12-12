@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.10.0
+- Added real-time **HELLLOG** telemetry exporter (`bf4_kf_helllog_export`, enabled by default in `ModOptionsMenu`):
+  - Writes append-only per-mission JSONL event streams (`session_start`, `kill`, `structure`, `ribbon`, `death`, `session_end`) to `%USERPROFILE%\Documents\HELLLOG\sessions\<session_id>.jsonl`.
+  - Writes aggregated mission summary JSON reports (`kills`, `deaths`, `headshots`, `hits`, `damage_dealt`, `max_streak`, `score_total`, `xp_estimated`, `weapons`, `enemies`, `factions`, `structures`, `ribbons`) to `%USERPROFILE%\Documents\HELLLOG\reports\<session_id>.json` when a mission ends or the mod disables (falls back to game working directory if the `Documents\HELLLOG` folder is absent).
+
 ## v0.9.5
 - Fixed overkill / 1-shot kills failing to show enemy unit names (falling back to generic `敌方单位` / `HOSTILE`):
   - Fixed `on_kill_attributed` field mapping to read `k.victim_id`, `k.victim_type`, and `k.faction`.
