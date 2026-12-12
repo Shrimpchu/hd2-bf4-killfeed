@@ -1,4 +1,4 @@
-# BF4 Kill Feedback (`v0.9.4`)
+# BF4 Kill Feedback (`v0.9.5`)
 
 [简体中文](#简体中文) | [English](#english)
 
@@ -18,7 +18,7 @@
 1. **战地 4 两阶段打字机击杀得分条**
    - 第一阶段打印 `敌人击毙  100`，短暂延迟后扫字切换为 `[武器名称] 敌人名称  100`（敌人名称高亮显示）。
    - 底部最多同时保留可调行数（默认 7 行，支持 `2`–`12` 行），多杀时平滑上推滚动；1 秒内爆发击杀超过设定行数时自动压缩早期额外奖励行（总分仍完整保留），仅保留最后设定行数与末次击杀奖励；停留结束时**光标自右向左逐字擦除**。
-   - **原生击杀归因与载具/设施追踪**：在 HD2 Data Hub 0.7.0 下自动启用 `kill_attributed`（结合 `means.kind / type / name / confidence` 与 `entity_killed` 自动去重，向下兼容 0.6.6），支持机器人构筑者 / 巨型构筑者 / 光能穿梭舰摧毁提示、喷气旅与炽灼部队全单位识别、致命部件防重复/防漏计归因、毒气/燃烧持续伤害（16m 爆炸区域归因）、`爆炸桶`、友方炮塔过滤，以及外骨骼（`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`）与坦克（`TD-220 堡垒` / `TD-110 风暴漩涡`）击杀与踩踏识别。
+   - **原生击杀归因与载具/设施追踪**：在 HD2 Data Hub 0.7.0 下自动启用 `kill_attributed`（结合 `means.kind / type / name / confidence` 与 `entity_killed` 自动去重，向下兼容 0.6.6），支持高伤害秒杀/灰飞烟灭单位名称恢复（`entity_died` + `D.entities()` 近场追踪 + `entity_damaged` 关联）、机器人构筑者 / 巨型构筑者 / 光能穿梭舰摧毁提示、喷气旅与炽灼部队全单位识别、致命部件防重复/防漏计归因、毒气/燃烧持续伤害（16m 爆炸区域归因）、`爆炸桶`、友方炮塔过滤，以及外骨骼（`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`）与坦克（`TD-220 堡垒` / `TD-110 风暴漩涡`）击杀与踩踏识别。
 
 2. **16 种原生 `512×256` GPU 贴图战地4勋带**
    - 使用 `gui_assets.py` 将 16 张高清勋带打包为原生 DDS 贴图与材质，配合 `cv:image()` 硬件滤波渲染。
@@ -59,7 +59,7 @@
 ### 环境依赖与安装
 
 - **前置依赖**：`MDL3 3.0.0-dev.67+` 与 `HD2 Data Hub 0.7.0`（向下兼容 `0.6.6`）
-- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v0.9.4.zip`，使用 Mod 管理器导入，按需勾选可选补丁后**部署（Deploy）**。
+- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v0.9.5.zip`，使用 Mod 管理器导入，按需勾选可选补丁后**部署（Deploy）**。
   > **注意**：由于本 Mod 包含原生 `.gpu_resources` 勋带贴图，请务必通过 Mod 管理器部署后进入游戏测试；若在未部署状态下于 MDL 面板直接热启动，贴图将无法加载。
 - **卸载**：在 Mod 管理器中停用并重新部署即可。
 
@@ -76,7 +76,7 @@ A Battlefield 4 multiplayer-style kill/score feed, 16 native GPU-textured BF4 Ri
 1. **BF4 Two-Phase Typewriter Kill & Score Feed**
    - Prints `ENEMY KILLED  100`, then sweeps into `[WEAPON NAME] ENEMY NAME  100` after a short delay.
    - Smooth upward scrolling stack (configurable `2`–`12` lines, default `7`) with a **right-to-left reverse cursor erase** animation on fade; burst kills exceeding `Max Feed Lines` within 1s automatically compress earlier bonus lines while preserving `score_total`.
-   - **Native Attribution, Structure & Sub-Part Tracking**: Automatically enables HD2 Data Hub 0.7.0 `kill_attributed` (`means.kind / type / name / confidence`, deduplicated with `entity_killed`, backward compatible with 0.6.6), Automaton Fabricator / Bulk Fabricator & Illuminate Warp Ship destruction feeds, full Jet Brigade & Incineration Corps unit names, lethal sub-part deduplication/parent credit resolution, gas/incendiary DoT zone attribution (16m radius), `EXPLOSIVE BARREL`, friendly turret filtering, and Exosuit (`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`) / Tank (`TD-220 BASTION` / `TD-110 MAELSTROM`) kill and stomp tracking.
+   - **Native Attribution, Overkill Recovery, Structure & Sub-Part Tracking**: Automatically enables HD2 Data Hub 0.7.0 `kill_attributed` (`means.kind / type / name / confidence`, deduplicated with `entity_killed`, backward compatible with 0.6.6), overkill/vaporization enemy-name recovery (`entity_died` + `D.entities()` near explosion/aim impact + `entity_damaged`), Automaton Fabricator / Bulk Fabricator & Illuminate Warp Ship destruction feeds, full Jet Brigade & Incineration Corps unit names, lethal sub-part deduplication/parent credit resolution, gas/incendiary DoT zone attribution (16m radius), `EXPLOSIVE BARREL`, friendly turret filtering, and Exosuit (`EXO-45` / `EXO-49` / `EXO-51` / `EXO-55`) / Tank (`TD-220 BASTION` / `TD-110 MAELSTROM`) kill and stomp tracking.
 
 2. **16 Native `512×256` GPU-Textured BF4 Ribbons**
    - Packed as native DDS textures & GUI materials via `gui_assets.py` and rendered with hardware filtering via `cv:image()`.
@@ -117,6 +117,6 @@ A Battlefield 4 multiplayer-style kill/score feed, 16 native GPU-textured BF4 Ri
 ### Requirements & Installation
 
 - **Requirements**: `MDL3 3.0.0-dev.67+` and `HD2 Data Hub 0.7.0` (backward compatible with `0.6.6`)
-- **Installation**: Download `BF4_Kill_Feedback_v0.9.4.zip` from [Releases](../../releases), import it into your Mod Manager, select desired optional patches, and **Deploy**.
+- **Installation**: Download `BF4_Kill_Feedback_v0.9.5.zip` from [Releases](../../releases), import it into your Mod Manager, select desired optional patches, and **Deploy**.
   > **Note**: Because this mod ships native `.gpu_resources` ribbon textures, it must be deployed through your Mod Manager rather than hot-started undeployed from the MDL library.
 - **Uninstall**: Disable the mod in your Mod Manager and re-deploy.

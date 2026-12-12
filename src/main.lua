@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.4).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons (v0.9.5).
 
 local M = {
     last_error = nil,
@@ -107,6 +107,16 @@ local ST = {
     last_dmg_order = {},
     last_direct_hit_at = -10,
     last_self_dot_at = -10,
+    last_any_hit_at = -10,
+    last_non_dot_expl_at = -10,
+    last_direct_melee_at = -10,
+    last_expl_pos = nil,
+    last_aim_impact = nil,
+    recent_uncredited_deaths = {},
+    recent_vanished_enemies = {},
+    recent_damaged_enemies = {},
+    live_enemies = {},
+    entity_poll_acc = 0,
     burst_kills = {},
     recent_subparts = {},
     hub_070 = false,
@@ -1408,6 +1418,16 @@ function UTIL.reset_runtime()
     ST.last_dmg_order = {}
     ST.last_direct_hit_at = -10
     ST.last_self_dot_at = -10
+    ST.last_any_hit_at = -10
+    ST.last_non_dot_expl_at = -10
+    ST.last_direct_melee_at = -10
+    ST.last_expl_pos = nil
+    ST.last_aim_impact = nil
+    ST.recent_uncredited_deaths = {}
+    ST.recent_vanished_enemies = {}
+    ST.recent_damaged_enemies = {}
+    ST.live_enemies = {}
+    ST.entity_poll_acc = 0
     ST.burst_kills = {}
     ST.recent_subparts = {}
     ST.recent_ekills = {}
@@ -2140,12 +2160,207 @@ function UTIL.emit_structure_destroyed(ev, struct_key)
     pcall(UTIL.track_ribbon_progress, 'mcom')
 end
 
+local function pos_dist2(a, b)
+    if type(a) ~= 'table' or type(b) ~= 'table' then return 1e18 end
+    local ax, ay = tonumber(a.x), tonumber(a.y)
+    local bx, by = tonumber(b.x), tonumber(b.y)
+    if not ax or not ay or not bx or not by then return 1e18 end
+    local dx = ax - bx
+    local dy = ay - by
+    local dz = (tonumber(a.z) or 0) - (tonumber(b.z) or 0)
+    return dx * dx + dy * dy + dz * dz
+end
+
+local function get_recent_ref_pos()
+    if ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.0 then
+        return ST.last_expl_pos
+    end
+    if ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 1.0 then
+        return ST.last_aim_impact
+    end
+    return nil
+end
+
+local function record_aim_impact(D)
+    if not D or type(D.aim) ~= 'function' then return end
+    local ok, aim = pcall(D.aim)
+    if ok and type(aim) == 'table' then
+        local pt = (type(aim.impact) == 'table' and type(aim.impact.x) == 'number') and aim.impact
+            or ((type(aim.camera_point) == 'table' and type(aim.camera_point.x) == 'number') and aim.camera_point or nil)
+        if pt then
+            ST.last_aim_impact = { x = pt.x, y = pt.y, z = pt.z or 0, at = ST.clock }
+        end
+    end
+end
+
+local function is_enemy_candidate(ev)
+    if type(ev) ~= 'table' or ev.avatar == true then return false end
+    if ev.faction == 'helldivers' or ev.faction == 'super_earth' then return false end
+    if ev.kind == 'structure' then return false end
+    local hash_known = type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] ~= nil
+    return hash_known or ev.enemy == true or ev.kind == 'enemy'
+end
+
+local function pick_enemy_candidate(list, ref_pos, max_r)
+    for i = #list, 1, -1 do
+        local rec = list[i]
+        local ekey = rec.entity_id ~= nil and tostring(rec.entity_id) or nil
+        if (rec.expires or 0) <= ST.clock or (ekey and ST.seen_kills[ekey]) then
+            table.remove(list, i)
+        end
+    end
+    if #list == 0 then return nil end
+    local best_idx = nil
+    if ref_pos then
+        local best_d2 = max_r * max_r
+        for i = #list, 1, -1 do
+            local pos = list[i].pos
+            if type(pos) == 'table' and type(pos.x) == 'number' and type(pos.y) == 'number' then
+                local d2 = pos_dist2(ref_pos, pos)
+                if d2 <= best_d2 then
+                    best_d2 = d2
+                    best_idx = i
+                end
+            end
+        end
+    end
+    if not best_idx then
+        best_idx = #list
+    end
+    local picked = table.remove(list, best_idx)
+    if picked.entity_id ~= nil then
+        local key = tostring(picked.entity_id)
+        if not ST.seen_kills[key] then
+            ST.seen_kills[key] = true
+            ST.seen_kill_order[#ST.seen_kill_order + 1] = key
+            if #ST.seen_kill_order > 256 then
+                local old = table.remove(ST.seen_kill_order, 1)
+                ST.seen_kills[old] = nil
+            end
+        end
+    end
+    return picked.ev
+end
+
+function UTIL.resolve_credit_enemy(expired_ev, expired_weapon)
+    local ref_pos = get_recent_ref_pos()
+    local cand = pick_enemy_candidate(ST.recent_uncredited_deaths, ref_pos, 26.0)
+    if cand then
+        return cand, expired_weapon
+    end
+    cand = pick_enemy_candidate(ST.recent_vanished_enemies, ref_pos, 24.0)
+    if cand then
+        return cand, expired_weapon
+    end
+    for j = #ST.recent_subparts, 1, -1 do
+        local rec = ST.recent_subparts[j]
+        if rec.expires > ST.clock then
+            table.remove(ST.recent_subparts, j)
+            return { display_name = rec.enemy, enemy_tier = rec.tier }, expired_weapon or rec.weapon
+        else
+            table.remove(ST.recent_subparts, j)
+        end
+    end
+    cand = pick_enemy_candidate(ST.recent_damaged_enemies, ref_pos, 24.0)
+    if cand then
+        return cand, expired_weapon
+    end
+    return expired_ev, expired_weapon
+end
+
+function UTIL.poll_live_enemies(D)
+    if not ST.in_mission or not ST.hub_070 or not D or type(D.entities) ~= 'function' then return end
+    local near = get_recent_ref_pos()
+    if not near and type(D.player) == 'function' then
+        local ok_p, pl = pcall(D.player)
+        if ok_p and type(pl) == 'table' and type(pl.position) == 'table' then
+            near = pl.position
+        end
+    end
+    local filter = { kinds = { 'enemy', 'enemy_turret' }, max = 48 }
+    if near then
+        filter.near = near
+        filter.radius = 65
+    end
+    local ok_e, list = pcall(D.entities, filter)
+    if not ok_e or type(list) ~= 'table' then return end
+
+    local cur = {}
+    for i = 1, #list do
+        local x = list[i]
+        if type(x) == 'table' then
+            local eobj = type(x.entity) == 'table' and x.entity or nil
+            local eid = x.entity_id or x.id or (eobj and eobj.id)
+            if eid ~= nil and x.faction ~= 'helldivers' and x.faction ~= 'super_earth' then
+                local pos = x.position or (eobj and eobj.pos)
+                cur[tostring(eid)] = {
+                    entity_id = eid,
+                    display_name = x.display_name or x.name or (eobj and (eobj.display_name or eobj.name)),
+                    name = x.name or (eobj and eobj.name),
+                    semantic_id = x.semantic_id or (eobj and eobj.semantic_id),
+                    type = x.type or (eobj and eobj.type),
+                    kind = x.kind,
+                    enemy = true,
+                    faction = x.faction,
+                    position = (type(pos) == 'table' and type(pos.x) == 'number') and { x = pos.x, y = pos.y, z = pos.z or 0 } or nil,
+                    seen_at = ST.clock,
+                }
+            end
+        end
+    end
+
+    local expl_fresh = ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.0
+    local aim_fresh = ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 1.0
+    for key, prev in pairs(ST.live_enemies) do
+        if not cur[key] and not ST.seen_kills[key] and (ST.clock - (prev.seen_at or 0)) <= 0.60 then
+            if not classify_subpart(prev) and not classify_spawner_structure(prev) and type(prev.position) == 'table' then
+                local close_expl = expl_fresh and pos_dist2(prev.position, ST.last_expl_pos) <= (22.0 * 22.0)
+                local close_aim = aim_fresh and pos_dist2(prev.position, ST.last_aim_impact) <= (14.0 * 14.0)
+                if close_expl or close_aim then
+                    ST.recent_vanished_enemies[#ST.recent_vanished_enemies + 1] = {
+                        entity_id = prev.entity_id,
+                        ev = prev,
+                        pos = prev.position,
+                        expires = ST.clock + 0.85,
+                    }
+                    if #ST.recent_vanished_enemies > 24 then
+                        table.remove(ST.recent_vanished_enemies, 1)
+                    end
+                end
+            end
+        end
+    end
+    ST.live_enemies = cur
+end
+
 function UTIL.on_entity_died(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
-    if ev.local_killer ~= true then return end
     local struct_key = classify_spawner_structure(ev)
     if struct_key then
-        UTIL.emit_structure_destroyed(ev, struct_key)
+        if ev.local_killer == true then
+            UTIL.emit_structure_destroyed(ev, struct_key)
+        elseif ev.killer_peer == nil and type(ev.position) == 'table' then
+            local expl_ok = ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.0 and pos_dist2(ev.position, ST.last_expl_pos) <= (22.0 * 22.0)
+            local aim_ok = ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 1.0 and (ST.clock - ST.last_any_hit_at) <= 1.0 and pos_dist2(ev.position, ST.last_aim_impact) <= (15.0 * 15.0)
+            if expl_ok or aim_ok then
+                UTIL.emit_structure_destroyed(ev, struct_key)
+            end
+        end
+        return
+    end
+    if ev.killer_peer == nil and ev.local_killer ~= true and is_enemy_candidate(ev) and not classify_subpart(ev) then
+        local eid = ev.entity_id
+        if eid == nil or not ST.seen_kills[tostring(eid)] then
+            ST.recent_uncredited_deaths[#ST.recent_uncredited_deaths + 1] = {
+                entity_id = eid,
+                ev = ev,
+                pos = type(ev.position) == 'table' and ev.position or nil,
+                expires = ST.clock + 0.85,
+            }
+            if #ST.recent_uncredited_deaths > 32 then
+                table.remove(ST.recent_uncredited_deaths, 1)
+            end
+        end
     end
 end
 
@@ -2224,19 +2439,7 @@ function UTIL.on_entity_killed(ev, D)
     while #ST.pending_credits > 0 and ST.pending_credits[1].expires <= ST.clock do
         local expired = table.remove(ST.pending_credits, 1)
         ST.ckills = ST.ckills + 1
-        local pev = expired.ev
-        local pweapon = expired.weapon
-        for j = #ST.recent_subparts, 1, -1 do
-            local rec = ST.recent_subparts[j]
-            if rec.expires > ST.clock then
-                pev = { display_name = rec.enemy, enemy_tier = rec.tier }
-                pweapon = pweapon or rec.weapon
-                table.remove(ST.recent_subparts, j)
-                break
-            else
-                table.remove(ST.recent_subparts, j)
-            end
-        end
+        local pev, pweapon = UTIL.resolve_credit_enemy(expired.ev, expired.weapon)
         UTIL.emit_kill(pev, D, pweapon)
     end
     if #ST.pending_credits > 0 then
@@ -2254,6 +2457,7 @@ end
 
 function UTIL.on_kill_credited(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
+    record_aim_impact(D)
     local credit_weapon = nil
     if type(ev.sources) == 'table' then
         local chosen_src = nil
@@ -2602,6 +2806,7 @@ end
 
 function UTIL.on_hit(ev, is_dot_tick)
     if not CFG.enabled or not ST.in_mission then return end
+    ST.last_any_hit_at = ST.clock
     UTIL.cache_entity(ev)
     if ST.hit_debounce > 0 then return end
     ST.hit_debounce = 0.04
@@ -2618,35 +2823,43 @@ function UTIL.on_hit(ev, is_dot_tick)
     end
 end
 
-function UTIL.on_player_hit(ev)
-    ST.last_direct_hit_at = ST.clock
-    UTIL.on_hit(ev, false)
+function UTIL.on_player_hit(ev, D)
+    record_aim_impact(D)
+    local is_dot = false
+    if type(ev) == 'table' then
+        local unattr = tonumber(ev.unattributed) or 0
+        local sources = type(ev.sources) == 'table' and ev.sources or nil
+        if (not sources or #sources == 0) and unattr > 0 then
+            is_dot = true
+        end
+    end
+    if not is_dot then
+        ST.last_direct_hit_at = ST.clock
+    end
+    UTIL.on_hit(ev, is_dot)
 end
 
-function UTIL.on_damage_dealt(ev)
-    local is_dot_tick = false
-    if (ST.clock - ST.last_direct_hit_at) > 0.08 then
-        local dmg = type(ev) == 'table' and (tonumber(ev.damage) or 0) or 0
-        local unattr = type(ev) == 'table' and (tonumber(ev.unattributed) or 0) or 0
-        local sources = type(ev) == 'table' and type(ev.sources) == 'table' and ev.sources or nil
-        if not sources or #sources == 0 then
-            is_dot_tick = true
-        elseif unattr > 0 and (dmg <= 0 or unattr >= dmg * 0.5) then
-            is_dot_tick = true
-        else
-            local all_dot = true
-            for i = 1, #sources do
-                local s = sources[i]
-                if type(s) ~= 'table' or not is_dot_source_name(s.name) then
-                    all_dot = false
-                    break
-                end
+function UTIL.on_damage_dealt(ev, D)
+    record_aim_impact(D)
+    local dmg = type(ev) == 'table' and (tonumber(ev.damage) or 0) or 0
+    local unattr = type(ev) == 'table' and (tonumber(ev.unattributed) or 0) or 0
+    local sources = type(ev) == 'table' and type(ev.sources) == 'table' and ev.sources or nil
+    local has_dot_src = (unattr > 0) or (not sources or #sources == 0)
+    if not has_dot_src then
+        for i = 1, #sources do
+            local s = sources[i]
+            if type(s) ~= 'table' or s.name == nil or is_dot_source_name(s.name) then
+                has_dot_src = true
+                break
             end
-            if all_dot then
-                is_dot_tick = true
-            elseif (ST.clock - ST.last_self_dot_at) <= 0.08 then
-                is_dot_tick = true
-            end
+        end
+    end
+    local is_dot_tick = true
+    if (ST.clock - ST.last_direct_hit_at) <= 0.15 then
+        is_dot_tick = false
+    elseif not has_dot_src and (ST.clock - ST.last_self_dot_at) > 0.30 then
+        if (ST.clock - ST.last_non_dot_expl_at) <= 0.45 or (ST.clock - ST.last_direct_melee_at) <= 0.25 then
+            is_dot_tick = false
         end
     end
     UTIL.on_hit(ev, is_dot_tick)
@@ -2687,6 +2900,12 @@ function UTIL.on_explosion(ev)
         or string.find(raw_tag, 'sterilizer', 1, true) ~= nil
         or string.find(raw_tag, 'flam', 1, true) ~= nil
     local pos = type(ev.position) == 'table' and ev.position or nil
+    if pos and type(pos.x) == 'number' and type(pos.y) == 'number' then
+        ST.last_expl_pos = { x = pos.x, y = pos.y, z = pos.z or 0, at = ST.clock }
+    end
+    if not is_dot then
+        ST.last_non_dot_expl_at = ST.clock
+    end
     ST.recent_zones[#ST.recent_zones + 1] = {
         weapon = wname,
         x = pos and tonumber(pos.x) or nil,
@@ -2730,10 +2949,38 @@ function UTIL.on_entity_damaged(ev, D)
     if eid == nil then return end
     local hkey = tostring(eid)
 
+    local no_zones = (type(ev.zones) ~= 'table' or #ev.zones == 0)
     local is_self_dot = (ev.attacker_entity ~= nil and ev.attacker_entity == eid)
-        or (ev.attacker_entity == nil and ev.attacker_name == nil and ev.attacker_type == nil and ev.attacker_semantic_id == nil and type(ev.zones) ~= 'table')
+        or (ev.attacker_entity == nil and ev.attacker_name == nil and ev.attacker_type == nil and ev.attacker_semantic_id == nil and no_zones)
     if is_self_dot then
         ST.last_self_dot_at = ST.clock
+    elseif ev.attacker_name == 'avatar_helldiver' and not no_zones then
+        ST.last_direct_melee_at = ST.clock
+    end
+
+    if not classify_subpart(ev) and not classify_spawner_structure(ev) and not ST.seen_kills[hkey] then
+        local dpos = (type(ev.entity) == 'table' and ev.entity.pos) or ev.position
+        local replaced = false
+        for i = #ST.recent_damaged_enemies, 1, -1 do
+            if ST.recent_damaged_enemies[i].entity_id == eid then
+                ST.recent_damaged_enemies[i].ev = ev
+                ST.recent_damaged_enemies[i].pos = dpos
+                ST.recent_damaged_enemies[i].expires = ST.clock + 1.5
+                replaced = true
+                break
+            end
+        end
+        if not replaced then
+            ST.recent_damaged_enemies[#ST.recent_damaged_enemies + 1] = {
+                entity_id = eid,
+                ev = ev,
+                pos = type(dpos) == 'table' and dpos or nil,
+                expires = ST.clock + 1.5,
+            }
+            if #ST.recent_damaged_enemies > 32 then
+                table.remove(ST.recent_damaged_enemies, 1)
+            end
+        end
     end
 
     if not is_self_dot then
@@ -2777,7 +3024,7 @@ function UTIL.on_kill_attributed(k, D)
     if not CFG.enabled or not ST.in_mission or type(k) ~= 'table' then return end
     if k.local_killer ~= true then return end
     local v = type(k.victim) == 'table' and k.victim or nil
-    local eid = k.entity_id or (v and v.id) or (type(k.victim) ~= 'table' and k.victim or nil)
+    local eid = k.victim_id or k.entity_id or (v and v.id) or (type(k.victim) ~= 'table' and k.victim or nil)
     if eid ~= nil and ST.seen_kills[tostring(eid)] then
         if type(k.means) == 'table' and k.means.confidence ~= 'none' then
             local mw = UTIL.lookup_weapon_type(k.means.type) or UTIL.lookup_weapon_name(k.means.name)
@@ -2793,9 +3040,9 @@ function UTIL.on_kill_attributed(k, D)
         display_name = (v and v.display_name) or k.victim_name,
         name = (v and v.name) or k.victim_name,
         semantic_id = v and v.semantic_id or nil,
-        type = v and v.type or nil,
+        type = (v and v.type) or k.victim_type or nil,
         enemy = k.enemy == true or (v and v.enemy == true) or false,
-        faction = v and v.faction or nil,
+        faction = (v and v.faction) or k.faction or nil,
         kind = v and v.kind or nil,
         avatar = v and v.avatar or false,
         local_killer = true,
@@ -3752,6 +3999,11 @@ function M.on_update(context, dt)
                 ST.last_strike = nil
             end
         end
+        ST.entity_poll_acc = ST.entity_poll_acc + dt
+        if ST.entity_poll_acc >= 0.20 then
+            ST.entity_poll_acc = 0
+            UTIL.poll_live_enemies(D)
+        end
         for i = #ST.recent_zones, 1, -1 do
             if ST.recent_zones[i].expires <= ST.clock then
                 table.remove(ST.recent_zones, i)
@@ -3760,19 +4012,7 @@ function M.on_update(context, dt)
         while #ST.pending_credits > 0 and ST.pending_credits[1].expires <= ST.clock do
             local expired = table.remove(ST.pending_credits, 1)
             ST.ckills = ST.ckills + 1
-            local pev = expired.ev
-            local pweapon = expired.weapon
-            for j = #ST.recent_subparts, 1, -1 do
-                local rec = ST.recent_subparts[j]
-                if rec.expires > ST.clock then
-                    pev = { display_name = rec.enemy, enemy_tier = rec.tier }
-                    pweapon = pweapon or rec.weapon
-                    table.remove(ST.recent_subparts, j)
-                    break
-                else
-                    table.remove(ST.recent_subparts, j)
-                end
-            end
+            local pev, pweapon = UTIL.resolve_credit_enemy(expired.ev, expired.weapon)
             UTIL.emit_kill(pev, D, pweapon)
         end
         if ST.hit_debounce > 0 then

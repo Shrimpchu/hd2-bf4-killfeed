@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.5
+- Fixed overkill / 1-shot kills failing to show enemy unit names (falling back to generic `敌方单位` / `HOSTILE`):
+  - Fixed `on_kill_attributed` field mapping to read `k.victim_id`, `k.victim_type`, and `k.faction`.
+  - Captured uncredited `entity_died` events (`killer_peer == nil`), vanished live enemies polled from `HD2Data.entities()` near recent local explosion/aim impact points, and recently damaged enemies from `entity_damaged` to match `pending_credits` when `entity_killed` omits overkill corpses.
+- Fixed `DoT Hit SFX (Fire / Gas)` (`bf4_kf_dot_sfx_enabled = false`) failing to mute fire/gas damage-over-time hit SFX: inverted `on_damage_dealt` gating so ticks only play hit SFX when backed by a direct `player_hit`, non-DoT explosion, or melee hit (`on_player_hit` also filters unattributed status ticks).
+
 ## v0.9.4
 - Fixed `M90A Shotgun` (and sibling `MA5C`, `M6C/SOCOM`, `M7S`, `MD-I4`, `StA-X3 W.A.S.P.`, `B/MD C4`) Chinese localization names in `WEAPONS`.
 - Completed `UTIL.classify_ribbon_weapon` coverage across all combat weapons (`M90A`/`DBS-2` -> `shotgun`, `S-11 Speargun`/`AMW-20`/`FRV` -> `support_weapon`, `MA5C`/`VG-70` -> `assault_rifle`, `M6C/SOCOM` -> `handgun`, `M7S` -> `pdw`, `R-6`/`R-40`/`R-72`/`R-63CS` -> `dmr`, `JAR-5`/`MS-11`/mines/`SEAF Artillery` -> `demolition`, `40-K Meltagun` -> `energy`), including localized CJK-only lookups.
