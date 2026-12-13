@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.1
+- Fixed HD2 Data Hub 0.7.5 weapon/throwable/stratagem attribution and unresolved enemy handling:
+  - Added `SOURCE_TYPE_NAMES` (219 Hub 0.7.5 `CATALOG.sources` type hashes) and runtime `UTIL.learn_source_type()` learning from `player_kill_credited` and `explosion` payloads, plus `skip_type` recursion guard in `UTIL.lookup_weapon_name`.
+  - Added `TYPE_HASH_ENEMY_NAMES` (17 unresolved enemy type hashes) and accepted `entity/v1/unresolved/<hash>` units in `is_enemy_candidate` / `on_entity_killed` while keeping `bf4_killfeed_unknown.log` active for truly unmapped hashes.
+  - Mapped landed Warp Ship hash `B3C9CDB79DC17937` directly to `warpship_destroyed` (`摧毁光能穿梭舰`).
+  - Prevented unattributed `avatar_helldiver` kills from defaulting to `Melee` unless positive melee evidence (`UTIL.has_melee_evidence` / `UTIL.is_melee_weapon_name`) exists, falling back instead to held weapon / stratagem / primary.
+  - Updated `UTIL.cache_entity` (`entity_id`, `id`, `display_name`, `semantic_id`), `poll_live_enemies` (numeric `x.entity`), and `UTIL.patch_recent_weapon` (newest-first matching).
+
 ## v0.10.0
 - Added real-time **HELLLOG** telemetry exporter (`bf4_kf_helllog_export`, enabled by default in `ModOptionsMenu`):
   - Writes append-only per-mission JSONL event streams (`session_start`, `kill`, `structure`, `ribbon`, `death`, `session_end`) to `%USERPROFILE%\Documents\HELLLOG\sessions\<session_id>.jsonl`.

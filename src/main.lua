@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.10.0).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.10.1).
 
 local M = {
     last_error = nil,
@@ -93,6 +93,7 @@ local ST = {
     recent_zones = {},
     logged_unknowns = {},
     logged_unknown_count = 0,
+    source_type_names = {},
     test_preview = false,
     preview_timer = 0,
     ribbon_progress = {},
@@ -892,6 +893,250 @@ local TYPE_HASH_ENEMIES = {
     ['BC242702FB46B7E7'] = { tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
 }
 
+-- HD2 Data Hub 0.7.5 CATALOG.sources: type hash -> source name (weapon / throwable / stratagem)
+local SOURCE_TYPE_NAMES = {
+    ['006E44327BB953FE'] = 'GL-15 Evictor', -- weapon
+    ['0080869506299773'] = 'G-23 Stun', -- throwable
+    ['02EECD0B1FA49630'] = 'GL-21 Grenade Launcher', -- weapon
+    ['03E67A19B07C6523'] = 'R-63 Diligence', -- weapon
+    ['03F31CAF3A7D8F4E'] = 'G-142 Pyrotech', -- throwable
+    ['0416984F4922757B'] = 'G-4 Gas', -- throwable
+    ['04653AB33F3FFB44'] = 'G-10 Incendiary', -- throwable
+    ['05D8D8C073B9D502'] = 'SG-8P Punisher Plasma', -- weapon
+    ['05E4E5C2DB6E44A2'] = 'P-2 Peacemaker', -- weapon
+    ['05F3C83A91075766'] = 'Orbital Gas Strike', -- stratagem
+    ['0736BEE2D6328726'] = 'B/FLAM-80 Cremator', -- weapon
+    ['075B19B068FB1045'] = 'G-7 Pineapple', -- throwable
+    ['076DD5D4F4360204'] = 'ARC-12 Blitzer', -- weapon
+    ['0807AEA5217E4767'] = 'SMG-72 Pummeler', -- weapon
+    ['085C1EDB038EC24E'] = 'MG-206 Heavy Machine Gun', -- weapon
+    ['0A60397B7409995E'] = 'StA-X3 W.A.S.P. Launcher', -- stratagem
+    ['0AC9CDDBE8C64851'] = 'B/MD C4 Pack', -- stratagem
+    ['0B882808C6F498E8'] = 'P-35 Re-Educator', -- weapon
+    ['0C8257D1C0255593'] = 'E/GL-21 Grenadier Battlement', -- stratagem
+    ['0DC7A18342B62BEC'] = 'EAT-17 Expendable Anti-Tank', -- stratagem
+    ['0E977C49DB7604F9'] = 'E/MG-101 HMG Emplacement', -- stratagem
+    ['0F83639AB8C86165'] = 'R-2 Amendment', -- weapon
+    ['0FD8B759412815DD'] = 'MG-206 Heavy Machine Gun', -- stratagem
+    ['11C27D3BABB38956'] = 'MG-43 Machine Gun', -- weapon
+    ['14368DC8784220B0'] = 'TED-63 Dynamite', -- throwable
+    ['14D5D4506056C7A4'] = 'P-33 Missile Pistol', -- weapon
+    ['186EA95DE7306B1A'] = 'SMG-203 Gallant', -- weapon
+    ['1980D92B619FF5FE'] = 'LAS-98 Laser Cannon', -- weapon
+    ['1A437158E1B8D2A1'] = 'P-113 Verdict', -- weapon
+    ['1ABBFF60D26BA391'] = 'R/40-K Hot-Shot Marksman Rifle', -- weapon
+    ['1B3BCADABC7EF8D6'] = 'Eagle Smoke Strike', -- stratagem
+    ['1B9AC59697006337'] = 'G/SH-39 Shield', -- throwable
+    ['20225DEE487C9F5F'] = 'GL-21 Grenade Launcher', -- stratagem
+    ['20AAFC3A504D2E5F'] = 'EAT-700 Expendable Napalm', -- stratagem
+    ['2152D5147B0AC418'] = 'MG-206 Heavy Machine Gun', -- weapon
+    ['23A60681DD4383EC'] = 'Eagle Strafing Run', -- stratagem
+    ['25A2FD037B6ED25C'] = 'MD-17 Anti-Tank Mines', -- stratagem
+    ['25AA2FD4643CF4EE'] = 'FAF-14 Spear', -- weapon
+    ['26E40437EA275296'] = 'RL-77 Airburst Rocket Launcher', -- weapon
+    ['27BB558C893383CC'] = 'Eagle Napalm Airstrike', -- stratagem
+    ['27EE1ED8F6FB6356'] = 'LAS-5 Scythe', -- weapon
+    ['295BEB26DC4F8FF1'] = 'LAS-17 Double-Edge Sickle', -- weapon
+    ['299C0D3DFD2F0994'] = 'A/GM-17 Gas Mortar Sentry', -- stratagem
+    ['2B11C9E4980EC479'] = 'E/AT-12 Anti-Tank Emplacement', -- stratagem
+    ['2B28E17FFED05F7C'] = 'SG-22 Bushwhacker', -- weapon
+    ['2D398D1EC35E0838'] = 'G-50 Seeker', -- throwable
+    ['2D3BD00B1ED411B1'] = 'Orbital 120mm HE Barrage', -- stratagem
+    ['2E9D0BDC48B09E60'] = 'RS-422 Railgun', -- weapon
+    ['2EA01CB1676ACA29'] = 'Eagle Airstrike', -- stratagem
+    ['2F257B91037AC421'] = 'Orbital Gatling Barrage', -- stratagem
+    ['2F67BF9C4F560C02'] = 'GL-52 De-Escalator', -- stratagem
+    ['30061F91AF477F5E'] = 'PLAS-39 Accelerator Rifle', -- weapon
+    ['31C4DD88C1450282'] = 'M-105 Stalwart', -- stratagem
+    ['3575AABC5F1F9326'] = 'P-19 Redeemer', -- weapon
+    ['35A61296619CC47E'] = 'LAS-99 Quasar Cannon', -- weapon
+    ['37079568DC86E9C6'] = 'A/MLS-4X Rocket Sentry', -- stratagem
+    ['37CDE43876BA26BB'] = 'A/MG-43 Machine Gun Sentry', -- stratagem
+    ['3828E2051AA9E897'] = 'S-11 Speargun', -- weapon
+    ['397792815583DA29'] = 'Eagle 110mm Rocket Pods', -- stratagem
+    ['39AB99895147A3BF'] = 'FLAM-40 Flamethrower', -- weapon
+    ['3C86E871923F3970'] = 'LAS-13 Trident', -- weapon
+    ['3F92BA65EF65CCA9'] = 'P-72 Crisper', -- weapon
+    ['3FA94F58F596BC0B'] = 'G-109 Urchin', -- throwable
+    ['416D053372C4E433'] = 'LAS-58 Talon', -- weapon
+    ['41EAC4A03987FAA0'] = 'SG-8 Punisher', -- weapon
+    ['43A58CB89CFA197C'] = 'M-1000 Maxigun', -- weapon
+    ['43CB1033961A2276'] = 'AR-23P Liberator Penetrator', -- weapon
+    ['46183B50961D1328'] = 'SG-225 Breaker', -- weapon
+    ['46333FC9E3D4BD34'] = 'G-48 Giga Grenade', -- throwable
+    ['46B9E3BE0AE9972E'] = 'PLAS-45 Epoch', -- stratagem
+    ['4BA41B6F9F405CC2'] = 'StA-11 SMG', -- weapon
+    ['4C786785C79D44E7'] = 'R-63CS Diligence Counter Sniper', -- weapon
+    ['4CE9EAB785A79B7B'] = 'G-6 Frag', -- throwable
+    ['4CF9D9B3F6813F52'] = 'ARC-3 Arc Thrower', -- stratagem
+    ['4D58C77087B774C5'] = 'M6C/SOCOM Pistol', -- weapon
+    ['4DBD74F49C8FFC13'] = 'MA5C Assault Rifle', -- weapon
+    ['4E310B1FE4C52B52'] = 'SG-20 Halt', -- weapon
+    ['4E4A613EB9BF5C24'] = 'SMG-37 Defender', -- weapon
+    ['4E52F730432CDB1E'] = '40-K Meltagun', -- stratagem
+    ['4F749E2EE26F532D'] = 'SG-8S Slugger', -- weapon
+    ['4FB0F8C02F55C82B'] = 'FLAM-66 Torcher', -- weapon
+    ['51A0812E3BCE2D74'] = 'A/M-12 Mortar Sentry', -- stratagem
+    ['52071F49263415E4'] = 'SG-88 Break-Action Shotgun', -- weapon
+    ['52CDBFBACA3CB397'] = 'CQC-30 Stun Baton', -- weapon
+    ['52E4334E6A128CAF'] = 'GP-31 Grenade Pistol', -- weapon
+    ['54D86057F5DACFB9'] = 'A/AC-8 Autocannon Sentry', -- stratagem
+    ['55F3747B8C27AEF6'] = 'Orbital EMS Strike', -- stratagem
+    ['56070F36CFFFA8A8'] = 'LAS-98 Laser Cannon', -- weapon
+    ['587878FB76F4B9B1'] = 'MG-43 Machine Gun', -- weapon
+    ['5990123D142B16CB'] = 'MLS-4X Commando', -- weapon
+    ['5C14F27759DD3BE0'] = 'G-8 Immolation', -- throwable
+    ['5C54E81A4AAA31FC'] = 'EAT-17 Expendable Anti-Tank', -- weapon
+    ['5CAF553BA7EA1429'] = 'S-11 Speargun', -- stratagem
+    ['5DE8FD02A05B4B0A'] = 'G-3 Smoke', -- throwable
+    ['5EBAEA70C0D060B9'] = 'SG-225SP Breaker Spray&Pray', -- weapon
+    ['5F3EC9BDA2BD8553'] = 'CQC-20 Breaching Hammer', -- weapon
+    ['5F41C4DCABE95421'] = 'AC-8 Autocannon', -- stratagem
+    ['5FECAB819F96A3E8'] = 'BR-14 Adjudicator', -- weapon
+    ['67AC082FF6D142F3'] = 'LAS-99 Quasar Cannon', -- stratagem
+    ['6B11FC757618C57E'] = 'G-12 High Explosive', -- throwable
+    ['6CFCC7F8801A0266'] = '40-K Meltagun', -- weapon
+    ['708EA298C82093D0'] = 'AR-59 Suppressor', -- weapon
+    ['72170A55A1F37FF1'] = 'DBS-2 Double Freedom', -- weapon
+    ['73B63D637973C7A4'] = 'M-1000 Maxigun', -- stratagem
+    ['74599E56F72F9D7E'] = 'A/ARC-3 Tesla Tower', -- stratagem
+    ['75816077C139C850'] = 'CQC-5 Combat Hatchet', -- weapon
+    ['75B131DC1DDC02D5'] = 'Orbital Airburst Strike', -- stratagem
+    ['7617642765AC38C7'] = 'EAT-411 Leveller', -- weapon
+    ['7686544F539BB9B7'] = 'G-16 Impact', -- throwable
+    ['78A8185F63A70795'] = 'B/FLAM-80 Cremator', -- weapon
+    ['792D5D2A340FD6E6'] = 'CQC-42 Machete', -- weapon
+    ['7B06196E90154C88'] = 'LAS-7 Dagger', -- weapon
+    ['7B75E5132FFD4CA6'] = 'R-2124 Constitution', -- weapon
+    ['7E1F76163C667E4B'] = 'CQC-73 Entrenchment Tool', -- weapon
+    ['7E3145A5BAA4B948'] = 'LAS-22 Shear', -- weapon
+    ['7FA006885812A756'] = 'CQC-9 Defoliation Tool', -- stratagem
+    ['80932FA0ED6901D3'] = 'EAT-17 Expendable Anti-Tank', -- weapon
+    ['80F1A156D9FA1E36'] = 'JAR-5 Dominator', -- weapon
+    ['820CC3BAFE962858'] = 'A/FLAM-40 Flame Sentry', -- stratagem
+    ['84354339522C932D'] = 'AR-2 Coyote', -- weapon
+    ['8645F167B3C813A2'] = 'LAS-16 Sickle', -- weapon
+    ['88C2D09AD85A7C9F'] = 'GL-28 Belt-Fed Grenade Launcher', -- weapon
+    ['88F61AFFF48AC8A4'] = 'TX-41 Sterilizer', -- weapon
+    ['891ADA7D553B69DB'] = 'APW-1 Anti-Materiel Rifle', -- stratagem
+    ['89C5493E08CA4207'] = 'APW-1 Anti-Materiel Rifle', -- weapon
+    ['8A307BD1811A5FE9'] = 'SMG/FLAM-34 Stoker', -- weapon
+    ['8A9E543022C18092'] = 'EAT-411 Leveller', -- stratagem
+    ['8D3D52A3B2F19402'] = 'P-4 Senator', -- weapon
+    ['8DB8B823889324F9'] = 'CQC-20 Breaching Hammer', -- stratagem
+    ['8E325C933E55BF62'] = 'G-60 Anti-Tank Seeker', -- throwable
+    ['90DDC374F4E3D756'] = 'M90A Shotgun', -- weapon
+    ['94BD931B5FB4EE95'] = 'SMG-32 Reprimand', -- weapon
+    ['94C5114EBA59AA21'] = 'MG-43 Machine Gun', -- stratagem
+    ['9571CA51F0DAF35B'] = 'MP-98 Knight', -- weapon
+    ['968211C0033DCE64'] = 'AR-23 Liberator', -- weapon
+    ['96DE9CD50F7306E6'] = 'ARC-3 Arc Thrower', -- weapon
+    ['9B75217D8312DD67'] = 'B/MD C4 Pack', -- weapon
+    ['9D4F7CB4EB34515D'] = 'Eagle Cluster Bomb', -- stratagem
+    ['9EB160830321BFD6'] = 'GP-20 Ultimatum', -- weapon
+    ['9F80D67A12A7E40F'] = 'GR-8 Recoilless Rifle', -- weapon
+    ['A0E691598F32932F'] = 'MLS-4X Commando', -- stratagem
+    ['A16AB4FF66AE6970'] = 'Orbital Napalm Barrage', -- stratagem
+    ['A20683199DFC19E8'] = 'TM-1 Lure Mine', -- throwable
+    ['A6A735ACCB4A327F'] = 'M-105 Stalwart', -- weapon
+    ['A7EE1EBF58FCDF1F'] = 'AR-23A Liberator Carbine', -- weapon
+    ['A8A91EB54892B6B2'] = 'AR-11 Arbitrator', -- weapon
+    ['A8CFFB316F0B5C5F'] = 'AC-8 Autocannon', -- weapon
+    ['A955C4EA6F6D4203'] = 'AR/GL-21 One-Two', -- weapon
+    ['A9982969137F3D77'] = 'MD-8 Gas Mines', -- stratagem
+    ['AA69A60D74A3EC54'] = 'PLAS-15 Loyalist', -- weapon
+    ['AC129AA2DB5EABC9'] = 'Orbital Railcannon Strike', -- stratagem
+    ['B0F1B354BA1D38D8'] = 'CQC-1 One True Flag', -- weapon
+    ['B16C9D490AA59B77'] = 'MGX-42 Bullet Storm', -- weapon
+    ['B2053A1838092F8B'] = 'A/M-23 EMS Mortar Sentry', -- stratagem
+    ['B2B5E0D185605F9E'] = 'EAT-700 Expendable Napalm', -- weapon
+    ['B43235DBD493750C'] = 'M-105 Stalwart', -- weapon
+    ['B62620AE2CD89F49'] = 'RS-422 Railgun', -- stratagem
+    ['B6AFF2195568767F'] = 'R-36 Eruptor', -- weapon
+    ['B7791DA91F13488C'] = 'GL-28 Belt-Fed Grenade Launcher', -- stratagem
+    ['B9606C5AAB32C3C2'] = 'M-105 Stalwart', -- weapon
+    ['BBD57DF3E5B15ED8'] = 'TX-41 Sterilizer', -- stratagem
+    ['BC29613666DF696B'] = 'AR-32 Pacifier', -- weapon
+    ['BE70EE0D8D44028E'] = 'M7S SMG', -- weapon
+    ['BF32E12923A9A252'] = 'MD-I4 Incendiary Mines', -- stratagem
+    ['BF4CFD2AEABFB5A4'] = 'CQC-9 Defoliation Tool', -- weapon
+    ['C12A34F375BD5A87'] = 'SG-225IE Breaker Incendiary', -- weapon
+    ['C57F85252B7D853B'] = 'FAF-14 Spear', -- stratagem
+    ['C5C05FCB5747C799'] = 'G-123 Thermite', -- throwable
+    ['C780BCD79547DA0F'] = 'P-69 Veto', -- weapon
+    ['C85F576D5E086147'] = 'LAS-12 Sai', -- weapon
+    ['C87555EED1E9F092'] = 'MGX-42 Bullet Storm', -- stratagem
+    ['C897C0D84448AB2C'] = 'Orbital Precision Strike', -- stratagem
+    ['CA4F3FC268F449D5'] = 'B/FLAM-80 Cremator', -- stratagem
+    ['CA6E81E2B3E22B18'] = 'RL-77 Airburst Rocket Launcher', -- stratagem
+    ['CB7F154719F331EC'] = 'Orbital Walking Barrage', -- stratagem
+    ['CC786F6491FE7E65'] = 'StA-X3 W.A.S.P. Launcher', -- weapon
+    ['CD00BDC1149C2928'] = 'MG-206 Heavy Machine Gun', -- weapon
+    ['CDF28BE026BB7D84'] = 'StA-52 Assault Rifle', -- weapon
+    ['CE063AA33D95A812'] = 'AR-61 Tenderizer', -- weapon
+    ['CF5F176E0E322BE1'] = 'AR-23C Liberator Concussive', -- weapon
+    ['CF8934FF6567A42D'] = 'P-92 Warrant', -- weapon
+    ['D323DE60855898AC'] = 'SG-451 Cookout', -- weapon
+    ['D53EE03481AE73FD'] = 'M-105 Stalwart', -- weapon
+    ['D54B9505C0F72873'] = 'LAS-98 Laser Cannon', -- weapon
+    ['D6B1FB05B9109353'] = 'P-11 Stim Pistol', -- weapon
+    ['DA76A06325E692C9'] = 'Orbital Smoke Strike', -- stratagem
+    ['DAB81B0D80B511C7'] = 'G-89 Smokescreen', -- throwable
+    ['DB922A7AFC42894B'] = 'G-31 Arc', -- throwable
+    ['DBB286AD7ED9DF96'] = 'Eagle Gas Airstrike', -- stratagem
+    ['DBB6C961C59FADC1'] = 'P/40-K Bolt Pistol', -- weapon
+    ['DCD1C835407EF7BA'] = 'SG-97 Sweeper', -- weapon
+    ['DDEE9646723E09D3'] = 'GR-8 Recoilless Rifle', -- stratagem
+    ['DE18775FA447A9BF'] = 'MS-11 Solo Silo', -- weapon
+    ['E3B6AEDD07FCB464'] = 'CQC-19 Stun Lance', -- weapon
+    ['E44B691DC039A505'] = 'Eagle 500kg Bomb', -- stratagem
+    ['E5796355A8FD67E0'] = 'R-4 Hyena', -- weapon
+    ['E6D932BE83729076'] = 'R-6 Deadeye', -- weapon
+    ['E85E623F93F96FB3'] = 'CQC-72 Entrenchment Tool', -- weapon
+    ['E8D5F49AD7780E54'] = 'PLAS-45 Epoch', -- weapon
+    ['E90F771A36FB441E'] = 'FLAM-40 Flamethrower', -- stratagem
+    ['E91F569C2AD8AF01'] = 'P-34 Breacher', -- weapon
+    ['EB725C39FC38B87C'] = 'G-13 Incendiary Impact', -- throwable
+    ['EB95609DCBAD53FE'] = 'CQC-1 One True Flag', -- stratagem
+    ['EC3575E7A93793BB'] = 'Orbital Laser', -- stratagem
+    ['ED13DDC480EC6910'] = 'FX-12 Shield Generator Relay', -- stratagem
+    ['EE4C107B941AB7F4'] = 'G/40-K Melta Mine', -- throwable
+    ['EEA5E3CEF1E12C14'] = 'PLAS-1 Scorcher', -- weapon
+    ['EF66B417EDC3B1D6'] = 'Orbital 380mm HE Barrage', -- stratagem
+    ['EF85D6CF58E31D70'] = 'A/G-16 Gatling Sentry', -- stratagem
+    ['F00C349422E8E320'] = 'MD-6 Anti-Personnel Minefield', -- stratagem
+    ['F0338468DCDB6A6C'] = 'R-72 Censor', -- weapon
+    ['F49227A0630A3F7F'] = 'CB-9 Exploding Crossbow', -- weapon
+    ['F7B35A9C5AE340B6'] = 'K-2 Throwing Knife', -- throwable
+    ['F992CE97577C8A7F'] = 'VG-70 Variable', -- weapon
+    ['FB3A19078694708A'] = 'PLAS-101 Purifier', -- weapon
+    ['FBE75EC44E7C9A50'] = 'MS-11 Solo Silo', -- stratagem
+    ['FCD8A6E67EAC635A'] = 'CQC-2 Saber', -- weapon
+    ['FDE262593307CA2F'] = 'LAS-98 Laser Cannon', -- stratagem
+    ['FE3B29B2CFA63F9B'] = 'GL-52 De-Escalator', -- weapon
+}
+
+-- Unresolved enemy type hashes in HD2 Data Hub 0.7.5 (entity/v1/unresolved/<hash>)
+local TYPE_HASH_ENEMY_NAMES = {
+    ['089833D2880D9E06'] = 'Incendiary MG Raider',
+    ['09DFB04B2E578BC3'] = 'Incendiary Rocket Trooper',
+    ['1B5B9AC4F96B36E5'] = 'Incendiary Commissar',
+    ['2A12104F2853AE16'] = 'Rocket Raider',
+    ['32CDEADA234FB8DF'] = 'Jet Brigade Hulk Bruiser',
+    ['34DFD23365472E9E'] = 'Obtruder',
+    ['9076EEED17FCEE35'] = 'Reinforced Scout Strider',
+    ['91EBD77931110AFC'] = 'Heavy Devastator MK3',
+    ['98152772A72F7838'] = 'Dropship',
+    ['9926876B2375A1BB'] = 'Bunker Turret',
+    ['A4552F97033392F4'] = 'Jet Brigade MG Raider',
+    ['AE57FCDB49F74E98'] = 'Trooper MK2 MG',
+    ['B3C9CDB79DC17937'] = 'Warp Ship Landed',
+    ['B4ED319B39F5457B'] = 'MG Raider',
+    ['D1E990BAF22D5A52'] = 'Predator Stalker',
+    ['E44EC9F9B3FE1D2A'] = 'Jet Brigade Hulk Scorcher',
+    ['FC8DEC78BE8AB47D'] = 'Devastator MK2 Spawn',
+}
+
 local INTERNAL_ENEMIES = {
     -- Automatons (most specific first)
     { pat = 'big walker turret cannon', tier = 'heavy', en = 'FACTORY STRIDER', zh_cn = '移动工厂', zh_tw = '移動工廠' },
@@ -1451,10 +1696,11 @@ end
 
 function UTIL.cache_entity(ev)
     if type(ev) ~= 'table' then return end
-    local eid = ev.entity or ev.target_entity or ev.unit
+    local eid = ev.entity_id or ev.entity or ev.id or ev.target_entity or ev.unit
     if eid == nil then return end
     local key = tostring(eid)
-    local name = ev.target_name or ev.enemy_name or ev.name or ev.unit_name or ev.semantic or ev.kind
+    local name = ev.target_name or ev.enemy_name or ev.display_name or ev.name or ev.unit_name
+        or ev.semantic_id or ev.semantic or ev.kind
     if type(name) ~= 'string' or name == '' then return end
     if not ST.entity_names[key] then
         ST.entity_order[#ST.entity_order + 1] = key
@@ -1497,13 +1743,19 @@ function UTIL.lookup_weapon_type(type_val)
         local lang = get_lang()
         return WEAPONS[wkey][lang] or WEAPONS[wkey].en
     end
+    local sname = SOURCE_TYPE_NAMES[key] or (ST.source_type_names and ST.source_type_names[key])
+    if type(sname) == 'string' and sname ~= '' then
+        return UTIL.lookup_weapon_name(sname, true)
+    end
     return nil
 end
 
-function UTIL.lookup_weapon_name(raw)
+function UTIL.lookup_weapon_name(raw, skip_type)
     if type(raw) ~= 'string' or raw == '' then return nil end
-    local tfound = UTIL.lookup_weapon_type(raw)
-    if tfound then return tfound end
+    if not skip_type then
+        local tfound = UTIL.lookup_weapon_type(raw)
+        if tfound then return tfound end
+    end
     local cleaned = raw
     cleaned = string.gsub(cleaned, '^vehicle/', '')
     cleaned = string.gsub(cleaned, '^stratagem/', '')
@@ -1563,6 +1815,36 @@ function UTIL.lookup_weapon_name(raw)
     return nil
 end
 
+function UTIL.is_melee_weapon_name(nm)
+    if type(nm) ~= 'string' or nm == '' then return false end
+    local n = UTIL.norm_str(nm)
+    if n == '' then return false end
+    if string.sub(n, 1, 4) == 'cqc ' then return true end
+    for _, pat in ipairs({ 'melee', 'stun lance', 'saber', 'breaching hammer', 'stun baton',
+                           'machete', 'combat hatchet', 'entrenchment tool', 'defoliation tool' }) do
+        if string.find(n, pat, 1, true) then return true end
+    end
+    return false
+end
+
+function UTIL.has_melee_evidence(ev)
+    if type(ev) ~= 'table' or type(ev.means) ~= 'table' then return false end
+    if string.lower(tostring(ev.means.kind or '')) == 'melee' then return true end
+    local mname = UTIL.lookup_weapon_name(ev.means.name, true)
+    if UTIL.is_melee_weapon_name(mname) then return true end
+    local mtype = UTIL.lookup_weapon_type(ev.means.type)
+    return UTIL.is_melee_weapon_name(mtype)
+end
+
+function UTIL.learn_source_type(type_val, name_val)
+    if type(type_val) ~= 'string' or type_val == '' then return end
+    if type(name_val) ~= 'string' or name_val == '' then return end
+    local key = string.gsub(string.upper(type_val), '^0X', '')
+    if not string.match(key, '^[0-9A-F]+$') then return end
+    if SOURCE_TYPE_NAMES[key] then return end
+    ST.source_type_names[key] = name_val
+end
+
 function UTIL.classify_enemy(ev)
     local lang = get_lang()
     local raw_name = nil
@@ -1601,6 +1883,9 @@ function UTIL.classify_enemy(ev)
         if type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] then
             local entry = TYPE_HASH_ENEMIES[ev.type]
             return entry[lang] or entry.en, entry.tier
+        end
+        if type(ev.type) == 'string' and TYPE_HASH_ENEMY_NAMES[ev.type] then
+            add_cand(TYPE_HASH_ENEMY_NAMES[ev.type])
         end
     end
 
@@ -1799,8 +2084,18 @@ function UTIL.resolve_weapon(ev, D)
         if dmg_rec and dmg_rec.weapon then
             return dmg_rec.weapon
         end
-        ST.last_kill_was_fallback_melee = true
-        return T('melee')
+        local held_w, held_slot_label = UTIL.resolve_ammo_weapon(D)
+        if held_w then return held_w end
+        if ST.last_strike and ST.last_strike_ttl > 0 then
+            local sfound = UTIL.lookup_weapon_name(ST.last_strike)
+            if sfound then return sfound end
+        end
+        if UTIL.has_melee_evidence(ev) then
+            ST.last_kill_was_fallback_melee = true
+            return T('melee')
+        end
+        if held_slot_label then return held_slot_label end
+        return T('primary')
     end
 
     local ammo_w, ammo_slot_label = UTIL.resolve_ammo_weapon(D)
@@ -1917,8 +2212,11 @@ end
 function UTIL.patch_recent_weapon(weapon_name, count)
     if type(weapon_name) ~= 'string' or weapon_name == '' then return end
     local remaining = count or 1
-    local function try_list(list)
-        for i = #list, 1, -1 do
+    local function try_list(list, newest_first)
+        local start_i = newest_first and #list or 1
+        local end_i = newest_first and 1 or #list
+        local step = newest_first and -1 or 1
+        for i = start_i, end_i, step do
             if remaining <= 0 then break end
             local ln = list[i]
             if ln.phase == 1 and ln.phase2 ~= nil and not ln.weapon_resolved_by_credit
@@ -1941,9 +2239,9 @@ function UTIL.patch_recent_weapon(weapon_name, count)
             end
         end
     end
-    try_list(ST.queue)
+    try_list(ST.queue, true)
     if remaining > 0 then
-        try_list(ST.lines)
+        try_list(ST.lines, true)
     end
 end
 
@@ -2119,7 +2417,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.10.0',
+        mod_version = '0.10.1',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2143,7 +2441,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.10.0',
+        mod_version = '0.10.1',
     })
 end
 
@@ -2450,6 +2748,9 @@ end
 local function classify_spawner_structure(ev)
     if type(ev) ~= 'table' then return nil end
     local v = type(ev.victim) == 'table' and ev.victim or nil
+    if ev.type == 'B3C9CDB79DC17937' or (v and v.type == 'B3C9CDB79DC17937') then
+        return 'warpship_destroyed'
+    end
     local cands = { ev.semantic_id, ev.name, ev.display_name, v and v.semantic_id, v and v.name }
     for _, raw in ipairs(cands) do
         if type(raw) == 'string' and raw ~= '' then
@@ -2535,7 +2836,9 @@ local function is_enemy_candidate(ev)
     if ev.faction == 'helldivers' or ev.faction == 'super_earth' then return false end
     if ev.kind == 'structure' then return false end
     local hash_known = type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] ~= nil
-    return hash_known or ev.enemy == true or ev.kind == 'enemy'
+    local unresolved_sid = type(ev.semantic_id) == 'string'
+        and string.find(ev.semantic_id, 'entity/v1/unresolved/', 1, true) == 1
+    return hash_known or ev.enemy == true or ev.kind == 'enemy' or unresolved_sid
 end
 
 local function pick_enemy_candidate(list, ref_pos, max_r)
@@ -2628,6 +2931,7 @@ function UTIL.poll_live_enemies(D)
         if type(x) == 'table' then
             local eobj = type(x.entity) == 'table' and x.entity or nil
             local eid = x.entity_id or x.id or (eobj and eobj.id)
+                or (type(x.entity) == 'number' and x.entity or nil)
             if eid ~= nil and x.faction ~= 'helldivers' and x.faction ~= 'super_earth' then
                 local pos = x.position or (eobj and eobj.pos)
                 cur[tostring(eid)] = {
@@ -2707,6 +3011,7 @@ end
 
 function UTIL.on_entity_killed(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
+    pcall(UTIL.cache_entity, ev)
     if ev.local_killer ~= true then return end
     local struct_key = classify_spawner_structure(ev)
     if struct_key then
@@ -2716,23 +3021,25 @@ function UTIL.on_entity_killed(ev, D)
     if ev.avatar == true or ev.kind == 'structure' then return end
     if ev.faction == 'helldivers' or ev.faction == 'super_earth' then return end
     local hash_known = type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] ~= nil
-    if not hash_known and ev.enemy ~= true and ev.kind ~= 'enemy' then
-        if string.find(tostring(ev.semantic_id or ''), 'unresolved', 1, true) and ev.type then
-            local tkey = tostring(ev.type)
-            if not ST.logged_unknowns[tkey] and ST.logged_unknown_count < 16 then
-                ST.logged_unknowns[tkey] = true
-                ST.logged_unknown_count = ST.logged_unknown_count + 1
-                pcall(function()
-                    if type(io) == 'table' and type(io.open) == 'function' then
-                        local f = io.open('bf4_killfeed_unknown.log', 'ab')
-                        if f then
-                            f:write(string.format('type=%s mh=%s killer=%s\n', tkey, tostring(ev.max_health), tostring(ev.killer_name)))
-                            f:close()
-                        end
+    local unresolved_sid = type(ev.semantic_id) == 'string'
+        and string.find(ev.semantic_id, 'entity/v1/unresolved/', 1, true) == 1
+    if unresolved_sid and ev.type and not hash_known and not TYPE_HASH_ENEMY_NAMES[ev.type] then
+        local tkey = tostring(ev.type)
+        if not ST.logged_unknowns[tkey] and ST.logged_unknown_count < 16 then
+            ST.logged_unknowns[tkey] = true
+            ST.logged_unknown_count = ST.logged_unknown_count + 1
+            pcall(function()
+                if type(io) == 'table' and type(io.open) == 'function' then
+                    local f = io.open('bf4_killfeed_unknown.log', 'ab')
+                    if f then
+                        f:write(string.format('type=%s mh=%s killer=%s\n', tkey, tostring(ev.max_health), tostring(ev.killer_name)))
+                        f:close()
                     end
-                end)
-            end
+                end
+            end)
         end
+    end
+    if not hash_known and ev.enemy ~= true and ev.kind ~= 'enemy' and not unresolved_sid then
         return
     end
 
@@ -2806,6 +3113,7 @@ function UTIL.on_kill_credited(ev, D)
         for i = 1, #ev.sources do
             local s = ev.sources[i]
             if type(s) == 'table' then
+                UTIL.learn_source_type(s.type, s.name)
                 local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
                 if w then
                     if (tonumber(s.kills) or 1) > 0 then
@@ -3228,6 +3536,8 @@ function UTIL.on_explosion(ev)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
     if ev.creditor_peer ~= nil and ev.local_player ~= true then return end
     if ev.creditor_peer == nil and ev.local_player ~= true then return end
+    UTIL.learn_source_type(ev.source_type, ev.source_name)
+    UTIL.learn_source_type(ev.owner_type, ev.owner_name)
     local wname = nil
     local raw_tag = ''
     for _, k in ipairs({ 'name', 'source_name', 'owner_name' }) do
