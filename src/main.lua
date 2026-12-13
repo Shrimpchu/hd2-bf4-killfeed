@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.10.1).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.10.2).
 
 local M = {
     last_error = nil,
@@ -891,6 +891,9 @@ local TYPE_HASH_ENEMIES = {
     ['13557003672051169255'] = { tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
     ['13557003672051170680'] = { tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
     ['BC242702FB46B7E7'] = { tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
+    ['6914D7705E2E23C5'] = { tier = 'normal', en = 'CYBORG HOUND', zh_cn = '生化猎犬', zh_tw = '生化獵犬' },
+    ['4C9A462B334458E7'] = { tier = 'heavy', en = 'AUTONOMOUS STRAFER', zh_cn = '自动扫射机', zh_tw = '自動掃射機' },
+    ['6E77E3BC9AAB2282'] = { tier = 'heavy', en = 'FLEET CARRIER', zh_cn = '舰队航母', zh_tw = '艦隊運輸艦' },
 }
 
 -- HD2 Data Hub 0.7.5 CATALOG.sources: type hash -> source name (weapon / throwable / stratagem)
@@ -1139,6 +1142,11 @@ local TYPE_HASH_ENEMY_NAMES = {
 
 local INTERNAL_ENEMIES = {
     -- Automatons (most specific first)
+    { pat = 'autonomous strafer', tier = 'heavy', en = 'AUTONOMOUS STRAFER', zh_cn = '自动扫射机', zh_tw = '自動掃射機' },
+    { pat = 'strafer', tier = 'heavy', en = 'AUTONOMOUS STRAFER', zh_cn = '自动扫射机', zh_tw = '自動掃射機' },
+    { pat = 'fleet carrier', tier = 'heavy', en = 'FLEET CARRIER', zh_cn = '舰队航母', zh_tw = '艦隊運輸艦' },
+    { pat = 'siege cruiser', tier = 'heavy', en = 'SIEGE CRUISER', zh_cn = '围攻巡洋舰', zh_tw = '圍攻巡洋艦' },
+    { pat = 'bunker turret', tier = 'elite', en = 'BUNKER TURRET', zh_cn = '碉堡炮台', zh_tw = '地堡炮台' },
     { pat = 'big walker turret cannon', tier = 'heavy', en = 'FACTORY STRIDER', zh_cn = '移动工厂', zh_tw = '移動工廠' },
     { pat = 'siege engine', tier = 'heavy', en = 'VOX ENGINE', zh_cn = '噪轰引擎', zh_tw = '噪轟引擎' },
     { pat = 'assault walker', tier = 'elite', en = 'WAR STRIDER', zh_cn = '战争纵步者', zh_tw = '戰爭闊步者' },
@@ -2397,7 +2405,9 @@ function UTIL.hl_infer_faction(ev, enemy_name)
     elseif string.find(s, 'automaton', 1, true) or string.find(s, 'devastator', 1, true) or string.find(s, 'hulk', 1, true)
         or string.find(s, 'strider', 1, true) or string.find(s, 'tank', 1, true) or string.find(s, 'trooper', 1, true)
         or string.find(s, 'berserker', 1, true) or string.find(s, 'raider', 1, true) or string.find(s, 'gunship', 1, true)
-        or string.find(s, '机器人', 1, true) or string.find(s, '毀滅者', 1, true) or string.find(s, '毁灭者', 1, true) or string.find(s, '巨型', 1, true) then
+        or string.find(s, 'hound', 1, true) or string.find(s, 'strafer', 1, true) or string.find(s, 'carrier', 1, true) or string.find(s, 'cruiser', 1, true)
+        or string.find(s, '机器人', 1, true) or string.find(s, '毀滅者', 1, true) or string.find(s, '毁灭者', 1, true) or string.find(s, '巨型', 1, true)
+        or string.find(s, '猎犬', 1, true) or string.find(s, '扫射机', 1, true) or string.find(s, '航母', 1, true) then
         return 'automatons'
     elseif string.find(s, 'illuminate', 1, true) or string.find(s, 'voteless', 1, true) or string.find(s, 'overseer', 1, true)
         or string.find(s, 'harvester', 1, true) or string.find(s, 'leviathan', 1, true) or string.find(s, 'watcher', 1, true)
@@ -2417,7 +2427,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.10.1',
+        mod_version = '0.10.2',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2441,7 +2451,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.10.1',
+        mod_version = '0.10.2',
     })
 end
 

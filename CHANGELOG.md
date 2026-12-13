@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.10.2
+- Added Helldivers 2 Patch `1.008.000` ("Wings of Annihilation") Automaton enemy type hashes and official `en / zh_cn / zh_tw` localization:
+  - `Cyborg Hound` (`6914D7705E2E23C5`, `生化猎犬` / `生化獵犬`)
+  - `Autonomous Strafer` (`4C9A462B334458E7`, `自动扫射机` / `自動掃射機`)
+  - `Fleet Carrier` (`6E77E3BC9AAB2282`, `舰队航母` / `艦隊運輸艦`)
+  - `Siege Cruiser` (`围攻巡洋舰` / `圍攻巡洋艦`) and `Bunker Turret` (`碉堡炮台` / `地堡炮台`)
+
 ## v0.10.1
 - Fixed HD2 Data Hub 0.7.5 weapon/throwable/stratagem attribution and unresolved enemy handling:
   - Added `SOURCE_TYPE_NAMES` (219 Hub 0.7.5 `CATALOG.sources` type hashes) and runtime `UTIL.learn_source_type()` learning from `player_kill_credited` and `explosion` payloads, plus `skip_type` recursion guard in `UTIL.lookup_weapon_name`.
