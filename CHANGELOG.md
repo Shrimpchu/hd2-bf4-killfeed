@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.0
+- Fixed hitmarkers & hit SFX triggering on ricochets (`跳弹`): removed direct hitmarker/SFX trigger from `player_hit` and gated `on_damage_dealt` on `damage > 0`, so zero-damage ricochets no longer show hit feedback or play hit sounds.
+- Added **Stratagem Ready Alert & SFX** (`bf4_kf_strat_ready_enabled`, enabled by default in `ModOptionsMenu`):
+  - Monitors carried loadout stratagems (`loadout == true`) via `HD2Data.squad()`.
+  - Plays custom 48 kHz MS-ADPCM countdown SFX (`strat_cd:1`) at each second `5..1` of remaining cooldown.
+  - Displays a scrolling typewriter subtitle (`<Stratagem>就绪` / `<Stratagem> READY`, without trailing punctuation) and plays the ready SFX (`strat_ready:1`) when cooldown finishes.
+
 ## v0.10.2
 - Added Helldivers 2 Patch `1.008.000` ("Wings of Annihilation") Automaton enemy type hashes and official `en / zh_cn / zh_tw` localization:
   - `Cyborg Hound` (`6914D7705E2E23C5`, `生化猎犬` / `生化獵犬`)
