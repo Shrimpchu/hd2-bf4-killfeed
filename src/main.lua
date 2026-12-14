@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.11.1).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.11.2).
 
 local M = {
     last_error = nil,
@@ -119,6 +119,9 @@ local ST = {
     last_dmg_weapon = {},
     last_dmg_order = {},
     last_direct_hit_at = -10,
+    last_held_hit_at = -10,
+    last_auto_dmg_source = nil,
+    last_auto_dmg_at = -10,
     last_self_dot_at = -10,
     last_any_hit_at = -10,
     last_non_dot_expl_at = -10,
@@ -821,6 +824,36 @@ WEAPONS['alas98 laser sentry'] = WEAPONS['a las 98 laser sentry']
 WEAPONS['laser sentry'] = WEAPONS['a las 98 laser sentry']
 WEAPONS['sentry laser'] = WEAPONS['a las 98 laser sentry']
 WEAPONS['turret laser'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['sentry mg'] = WEAPONS['a mg 43 machine gun sentry']
+WEAPONS['turret mg'] = WEAPONS['a mg 43 machine gun sentry']
+WEAPONS['sentry machine gun'] = WEAPONS['a mg 43 machine gun sentry']
+WEAPONS['turret machine gun'] = WEAPONS['a mg 43 machine gun sentry']
+WEAPONS['machine gun sentry'] = WEAPONS['a mg 43 machine gun sentry']
+WEAPONS['sentry gatling'] = WEAPONS['a g 16 gatling sentry']
+WEAPONS['turret gatling'] = WEAPONS['a g 16 gatling sentry']
+WEAPONS['gatling sentry'] = WEAPONS['a g 16 gatling sentry']
+WEAPONS['sentry autocannon'] = WEAPONS['a ac 8 autocannon sentry']
+WEAPONS['turret autocannon'] = WEAPONS['a ac 8 autocannon sentry']
+WEAPONS['autocannon sentry'] = WEAPONS['a ac 8 autocannon sentry']
+WEAPONS['sentry rocket'] = WEAPONS['a mls 4x rocket sentry']
+WEAPONS['turret rocket'] = WEAPONS['a mls 4x rocket sentry']
+WEAPONS['rocket sentry'] = WEAPONS['a mls 4x rocket sentry']
+WEAPONS['sentry mortar'] = WEAPONS['a m 12 mortar sentry']
+WEAPONS['turret mortar'] = WEAPONS['a m 12 mortar sentry']
+WEAPONS['mortar sentry'] = WEAPONS['a m 12 mortar sentry']
+WEAPONS['sentry ems mortar'] = WEAPONS['a m 23 ems mortar sentry']
+WEAPONS['turret ems mortar'] = WEAPONS['a m 23 ems mortar sentry']
+WEAPONS['ems mortar sentry'] = WEAPONS['a m 23 ems mortar sentry']
+WEAPONS['sentry flame'] = WEAPONS['a flam 40 flame sentry']
+WEAPONS['turret flame'] = WEAPONS['a flam 40 flame sentry']
+WEAPONS['flame sentry'] = WEAPONS['a flam 40 flame sentry']
+WEAPONS['sentry gas mortar'] = WEAPONS['a gm 17 gas mortar sentry']
+WEAPONS['turret gas mortar'] = WEAPONS['a gm 17 gas mortar sentry']
+WEAPONS['gas mortar sentry'] = WEAPONS['a gm 17 gas mortar sentry']
+WEAPONS['tesla tower'] = WEAPONS['a arc 3 tesla tower']
+WEAPONS['hmg emplacement'] = WEAPONS['e mg 101 hmg emplacement']
+WEAPONS['anti tank emplacement'] = WEAPONS['e at 12 anti tank emplacement']
+WEAPONS['grenadier battlement'] = WEAPONS['e gl 21 grenadier battlement']
 WEAPONS['a ac 8'] = WEAPONS['a ac 8 autocannon sentry']
 WEAPONS['a arc 3'] = WEAPONS['a arc 3 tesla tower']
 WEAPONS['a flam 40'] = WEAPONS['a flam 40 flame sentry']
@@ -1715,6 +1748,9 @@ function UTIL.reset_runtime()
     ST.last_dmg_weapon = {}
     ST.last_dmg_order = {}
     ST.last_direct_hit_at = -10
+    ST.last_held_hit_at = -10
+    ST.last_auto_dmg_source = nil
+    ST.last_auto_dmg_at = -10
     ST.last_self_dot_at = -10
     ST.last_any_hit_at = -10
     ST.last_non_dot_expl_at = -10
@@ -2049,6 +2085,12 @@ local function find_recent_zone_weapon(pos)
     return best_w
 end
 
+local function is_automated_weapon(w)
+    if type(w) ~= 'string' or w == '' then return false end
+    local rid = UTIL.classify_ribbon_weapon and UTIL.classify_ribbon_weapon(w, w) or nil
+    return rid == 'sentry' or rid == 'orbital' or rid == 'eagle'
+end
+
 function UTIL.resolve_weapon(ev, D)
     local lang = get_lang()
     local is_avatar_kill = false
@@ -2069,12 +2111,12 @@ function UTIL.resolve_weapon(ev, D)
            or string.find(string.lower(tostring(ev.killer_semantic_id or '')), 'avatar_helldiver', 1, true) ~= nil then
             is_avatar_kill = true
         end
-        if type(ev.means) == 'table' and ev.means.confidence ~= 'none' then
-            if ev.means.confidence ~= 'held' or not is_delayed_cookoff then
-                local mfound = UTIL.lookup_weapon_type(ev.means.type) or UTIL.lookup_weapon_name(ev.means.name)
-                if mfound then return mfound end
-            end
+        -- Step 1: High-confidence ev.means ONLY (owner / explosion / entity, NOT held guess)
+        if type(ev.means) == 'table' and ev.means.confidence ~= 'none' and ev.means.confidence ~= 'held' then
+            local mfound = UTIL.lookup_weapon_type(ev.means.type) or UTIL.lookup_weapon_name(ev.means.name)
+            if mfound then return mfound end
         end
+        -- Step 2: Explicit event fields
         for _, k in ipairs({ 'weapon_type', 'source_type', 'killer_type', 'downed_by_type' }) do
             local found = UTIL.lookup_weapon_type(ev[k])
             if found then return found end
@@ -2082,13 +2124,6 @@ function UTIL.resolve_weapon(ev, D)
         for _, k in ipairs({ 'weapon_name', 'weapon', 'killer_name', 'killer_semantic_id', 'downed_by_name', 'downed_by_semantic_id', 'source_name', 'stratagem', 'strike_name' }) do
             local found = UTIL.lookup_weapon_name(ev[k])
             if found then return found end
-        end
-        if is_delayed_cookoff and dmg_rec and dmg_rec.weapon then
-            return dmg_rec.weapon
-        end
-        if is_delayed_cookoff or (type(ev.means) == 'table' and ev.means.confidence == 'none') then
-            local zw = find_recent_zone_weapon(ev.position)
-            if zw then return zw end
         end
         if type(ev.sources) == 'table' then
             local fallback_s = nil
@@ -2106,6 +2141,30 @@ function UTIL.resolve_weapon(ev, D)
                 end
             end
             if fallback_s then return fallback_s end
+        end
+        -- Step 3: Explicit automated attacker or delayed cook-off from entity_damaged
+        if dmg_rec and dmg_rec.weapon and (is_delayed_cookoff or (dmg_rec.explicit and is_automated_weapon(dmg_rec.weapon))) then
+            return dmg_rec.weapon
+        end
+        -- Step 4: Explosion/DoT zone attribution
+        if is_delayed_cookoff or (type(ev.means) == 'table' and ev.means.confidence == 'none') then
+            local zw = find_recent_zone_weapon(ev.position)
+            if zw then return zw end
+        end
+        -- Step 5: Automated source guard against confidence=='held' guesses
+        if ST.last_credit_source and ST.last_credit_source_ttl > 0 then
+            local cfound = UTIL.lookup_weapon_name(ST.last_credit_source)
+            if cfound and is_automated_weapon(cfound) and (ST.clock - ST.last_held_hit_at) > 0.45 then
+                return cfound
+            end
+        end
+        if ST.last_auto_dmg_source and (ST.clock - ST.last_auto_dmg_at) <= 1.2 and (ST.clock - ST.last_held_hit_at) > 0.45 then
+            return ST.last_auto_dmg_source
+        end
+        -- Step 6: Low-confidence ev.means ('held') when not delayed cook-off
+        if type(ev.means) == 'table' and ev.means.confidence == 'held' and not is_delayed_cookoff then
+            local mfound = UTIL.lookup_weapon_type(ev.means.type) or UTIL.lookup_weapon_name(ev.means.name)
+            if mfound then return mfound end
         end
     end
 
@@ -2275,19 +2334,29 @@ function UTIL.patch_recent_weapon(weapon_name, count)
         for i = start_i, end_i, step do
             if remaining <= 0 then break end
             local ln = list[i]
-            if ln.phase == 1 and ln.phase2 ~= nil and not ln.weapon_resolved_by_credit
-               and (ST.clock - (ln.created_at or 0)) <= 0.70 then
+            if (ln.phase == 1 or ln.phase == 2) and ln.phase2 ~= nil and not ln.weapon_resolved_by_credit
+               and (ST.clock - (ln.created_at or 0)) <= 1.50 then
                 ln.phase2 = UTIL.make_phase2(weapon_name, ln.phase2.enemy)
+                if ln.phase == 2 then
+                    ln.full = ln.phase2.full
+                    ln.chars = ln.phase2.chars
+                    ln.total_chars = #ln.chars
+                    ln.revealed = ln.total_chars
+                end
                 ln.weapon_resolved_by_credit = true
                 local new_rid = UTIL.classify_ribbon_weapon(weapon_name, weapon_name)
-                if ln.ribbon_fallback_melee or (ln.ribbon_credited_id and ln.ribbon_credited_id ~= new_rid) then
+                if ln.ribbon_fallback_melee or (ln.ribbon_credited_id ~= new_rid) then
                     if ln.ribbon_credited_id and ST.ribbon_progress[ln.ribbon_credited_id] then
                         ST.ribbon_progress[ln.ribbon_credited_id] = math.max(0, ST.ribbon_progress[ln.ribbon_credited_id] - 1)
                     end
                     ln.ribbon_fallback_melee = false
-                    local ok_r, credited_rid = pcall(UTIL.track_ribbon_kill, weapon_name, nil, weapon_name)
-                    if ok_r then
-                        ln.ribbon_credited_id = credited_rid
+                    if new_rid then
+                        local ok_r, credited_rid = pcall(UTIL.track_ribbon_kill, weapon_name, nil, weapon_name)
+                        if ok_r then
+                            ln.ribbon_credited_id = credited_rid
+                        end
+                    else
+                        ln.ribbon_credited_id = nil
                     end
                 end
                 remaining = remaining - 1
@@ -2297,7 +2366,7 @@ function UTIL.patch_recent_weapon(weapon_name, count)
     end
     try_list(ST.queue, true)
     if remaining > 0 then
-        try_list(ST.lines, true)
+        try_list(ST.lines, false)
     end
 end
 
@@ -2475,7 +2544,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.11.1',
+        mod_version = '0.11.2',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2499,7 +2568,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.11.1',
+        mod_version = '0.11.2',
     })
 end
 
@@ -3204,7 +3273,20 @@ function UTIL.on_kill_credited(ev, D)
     end
 
     local credited = math.max(1, math.floor(tonumber(ev.kills) or 1))
-    if credit_weapon then
+    local patched_any = false
+    if type(ev.sources) == 'table' then
+        for i = 1, #ev.sources do
+            local s = ev.sources[i]
+            if type(s) == 'table' and (tonumber(s.kills) or 1) > 0 then
+                local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
+                if w then
+                    UTIL.patch_recent_weapon(w, tonumber(s.kills) or 1)
+                    patched_any = true
+                end
+            end
+        end
+    end
+    if not patched_any and credit_weapon then
         UTIL.patch_recent_weapon(credit_weapon, credited)
     end
 
@@ -3539,15 +3621,38 @@ function UTIL.on_player_hit(ev, D)
     record_aim_impact(D)
     UTIL.cache_entity(ev)
     local is_dot = false
+    local saw_auto = false
+    local saw_held = false
     if type(ev) == 'table' then
         local unattr = tonumber(ev.unattributed) or 0
         local sources = type(ev.sources) == 'table' and ev.sources or nil
         if (not sources or #sources == 0) and unattr > 0 then
             is_dot = true
+        elseif sources then
+            for i = 1, #sources do
+                local s = sources[i]
+                if type(s) == 'table' then
+                    UTIL.learn_source_type(s.type, s.name)
+                    local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
+                    if w then
+                        if is_automated_weapon(w) then
+                            saw_auto = true
+                            ST.last_auto_dmg_source = w
+                            ST.last_auto_dmg_at = ST.clock
+                        else
+                            saw_held = true
+                            ST.last_held_hit_at = ST.clock
+                        end
+                    end
+                end
+            end
         end
     end
     if not is_dot then
         ST.last_direct_hit_at = ST.clock
+        if saw_held or not saw_auto then
+            ST.last_held_hit_at = ST.clock
+        end
     end
 end
 
@@ -3557,6 +3662,23 @@ function UTIL.on_damage_dealt(ev, D)
     if dmg <= 0 then return end
     local unattr = type(ev) == 'table' and (tonumber(ev.unattributed) or 0) or 0
     local sources = type(ev) == 'table' and type(ev.sources) == 'table' and ev.sources or nil
+    if sources then
+        for i = 1, #sources do
+            local s = sources[i]
+            if type(s) == 'table' then
+                UTIL.learn_source_type(s.type, s.name)
+                local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
+                if w then
+                    if is_automated_weapon(w) then
+                        ST.last_auto_dmg_source = w
+                        ST.last_auto_dmg_at = ST.clock
+                    else
+                        ST.last_held_hit_at = ST.clock
+                    end
+                end
+            end
+        end
+    end
     local has_dot_src = (unattr > 0) or (not sources or #sources == 0)
     if not has_dot_src then
         for i = 1, #sources do
@@ -3749,9 +3871,10 @@ function UTIL.on_entity_damaged(ev, D)
     end
 
     if not is_self_dot then
-        local dmg_w = UTIL.lookup_weapon_type(ev.attacker_type)
+        local explicit_w = UTIL.lookup_weapon_type(ev.attacker_type)
             or UTIL.lookup_weapon_name(ev.attacker_name)
             or UTIL.lookup_weapon_name(ev.attacker_semantic_id)
+        local dmg_w = explicit_w
         if not dmg_w then
             local ammo_w = UTIL.resolve_ammo_weapon(D)
             dmg_w = ammo_w or (ST.last_strike and ST.last_strike_ttl > 0 and UTIL.lookup_weapon_name(ST.last_strike)) or nil
@@ -3764,7 +3887,7 @@ function UTIL.on_entity_damaged(ev, D)
                     ST.last_dmg_weapon[old] = nil
                 end
             end
-            ST.last_dmg_weapon[hkey] = { weapon = dmg_w, at = ST.clock }
+            ST.last_dmg_weapon[hkey] = { weapon = dmg_w, at = ST.clock, explicit = (explicit_w ~= nil) }
         end
     end
 
@@ -3791,7 +3914,7 @@ function UTIL.on_kill_attributed(k, D)
     local v = type(k.victim) == 'table' and k.victim or nil
     local eid = k.victim_id or k.entity_id or (v and v.id) or (type(k.victim) ~= 'table' and k.victim or nil)
     if eid ~= nil and ST.seen_kills[tostring(eid)] then
-        if type(k.means) == 'table' and k.means.confidence ~= 'none' then
+        if type(k.means) == 'table' and k.means.confidence ~= 'none' and k.means.confidence ~= 'held' then
             local mw = UTIL.lookup_weapon_type(k.means.type) or UTIL.lookup_weapon_name(k.means.name)
             if mw then
                 UTIL.patch_recent_weapon(mw, 1)

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.2
+- Fixed sentry / emplacement / automated weapon kills being misattributed to the player's currently held weapon:
+  - Stopped `UTIL.on_kill_attributed` from overwriting already-emitted kills (or locking `weapon_resolved_by_credit`) when `means.confidence == 'held'`.
+  - Deprioritized low-confidence `means.confidence == 'held'` guesses in `UTIL.resolve_weapon` below explicit event fields, explicit automated `entity_damaged` attackers, and fresh sentry/automated damage or credit sources when no recent held-weapon hit occurred.
+  - Extended `UTIL.patch_recent_weapon` to patch both `phase == 1` and `phase == 2` feed lines (newest-first, up to `1.50s` window) and accurately update ribbon progress when `player_kill_credited` arrives, iterating all credited sources in `UTIL.on_kill_credited`.
+  - Added internal sentry/turret/emplacement aliases in `WEAPONS` and automated-vs-held hit tracking in `UTIL.on_player_hit` and `UTIL.on_damage_dealt`.
+
 ## v0.11.1
 - Moved the **Stratagem Ready** alert (`<Stratagem>就绪` / `<Stratagem> READY`) out of the bottom kill/score feed to its own dedicated top-screen banner (`layer = 75`).
 - Matched the BF4 ribbon title animation: left-to-right typewriter print with a glowing cyan-white cursor, brief hold, and smooth alpha fade-out (with ordered queue support).
