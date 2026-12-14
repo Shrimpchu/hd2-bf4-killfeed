@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.2
+- Removed horizontal CRT scanlines from HUD text for maximum CJK legibility.
+- Enhanced multi-layer CRT phosphor glow bloom (`22%` 4-corner outer bloom + `36%` inner phosphor halo + `18%` ±1px RGB chromatic aberration) across the kill/score feed, BF4 ribbon titles, and Stratagem Ready banner.
+
 ## v0.12.1
 - Refined CRT scanline density (`5px` spacing, `9%` alpha) and softened phosphor glow (`14%` / `18%`) & RGB chromatic aberration (`15%`) for crisp CJK readability.
 - Updated killfeed enemy name highlight color to vivid red-orange (`{ 255, 62, 38 }` / `#FF3E26`).

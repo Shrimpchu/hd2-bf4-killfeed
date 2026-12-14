@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.1).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.2).
 
 local M = {
     last_error = nil,
@@ -2545,7 +2545,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.12.1',
+        mod_version = '0.12.2',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2569,7 +2569,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.12.1',
+        mod_version = '0.12.2',
     })
 end
 
@@ -4481,8 +4481,8 @@ function UTIL.register_options(context)
                 mod = mod_title,
                 mod_id = 'mods/local/bf4_killfeed',
                 type = 'toggle',
-                label = tr('CRT Phosphor & Scanlines', 'CRT 荧光与扫描线特效', 'CRT 螢光與掃描線特效'),
-                description = tr('Apply lightweight 3-layer CRT phosphor glow, subtle RGB chromatic aberration, and scanlines to HUD text.', '为击杀得分条、勋带标题与战备就绪横幅启用轻量级三层 CRT 荧光辉光、微弱色差与细扫描线效果。', '為擊殺得分條、勳帶標題與戰備就緒橫幅啟用輕量級三層 CRT 螢光輝光、微弱色差與細掃描線效果。'),
+                label = tr('CRT Phosphor Glow', 'CRT 荧光辉光特效', 'CRT 螢光輝光特效'),
+                description = tr('Apply multi-layer CRT phosphor glow and subtle RGB chromatic aberration to HUD text.', '为击杀得分条、勋带标题与战备就绪横幅启用多层 CRT 荧光辉光与微弱 RGB 色差效果。', '為擊殺得分條、勳帶標題與戰備就緒橫幅啟用多層 CRT 螢光輝光與微弱 RGB 色差效果。'),
                 default = true,
             },
         },
@@ -4531,30 +4531,25 @@ function UTIL.draw_crt_text(cv, str, x, y, sz, rgb, alpha, measured_w)
     end
     local r, g, b = rgb[1], rgb[2], rgb[3]
     if CFG.crt_enabled and alpha > 4 then
-        -- 1. Dual-layer phosphor glow + legibility drop shadow
-        local persist_boost = (alpha < 245) and 1.20 or 1.0
-        local glow_a1 = math.min(255, alpha * 0.14 * persist_boost)
-        local glow_a2 = math.min(255, alpha * 0.18 * persist_boost)
-        cv:text(str, x - 1, y - 0.5, { size = sz, color = UTIL.rgba(r, g, b, glow_a1) })
-        cv:text(str, x + 1, y + 0.5, { size = sz, color = UTIL.rgba(r, g, b, glow_a2) })
+        -- 1. Multi-layer phosphor glow bloom + legibility drop shadow
+        local persist_boost = (alpha < 245) and 1.25 or 1.0
+        local bloom_a = math.min(255, alpha * 0.22 * persist_boost)
+        local halo_a = math.min(255, alpha * 0.36 * persist_boost)
+        cv:text(str, x - 2, y - 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
+        cv:text(str, x + 2, y - 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
+        cv:text(str, x - 2, y + 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
+        cv:text(str, x + 2, y + 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
+        cv:text(str, x - 1, y - 0.6, { size = sz, color = UTIL.rgba(r, g, b, halo_a) })
+        cv:text(str, x + 1, y + 0.6, { size = sz, color = UTIL.rgba(r, g, b, halo_a) })
         cv:text(str, x + 1.5, y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.78) })
         -- 2. Subtle RGB chromatic aberration (+/- 1px horizontal split)
-        cv:text(str, x - 1, y, { size = sz, color = UTIL.rgba(255, 72, 72, alpha * 0.15) })
-        cv:text(str, x + 1, y, { size = sz, color = UTIL.rgba(72, 235, 255, alpha * 0.15) })
+        cv:text(str, x - 1, y, { size = sz, color = UTIL.rgba(255, 72, 72, alpha * 0.18) })
+        cv:text(str, x + 1, y, { size = sz, color = UTIL.rgba(72, 235, 255, alpha * 0.18) })
     else
         cv:text(str, x + 1.5, y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.78) })
     end
     -- Main crisp text
     cv:text(str, x, y, { size = sz, color = UTIL.rgba(r, g, b, alpha) })
-    if CFG.crt_enabled and alpha > 8 and w > 0 then
-        -- 3. Fine horizontal scanlines (5px spacing, ~9% alpha for crisp CJK legibility)
-        local sl_col = UTIL.rgba(0, 0, 0, alpha * 0.09)
-        local y0 = math.floor(y)
-        local y1 = math.floor(y + sz)
-        for sy = y0, y1, 5 do
-            cv:rect(x - 1, sy, w + 2, 1, sl_col)
-        end
-    end
     return w
 end
 
