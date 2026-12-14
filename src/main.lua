@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.11.0).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.11.1).
 
 local M = {
     last_error = nil,
@@ -28,6 +28,9 @@ local CFG = {
     dot_sfx_enabled = true,
     ribbon_sfx_enabled = true,
     strat_ready_enabled = true,
+    strat_scale = 1.0,
+    strat_y_frac = 0.25,
+    strat_anim_mult = 1.0,
     sfx_volume = 80,
     ribbons_enabled = true,
     ribbon_scale = 1.0,
@@ -91,6 +94,10 @@ local ST = {
     last_strike = nil,
     strat_cd = {},
     strat_poll_acc = 0,
+    strat_queue = {},
+    strat_active = nil,
+    strat_sig = '',
+    strat_cleared = true,
     hl = nil,
     last_strike_ttl = 0,
     recent_zones = {},
@@ -132,6 +139,7 @@ local UI = {
     cv_feed = nil,
     cv_hit = nil,
     cv_ribbon = nil,
+    cv_strat = nil,
 }
 
 local I18N = {
@@ -1609,6 +1617,11 @@ function UTIL.clear_canvases()
         ST.ribbon_cleared = true
         ST.ribbon_sig = ''
     end
+    if UI.cv_strat and not ST.strat_cleared then
+        pcall(function() UI.cv_strat:clear() end)
+        ST.strat_cleared = true
+        ST.strat_sig = ''
+    end
 end
 
 function UTIL.drop_canvases()
@@ -1624,13 +1637,19 @@ function UTIL.drop_canvases()
         pcall(function() UI.cv_ribbon:destroy() end)
         UI.cv_ribbon = nil
     end
+    if UI.cv_strat then
+        pcall(function() UI.cv_strat:destroy() end)
+        UI.cv_strat = nil
+    end
     ST.gui_ref = nil
     ST.feed_cleared = true
     ST.hit_cleared = true
     ST.ribbon_cleared = true
+    ST.strat_cleared = true
     ST.feed_sig = ''
     ST.hit_sig = ''
     ST.ribbon_sig = ''
+    ST.strat_sig = ''
 end
 
 local function canvas_healthy(cv)
@@ -1650,7 +1669,7 @@ function UTIL.ensure_canvases()
     if not api or (api.api or 0) < 1 or type(api.canvas) ~= 'function' then
         return false
     end
-    if (UI.cv_feed and not canvas_healthy(UI.cv_feed)) or (UI.cv_hit and not canvas_healthy(UI.cv_hit)) or (UI.cv_ribbon and not canvas_healthy(UI.cv_ribbon)) then
+    if (UI.cv_feed and not canvas_healthy(UI.cv_feed)) or (UI.cv_hit and not canvas_healthy(UI.cv_hit)) or (UI.cv_ribbon and not canvas_healthy(UI.cv_ribbon)) or (UI.cv_strat and not canvas_healthy(UI.cv_strat)) then
         UTIL.drop_canvases()
     end
     if not UI.cv_feed then
@@ -1665,7 +1684,11 @@ function UTIL.ensure_canvases()
         local ok, c = pcall(api.canvas, { layer = 74, units = 'reference' })
         if ok and c then UI.cv_ribbon = c end
     end
-    if UI.cv_feed or UI.cv_hit or UI.cv_ribbon then
+    if not UI.cv_strat then
+        local ok, c = pcall(api.canvas, { layer = 75, units = 'reference' })
+        if ok and c then UI.cv_strat = c end
+    end
+    if UI.cv_feed or UI.cv_hit or UI.cv_ribbon or UI.cv_strat then
         ST.gui_ref = api
     end
     return UI.cv_feed ~= nil
@@ -1721,6 +1744,9 @@ function UTIL.reset_runtime()
     ST.active_exosuit = nil
     ST.strat_cd = {}
     ST.strat_poll_acc = 0
+    ST.strat_queue = {}
+    ST.strat_active = nil
+    ST.strat_sig = ''
     UTIL.clear_canvases()
 end
 
@@ -2449,7 +2475,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.11.0',
+        mod_version = '0.11.1',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2473,7 +2499,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.11.0',
+        mod_version = '0.11.1',
     })
 end
 
@@ -3594,7 +3620,7 @@ function UTIL.poll_stratagems(D)
                     local sname = UTIL.lookup_weapon_name(s.name)
                         or UTIL.lookup_weapon_type(s.type)
                         or tostring(s.name or T('stratagem'))
-                    UTIL.push_line(string.format(T('strat_ready_fmt'), sname), 0, true, { 130, 232, 255 }, nil)
+                    UTIL.push_strat_ready(sname)
                     UTIL.play_sfx('strat_ready:1', 'strat', 1.0)
                 end
             end
@@ -3937,6 +3963,27 @@ function UTIL.apply_option(key, val)
         CFG.ribbon_sfx_enabled = val
     elseif key == 'bf4_kf_strat_ready_enabled' and type(val) == 'boolean' then
         CFG.strat_ready_enabled = val
+        if not val and UI.cv_strat then
+            ST.strat_active = nil
+            ST.strat_queue = {}
+            pcall(function() UI.cv_strat:clear() end)
+            ST.strat_cleared = true
+            ST.strat_sig = ''
+        end
+    elseif key == 'bf4_kf_strat_scale' then
+        local ssc = UTIL.parse_mult(val, 0.6, 1.6, 1.0)
+        if ssc ~= CFG.strat_scale then
+            CFG.strat_scale = ssc
+            ST.strat_sig = ''
+        end
+    elseif key == 'bf4_kf_strat_y' then
+        local syf = UTIL.parse_mult(val, 0.05, 0.45, 0.25)
+        if syf ~= CFG.strat_y_frac then
+            CFG.strat_y_frac = syf
+            ST.strat_sig = ''
+        end
+    elseif key == 'bf4_kf_strat_anim_speed' then
+        CFG.strat_anim_mult = UTIL.parse_mult(val, 0.5, 3.0, 1.0)
     elseif key == 'bf4_kf_sfx_volume' then
         CFG.sfx_volume = math.floor(UTIL.parse_mult(val, 0, 100, 80) + 0.5)
     elseif key == 'bf4_kf_ribbons_enabled' and type(val) == 'boolean' then
@@ -4187,8 +4234,50 @@ function UTIL.register_options(context)
                 mod_id = 'mods/local/bf4_killfeed',
                 type = 'toggle',
                 label = tr('Stratagem Ready Alert & SFX', '战备就绪提示与音效', '戰備就緒提示與音效'),
-                description = tr('Play 5s cooldown countdown SFX and show a scrolling ready subtitle when carried stratagems finish recharging.', '携带的战备冷却最后5秒播放倒数音效，就绪时显示滚动字幕并播放就绪音效。', '攜帶的戰略配備冷卻最後5秒播放倒數音效，就緒時顯示滾動字幕並播放就緒音效。'),
+                description = tr('Play 5s cooldown countdown SFX and show a top-screen ready banner when carried stratagems finish recharging.', '携带的战备冷却最后5秒播放倒数音效，就绪时在屏幕上方打印提示并播放就绪音效。', '攜帶的戰略配備冷卻最後5秒播放倒數音效，就緒時在螢幕上方列印提示並播放就緒音效。'),
                 default = true,
+            },
+        },
+        {
+            id = 'bf4_kf_strat_scale',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'slider',
+                label = tr('Stratagem Ready Size', '战备就绪字体大小', '戰備就緒字體大小'),
+                description = tr('Scale the top-screen stratagem ready subtitle size (0.6 - 1.6).', '调整屏幕上方战备就绪提示文字的缩放倍率（0.6 ~ 1.6）。', '調整螢幕上方戰備就緒提示文字的縮放倍率（0.6 ~ 1.6）。'),
+                min = 0.6,
+                max = 1.6,
+                step = 0.05,
+                default = 1.0,
+            },
+        },
+        {
+            id = 'bf4_kf_strat_y',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'slider',
+                label = tr('Stratagem Ready Vertical Position', '战备就绪垂直位置', '戰備就緒垂直位置'),
+                description = tr('Vertical anchor position for stratagem ready banner (0.05 higher - 0.45 lower).', '调整战备就绪提示在屏幕上方的垂直位置（0.05 偏高 ~ 0.45 偏低）。', '調整戰備就緒提示在螢幕上方的垂直位置（0.05 偏高 ~ 0.45 偏低）。'),
+                min = 0.05,
+                max = 0.45,
+                step = 0.01,
+                default = 0.25,
+            },
+        },
+        {
+            id = 'bf4_kf_strat_anim_speed',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'slider',
+                label = tr('Stratagem Ready Animation Speed', '战备就绪动画速度', '戰備就緒動畫速度'),
+                description = tr('Adjust typewriter print and fade-out speed for the stratagem ready banner (0.5 - 3.0).', '调整战备就绪提示的打印与淡出动画速度倍率（0.5 ~ 3.0）。', '調整戰備就緒提示的列印與淡出動畫速度倍率（0.5 ~ 3.0）。'),
+                min = 0.5,
+                max = 3.0,
+                step = 0.1,
+                default = 1.0,
             },
         },
         {
@@ -4590,6 +4679,125 @@ function UTIL.draw_ribbon()
     ST.ribbon_cleared = false
 end
 
+function UTIL.push_strat_ready(sname)
+    if not CFG.strat_ready_enabled then return end
+    local full = string.format(T('strat_ready_fmt'), tostring(sname or T('stratagem')))
+    ST.strat_queue[#ST.strat_queue + 1] = { text = full }
+end
+
+function UTIL.update_strat_ready(dt)
+    if not CFG.strat_ready_enabled then
+        ST.strat_active = nil
+        ST.strat_queue = {}
+        return
+    end
+    if not ST.strat_active then
+        if #ST.strat_queue == 0 then return end
+        local nxt = table.remove(ST.strat_queue, 1)
+        local chars = UTIL.utf8_chars(nxt.text)
+        ST.strat_active = {
+            full = nxt.text,
+            chars = chars,
+            total_chars = #chars,
+            revealed = 0,
+            type_acc = 0,
+            t = 0,
+            cursor_after = 0.28,
+        }
+        ST.strat_sig = ''
+        return
+    end
+
+    local act = ST.strat_active
+    local spd = CFG.strat_anim_mult or 1.0
+    act.t = act.t + dt * spd
+    if act.t >= 0.05 then
+        if act.revealed < act.total_chars then
+            act.type_acc = act.type_acc + dt * 26 * spd
+            local add = math.floor(act.type_acc)
+            if add > 0 then
+                act.type_acc = act.type_acc - add
+                act.revealed = math.min(act.total_chars, act.revealed + add)
+            end
+        elseif act.cursor_after > 0 then
+            act.cursor_after = math.max(0, act.cursor_after - dt * spd)
+        end
+    end
+    if act.t >= 3.15 then
+        ST.strat_active = nil
+        ST.strat_sig = ''
+    end
+end
+
+function UTIL.draw_strat_ready()
+    local cv = UI.cv_strat
+    if not cv then return end
+    local act = ST.strat_active
+    if not CFG.strat_ready_enabled or not act then
+        if not ST.strat_cleared then
+            cv:clear()
+            ST.strat_cleared = true
+            ST.strat_sig = ''
+        end
+        return
+    end
+
+    local s = cv:screen()
+    local sw = (s and s.w) or 1920
+    local sh = (s and s.h) or 1080
+    local sc = CFG.strat_scale or 1.0
+    local yf = CFG.strat_y_frac or 0.25
+    local cx = sw * 0.5
+    local cy = sh * yf
+
+    local t = act.t
+    local alpha = 255
+    if t > 2.40 then
+        alpha = math.floor(255 * UTIL.clamp(1 - (t - 2.40) / 0.75, 0, 1))
+    end
+    if alpha <= 2 then
+        if not ST.strat_cleared then
+            cv:clear()
+            ST.strat_cleared = true
+            ST.strat_sig = ''
+        end
+        return
+    end
+
+    local sz = math.max(14, math.floor(24 * sc))
+    local typed = (act.revealed >= act.total_chars) and act.full or table.concat(act.chars, '', 1, act.revealed)
+    local blink_on = (math.floor(ST.cursor_clock * 11) % 2) == 0
+    local typing_active = (t >= 0.05 and t < 2.40) and ((act.revealed < act.total_chars) or (act.cursor_after > 0 and blink_on))
+    local sig = string.format('%s|%d|%d|%d|%.2f|%.3f', act.full, act.revealed, alpha, typing_active and 1 or 0, sc, yf)
+    if sig == ST.strat_sig and not ST.strat_cleared then
+        return
+    end
+    ST.strat_sig = sig
+
+    cv:begin()
+
+    local full_w = tonumber(cv:measure(act.full, sz)) or (#act.full * sz * 0.55)
+    local tx = cx - full_w * 0.5
+    local ty = cy - sz * 0.5
+    local drawn_w = 0
+    if #typed > 0 then
+        drawn_w = tonumber(cv:measure(typed, sz)) or (#typed * sz * 0.55)
+        cv:text(typed, tx + 1.5, ty + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.85) })
+        cv:text(typed, tx, ty, { size = sz, color = UTIL.rgba(205, 244, 255, alpha) })
+    end
+
+    if typing_active then
+        local cur_x = tx + drawn_w + 3 * sc
+        local cw = math.max(5, 7 * sc)
+        local ch = sz + 1
+        cv:rect(cur_x - 2, ty - 1, cw + 4, ch + 2, UTIL.rgba(140, 225, 255, alpha * 0.35))
+        cv:rect(cur_x, ty, cw, ch, UTIL.rgba(238, 250, 255, alpha))
+    end
+
+    cv:finish()
+    ST.strat_cleared = false
+end
+
 function UTIL.draw_hitmarker(D)
     local cv = UI.cv_hit
     if not cv then return end
@@ -4746,6 +4954,9 @@ function M.on_update(context, dt)
             if not ST.ribbon_active and #ST.ribbon_queue == 0 then
                 UTIL.award_ribbon('orbital')
                 UTIL.award_ribbon('anti_tank')
+            end
+            if not ST.strat_active and #ST.strat_queue == 0 then
+                UTIL.push_strat_ready(UTIL.lookup_weapon_name('Eagle 500kg Bomb') or 'Eagle 500kg Bomb')
             end
         end
     end
@@ -4908,6 +5119,7 @@ function M.on_update(context, dt)
             end
         end
         UTIL.update_ribbon(dt)
+        UTIL.update_strat_ready(dt)
     end)
     if not u_ok then
         M.last_error = tostring(u_err)
@@ -4916,6 +5128,7 @@ function M.on_update(context, dt)
     local d_ok, d_err = pcall(function()
         UTIL.draw_feed()
         UTIL.draw_ribbon()
+        UTIL.draw_strat_ready()
         UTIL.draw_hitmarker(D)
     end)
     if not d_ok then

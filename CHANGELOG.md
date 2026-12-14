@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.11.1
+- Moved the **Stratagem Ready** alert (`<Stratagem>就绪` / `<Stratagem> READY`) out of the bottom kill/score feed to its own dedicated top-screen banner (`layer = 75`).
+- Matched the BF4 ribbon title animation: left-to-right typewriter print with a glowing cyan-white cursor, brief hold, and smooth alpha fade-out (with ordered queue support).
+- Added 3 independent `ModOptionsMenu` sliders for the Stratagem Ready banner:
+  - `bf4_kf_strat_scale` (`0.6`–`1.6`, default `1.0`) — font size scale.
+  - `bf4_kf_strat_y` (`0.05`–`0.45`, default `0.25`) — vertical position.
+  - `bf4_kf_strat_anim_speed` (`0.5`–`3.0`, default `1.0`) — typewriter print & fade-out speed.
+
 ## v0.11.0
 - Fixed hitmarkers & hit SFX triggering on ricochets (`跳弹`): removed direct hitmarker/SFX trigger from `player_hit` and gated `on_damage_dealt` on `damage > 0`, so zero-damage ricochets no longer show hit feedback or play hit sounds.
 - Added **Stratagem Ready Alert & SFX** (`bf4_kf_strat_ready_enabled`, enabled by default in `ModOptionsMenu`):
