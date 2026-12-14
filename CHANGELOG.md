@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.0
+- Added lightweight **3-layer CRT text rendering** (`UTIL.draw_crt_text`) across the kill/score feed, BF4 ribbon titles, and top-screen Stratagem Ready banner:
+  1. **Dual-layer Phosphor Glow**: soft offset phosphor glow passes behind the text with subtle phosphor persistence boost during fade-out.
+  2. **Subtle RGB Chromatic Aberration**: ±1 px horizontal red/cyan split underneath the main crisp text.
+  3. **Fine Scanlines**: 3 px-spaced horizontal dark scanline overlays (`alpha ~ 15%`) paired with the blinking glowing block cursor.
+- Added `CRT Phosphor & Scanlines` (`bf4_kf_crt_enabled`, default `true`) toggle in `ModOptionsMenu`.
+
 ## v0.11.2
 - Fixed sentry / emplacement / automated weapon kills being misattributed to the player's currently held weapon:
   - Stopped `UTIL.on_kill_attributed` from overwriting already-emitted kills (or locking `weapon_resolved_by_credit`) when `means.confidence == 'held'`.

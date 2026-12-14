@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.11.2).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.0).
 
 local M = {
     last_error = nil,
@@ -14,6 +14,7 @@ local CFG = {
     anim_mult = 1.0,
     exit_mult = 1.0,
     show_arrow = true,
+    crt_enabled = true,
     type_speed = 32,
     phase_delay = 0.55,
     hold_time = 3.4,
@@ -2544,7 +2545,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.11.2',
+        mod_version = '0.12.0',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2568,7 +2569,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.11.2',
+        mod_version = '0.12.0',
     })
 end
 
@@ -4132,6 +4133,13 @@ function UTIL.apply_option(key, val)
         end
     elseif key == 'bf4_kf_helllog_export' and type(val) == 'boolean' then
         CFG.helllog_export = val
+    elseif key == 'bf4_kf_crt_enabled' and type(val) == 'boolean' then
+        if val ~= CFG.crt_enabled then
+            CFG.crt_enabled = val
+            ST.feed_sig = ''
+            ST.ribbon_sig = ''
+            ST.strat_sig = ''
+        end
     elseif key == 'bf4_kf_test_preview' and type(val) == 'boolean' then
         if val ~= ST.test_preview then
             ST.test_preview = val
@@ -4463,7 +4471,18 @@ function UTIL.register_options(context)
                 mod_id = 'mods/local/bf4_killfeed',
                 type = 'toggle',
                 label = tr('HELLLOG Data Export', 'HELLLOG 数据导出', 'HELLLOG 資料匯出'),
-                description = tr('Export real-time mission telemetry (JSONL/JSON) to Documents\\HELLLOG for the HELLLOG companion app.', '将实时战绩数据（JSONL/JSON）导出到 文档\\HELLLOG，供外部 HELLLOG 战绩面板读取与汇总。', '將即時戰績資料（JSONL/JSON）匯出至 文件\\HELLLOG，供外部 HELLLOG 戰績面板讀取與彙整。'),
+                description = tr('Export real-time mission telemetry (JSONL/JSON) to Documents\\HELLLOG for the HELLLOG companion app.', '将实时战绩数据（JSONL/JSON）导出到 文档\\HELLLOG，供外部 HELLLOG 战绩面板读取與彙整。', '將即時戰績資料（JSONL/JSON）匯出至 文件\\HELLLOG，供外部 HELLLOG 戰績面板讀取與彙整。'),
+                default = true,
+            },
+        },
+        {
+            id = 'bf4_kf_crt_enabled',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'toggle',
+                label = tr('CRT Phosphor & Scanlines', 'CRT 荧光与扫描线特效', 'CRT 螢光與掃描線特效'),
+                description = tr('Apply lightweight 3-layer CRT phosphor glow, subtle RGB chromatic aberration, and scanlines to HUD text.', '为击杀得分条、勋带标题与战备就绪横幅启用轻量级三层 CRT 荧光辉光、微弱色差与细扫描线效果。', '為擊殺得分條、勳帶標題與戰備就緒橫幅啟用輕量級三層 CRT 螢光輝光、微弱色差與細掃描線效果。'),
                 default = true,
             },
         },
@@ -4503,12 +4522,44 @@ function UTIL.draw_up_arrow(cv, x, y, size, alpha)
     cv:rect(x + size * 0.30, y + size * 0.52, size * 0.40, size * 0.45, col)
 end
 
-function UTIL.draw_segment(cv, str, x, y, sz, rgb, alpha)
+function UTIL.draw_crt_text(cv, str, x, y, sz, rgb, alpha, measured_w)
     if not str or str == '' then return 0 end
-    cv:text(str, x + 1.5, y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.78) })
-    cv:text(str, x, y, { size = sz, color = UTIL.rgba(rgb[1], rgb[2], rgb[3], alpha) })
-    local mw = cv:measure(str, sz)
-    return tonumber(mw) or (#str * sz * 0.52)
+    local w = measured_w
+    if not w then
+        local mw = cv:measure(str, sz)
+        w = tonumber(mw) or (#str * sz * 0.52)
+    end
+    local r, g, b = rgb[1], rgb[2], rgb[3]
+    if CFG.crt_enabled and alpha > 4 then
+        -- 1. Dual-layer phosphor glow + legibility drop shadow
+        local persist_boost = (alpha < 245) and 1.25 or 1.0
+        local glow_a1 = math.min(255, alpha * 0.20 * persist_boost)
+        local glow_a2 = math.min(255, alpha * 0.28 * persist_boost)
+        cv:text(str, x - 1, y - 0.5, { size = sz, color = UTIL.rgba(r, g, b, glow_a1) })
+        cv:text(str, x + 1, y + 0.5, { size = sz, color = UTIL.rgba(r, g, b, glow_a2) })
+        cv:text(str, x + 1.5, y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.78) })
+        -- 2. Subtle RGB chromatic aberration (+/- 1px horizontal split)
+        cv:text(str, x - 1, y, { size = sz, color = UTIL.rgba(255, 72, 72, alpha * 0.22) })
+        cv:text(str, x + 1, y, { size = sz, color = UTIL.rgba(72, 235, 255, alpha * 0.22) })
+    else
+        cv:text(str, x + 1.5, y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.78) })
+    end
+    -- Main crisp text
+    cv:text(str, x, y, { size = sz, color = UTIL.rgba(r, g, b, alpha) })
+    if CFG.crt_enabled and alpha > 8 and w > 0 then
+        -- 3. Fine horizontal scanlines (3px spacing, ~15% alpha)
+        local sl_col = UTIL.rgba(0, 0, 0, alpha * 0.15)
+        local y0 = math.floor(y)
+        local y1 = math.floor(y + sz)
+        for sy = y0, y1, 3 do
+            cv:rect(x - 1, sy, w + 2, 1, sl_col)
+        end
+    end
+    return w
+end
+
+function UTIL.draw_segment(cv, str, x, y, sz, rgb, alpha)
+    return UTIL.draw_crt_text(cv, str, x, y, sz, rgb, alpha)
 end
 
 function UTIL.draw_feed()
@@ -4546,7 +4597,7 @@ function UTIL.draw_feed()
 
     local sig_parts = {
         tostring(alpha_q), blink_on and '1' or '0', tostring(ST.score_total),
-        tostring(pulse_q), get_lang(), CFG.show_arrow and 'A1' or 'A0',
+        tostring(pulse_q), get_lang(), CFG.show_arrow and 'A1' or 'A0', CFG.crt_enabled and 'C1' or 'C0',
         string.format('%.2f:%.3f', CFG.feed_scale, CFG.feed_y_frac),
         ST.test_preview and ('P:' .. tostring(ST.audio_plays) .. ':' .. tostring(ST.audio_stage) .. ':' .. tostring(ST.audio_total)) or '',
     }
@@ -4630,8 +4681,7 @@ function UTIL.draw_feed()
         local tsz = math.floor(total_sz * pulse_boost)
         local tx = block_right - total_w + 6 * sc
         local ty = base_y - (tsz - 21 * sc) * 0.45
-        cv:text(total_str, tx + 2, ty + 2, { size = tsz, color = UTIL.rgba(0, 0, 0, alpha * 0.8) })
-        cv:text(total_str, tx, ty, { size = tsz, color = UTIL.rgba(245, 250, 255, alpha) })
+        UTIL.draw_crt_text(cv, total_str, tx, ty, tsz, { 245, 250, 255 }, alpha, total_w)
     end
 
     if ST.test_preview then
@@ -4769,7 +4819,7 @@ function UTIL.draw_ribbon()
     local typed = (act.revealed >= act.total_chars) and act.full or table.concat(act.chars, '', 1, act.revealed)
     local blink_on = (math.floor(ST.cursor_clock * 11) % 2) == 0
     local typing_active = (t >= 0.10 and t < 2.60) and ((act.revealed < act.total_chars) or (act.cursor_after > 0 and blink_on))
-    local sig = string.format('%s|%d|%d|%d|%d|%.2f', act.id, act.revealed, alpha, typing_active and 1 or 0, math.floor(pop_scale * 100), sc)
+    local sig = string.format('%s|%d|%d|%d|%d|%.2f|%s', act.id, act.revealed, alpha, typing_active and 1 or 0, math.floor(pop_scale * 100), sc, CFG.crt_enabled and 'C1' or 'C0')
     if sig == ST.ribbon_sig and not ST.ribbon_cleared then
         return
     end
@@ -4782,10 +4832,8 @@ function UTIL.draw_ribbon()
     local full_w = tonumber(cv:measure(act.full, sz)) or (#act.full * sz * 0.55)
     local drawn_w = 0
     if #typed > 0 then
-        drawn_w = tonumber(cv:measure(typed, sz)) or (#typed * sz * 0.55)
         local tx = cx - full_w * 0.5
-        cv:text(typed, tx + 1.5, title_y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.85) })
-        cv:text(typed, tx, title_y, { size = sz, color = UTIL.rgba(244, 249, 255, alpha) })
+        drawn_w = UTIL.draw_crt_text(cv, typed, tx, title_y, sz, { 244, 249, 255 }, alpha)
     end
 
     if typing_active then
@@ -4891,7 +4939,7 @@ function UTIL.draw_strat_ready()
     local typed = (act.revealed >= act.total_chars) and act.full or table.concat(act.chars, '', 1, act.revealed)
     local blink_on = (math.floor(ST.cursor_clock * 11) % 2) == 0
     local typing_active = (t >= 0.05 and t < 2.40) and ((act.revealed < act.total_chars) or (act.cursor_after > 0 and blink_on))
-    local sig = string.format('%s|%d|%d|%d|%.2f|%.3f', act.full, act.revealed, alpha, typing_active and 1 or 0, sc, yf)
+    local sig = string.format('%s|%d|%d|%d|%.2f|%.3f|%s', act.full, act.revealed, alpha, typing_active and 1 or 0, sc, yf, CFG.crt_enabled and 'C1' or 'C0')
     if sig == ST.strat_sig and not ST.strat_cleared then
         return
     end
@@ -4904,9 +4952,7 @@ function UTIL.draw_strat_ready()
     local ty = cy - sz * 0.5
     local drawn_w = 0
     if #typed > 0 then
-        drawn_w = tonumber(cv:measure(typed, sz)) or (#typed * sz * 0.55)
-        cv:text(typed, tx + 1.5, ty + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.85) })
-        cv:text(typed, tx, ty, { size = sz, color = UTIL.rgba(205, 244, 255, alpha) })
+        drawn_w = UTIL.draw_crt_text(cv, typed, tx, ty, sz, { 205, 244, 255 }, alpha)
     end
 
     if typing_active then
