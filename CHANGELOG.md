@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.12.3
+- Added **Feed Stack Order** (`bf4_kf_feed_order`) choice in `ModOptionsMenu` (`Newest at Bottom` / `最下为最新` default vs `Newest at Top` / `最上为最新` reversed downward stack).
+
 ## v0.12.2
 - Removed horizontal CRT scanlines from HUD text for maximum CJK legibility.
 - Enhanced multi-layer CRT phosphor glow bloom (`22%` 4-corner outer bloom + `36%` inner phosphor halo + `18%` ±1px RGB chromatic aberration) across the kill/score feed, BF4 ribbon titles, and Stratagem Ready banner.

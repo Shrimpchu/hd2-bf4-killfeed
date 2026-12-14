@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.2).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.3).
 
 local M = {
     last_error = nil,
@@ -10,6 +10,7 @@ local CFG = {
     enabled = true,
     lang = 'auto', -- 'auto' | 'zh_cn' | 'zh_tw' | 'en'
     feed_y_frac = 0.715,
+    feed_order = 'bottom', -- 'bottom' | 'top'
     feed_scale = 1.0,
     anim_mult = 1.0,
     exit_mult = 1.0,
@@ -2280,7 +2281,8 @@ function UTIL.pop_next_queued()
     local entry = table.remove(ST.queue, 1)
     local base_y = ST.last_sh * CFG.feed_y_frac
     local row_gap = 25 * CFG.feed_scale
-    entry.y_cur = base_y + row_gap * 0.85
+    local dir = (CFG.feed_order == 'top') and 1 or -1
+    entry.y_cur = base_y - dir * row_gap * 0.85
     entry.enter_alpha = 0.05
     table.insert(ST.lines, 1, entry)
 
@@ -2545,7 +2547,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.12.2',
+        mod_version = '0.12.3',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2569,7 +2571,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.12.2',
+        mod_version = '0.12.3',
     })
 end
 
@@ -4065,6 +4067,24 @@ function UTIL.apply_option(key, val)
             CFG.feed_y_frac = yf
             ST.feed_sig = ''
         end
+    elseif key == 'bf4_kf_feed_order' then
+        local next_ord = CFG.feed_order
+        if val == 2 or val == 'top' then
+            next_ord = 'top'
+        elseif val == 1 or val == 'bottom' then
+            next_ord = 'bottom'
+        elseif type(val) == 'string' then
+            local low = string.lower(val)
+            if string.find(low, 'top', 1, true) or string.find(val, '上', 1, true) then
+                next_ord = 'top'
+            elseif string.find(low, 'bottom', 1, true) or string.find(val, '下', 1, true) then
+                next_ord = 'bottom'
+            end
+        end
+        if next_ord ~= CFG.feed_order then
+            CFG.feed_order = next_ord
+            ST.feed_sig = ''
+        end
     elseif key == 'bf4_kf_crosshair' and type(val) == 'boolean' then
         CFG.crosshair_enabled = val
         if not val and UI.cv_hit then
@@ -4287,6 +4307,18 @@ function UTIL.register_options(context)
                 max = 0.85,
                 step = 0.01,
                 default = 0.71,
+            },
+        },
+        {
+            id = 'bf4_kf_feed_order',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'choice',
+                label = tr('Feed Stack Order', '击杀反馈排序方向', '擊殺回饋排序方向'),
+                description = tr('Choose whether the newest kill line appears at the bottom (stacking upward) or at the top (stacking downward).', '选择最新击杀反馈显示在最下方（向上滚动）还是最上方（向下滚动）。', '選擇最新擊殺回饋顯示在最下方（向上捲動）還是最上方（向下捲動）。'),
+                choices = { tr('Newest at Bottom', '最下为最新', '最下為最新'), tr('Newest at Top', '最上为最新', '最上為最新') },
+                default = 1,
             },
         },
         {
@@ -4593,7 +4625,7 @@ function UTIL.draw_feed()
     local sig_parts = {
         tostring(alpha_q), blink_on and '1' or '0', tostring(ST.score_total),
         tostring(pulse_q), get_lang(), CFG.show_arrow and 'A1' or 'A0', CFG.crt_enabled and 'C1' or 'C0',
-        string.format('%.2f:%.3f', CFG.feed_scale, CFG.feed_y_frac),
+        string.format('%.2f:%.3f:%s', CFG.feed_scale, CFG.feed_y_frac, CFG.feed_order),
         ST.test_preview and ('P:' .. tostring(ST.audio_plays) .. ':' .. tostring(ST.audio_stage) .. ':' .. tostring(ST.audio_total)) or '',
     }
     for i = 1, #ST.lines do
@@ -5220,6 +5252,7 @@ function M.on_update(context, dt)
 
         local base_y = ST.last_sh * CFG.feed_y_frac
         local row_gap = 25 * CFG.feed_scale
+        local dir = (CFG.feed_order == 'top') and 1 or -1
         local lerp_k = math.min(1, dt * CFG.scroll_speed * CFG.anim_mult)
         local slot = 0
 
@@ -5227,12 +5260,12 @@ function M.on_update(context, dt)
             local ln = ST.lines[i]
             if ln.exiting then
                 ln.exit_alpha = math.max(0, ln.exit_alpha - dt * 4.5 * CFG.exit_mult)
-                ln.y_cur = (ln.y_cur or (base_y - (CFG.max_lines - 1) * row_gap)) - dt * row_gap * 1.4 * CFG.exit_mult
+                ln.y_cur = (ln.y_cur or (base_y + dir * (CFG.max_lines - 1) * row_gap)) + dir * dt * row_gap * 1.4 * CFG.exit_mult
             else
                 slot = slot + 1
-                local target_y = base_y - (slot - 1) * row_gap
+                local target_y = base_y + dir * (slot - 1) * row_gap
                 if ln.y_cur == nil then
-                    ln.y_cur = target_y + row_gap * 0.85
+                    ln.y_cur = target_y - dir * row_gap * 0.85
                 else
                     ln.y_cur = ln.y_cur + (target_y - ln.y_cur) * lerp_k
                 end
