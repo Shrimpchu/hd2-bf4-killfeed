@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.1
+- Refined CRT scanline density (`5px` spacing, `9%` alpha) and softened phosphor glow (`14%` / `18%`) & RGB chromatic aberration (`15%`) for crisp CJK readability.
+- Updated killfeed enemy name highlight color to vivid red-orange (`{ 255, 62, 38 }` / `#FF3E26`).
+
 ## v0.12.0
 - Added lightweight **3-layer CRT text rendering** (`UTIL.draw_crt_text`) across the kill/score feed, BF4 ribbon titles, and top-screen Stratagem Ready banner:
   1. **Dual-layer Phosphor Glow**: soft offset phosphor glow passes behind the text with subtle phosphor persistence boost during fade-out.
