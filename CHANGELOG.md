@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.5
+- Added `STRATAGEM_INTERNAL_NAMES` mapping all HD2 Data Hub `D.stratagems()` internal stratagem names (e.g. `EagleBomb`, `TurretMachinegunGPMG`, `OrbitalStrike`, `AmmoBackpack`, `DropoffCombatWalker`, etc.) to their official `en / zh_cn / zh_tw` localized names in `WEAPONS`.
+- Added `UTIL.lookup_stratagem_name()` and wired it into both `UTIL.poll_stratagems()` and `UTIL.lookup_weapon_name()`.
+
 ## v0.12.4
 - Fixed `UTIL.poll_stratagems()` calling `D.squad()` instead of the actual HD2 Data Hub API `D.stratagems()`, restoring in-game 5s cooldown countdown SFX and top-screen stratagem ready alerts.
 - Fixed the `srkit` release packager to update the Lua bundle entry via `e.set_data(toc=struct.pack('<II', len(lua_bytes), 2) + lua_bytes)` (previously `v0.11.1`–`v0.12.3` zips shipped stale `v0.11.0` Lua bytecode), so all features from `v0.11.1` through `v0.12.4` (top-screen Stratagem Ready banner + 3 sliders, sentry attribution fix, CRT phosphor glow, `#FF3E26` enemy names, and `bf4_kf_feed_order`) are now properly included in the release zip.

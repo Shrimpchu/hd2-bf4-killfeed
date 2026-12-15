@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.4).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.5).
 
 local M = {
     last_error = nil,
@@ -1828,6 +1828,122 @@ local function detect_exosuit_model(raw)
     return nil
 end
 
+local STRATAGEM_INTERNAL_NAMES = {
+    -- Eagles
+    ['eaglebomb'] = 'eagle 500kg bomb',
+    ['eagleairstrike'] = 'eagle airstrike',
+    ['eaglestrafe'] = 'eagle strafing run',
+    ['eagleairstrikesmoke'] = 'eagle smoke strike',
+    ['eagleclusterbombs'] = 'eagle cluster bomb',
+    ['eagleairstrikenapalm'] = 'eagle napalm airstrike',
+    ['eagleairstrikegas'] = 'eagle gas airstrike',
+    ['eaglerocket'] = 'eagle 110mm rocket pods',
+    ['eaglemissile'] = 'eagle 110mm rocket pods',
+    ['eaglecas'] = 'eagle strafing run',
+    ['eagleflyby'] = 'eagle fly by',
+    ['eaglerearm'] = 'eagle rearm',
+    -- Orbitals
+    ['orbitalstrike'] = 'orbital precision strike',
+    ['orbitalshot'] = 'orbital 120mm he barrage',
+    ['orbitalbarrage'] = 'orbital 380mm he barrage',
+    ['orbitalshell'] = 'orbital airburst strike',
+    ['orbitalwalkingbarrage'] = 'orbital walking barrage',
+    ['orbitallaser'] = 'orbital laser',
+    ['orbitalrailcannon'] = 'orbital railcannon strike',
+    ['orbitalnapalmbarrage'] = 'orbital napalm barrage',
+    ['orbitalgatlingbarrage'] = 'orbital gatling barrage',
+    ['orbitalgas'] = 'orbital gas strike',
+    ['orbitalstun'] = 'orbital ems strike',
+    ['orbitalsmoke'] = 'orbital smoke strike',
+    ['orbitalilluminationflare'] = 'orbital illumination flare',
+    ['orbitalconfetti'] = 'orbital confetti',
+    -- Sentries / Emplacements / Mines / Shields
+    ['turretmachinegun'] = 'a mg 43 machine gun sentry',
+    ['turretmachinegungpmg'] = 'a mg 43 machine gun sentry',
+    ['turretautocannon'] = 'a ac 8 autocannon sentry',
+    ['turretrocket'] = 'a mls 4x rocket sentry',
+    ['turretrocket presidentreward'] = 'a mls 4x rocket sentry',
+    ['turretmortar'] = 'a m 12 mortar sentry',
+    ['turretmortar staticfield'] = 'a m 23 ems mortar sentry',
+    ['turretmortar gas'] = 'a gm 17 gas mortar sentry',
+    ['turretflamethrower'] = 'a flam 40 flame sentry',
+    ['turretlasercannon'] = 'a las 98 laser sentry',
+    ['turrettesla'] = 'a arc 3 tesla tower',
+    ['turretmanned'] = 'e mg 101 hmg emplacement',
+    ['turretmannedantitank'] = 'e at 12 anti tank emplacement',
+    ['cover grenade launcher'] = 'e gl 21 grenadier battlement',
+    ['energyshield'] = 'fx 12 shield generator relay',
+    ['minedeployer'] = 'md 6 anti personnel minefield',
+    ['minedeployer incendiarymines'] = 'md i4 incendiary mines',
+    ['minedeployer antitank'] = 'md 17 anti tank mines',
+    ['minedeployer gasmines'] = 'md 8 gas mines',
+    -- Support Weapons
+    ['latoneshot'] = 'eat 17 expendable anti tank',
+    ['latoneshot booster'] = 'eat 411 leveller',
+    ['expendablenapalmlauncher'] = 'eat 700 expendable napalm',
+    ['expendablemassiverocketlauncher'] = 'eat 411 leveller',
+    ['recoilless'] = 'gr 8 recoilless rifle',
+    ['automaticcannon'] = 'ac 8 autocannon',
+    ['railgun'] = 'rs 422 railgun',
+    ['fafmissilelauncher'] = 'faf 14 spear',
+    ['fafmissilelauncherhelghast'] = 'sta x3 w a s p launcher',
+    ['laserguidedmissilelauncher'] = 'mls 4x commando',
+    ['air burst rocket launcher'] = 'rl 77 airburst rocket launcher',
+    ['machinegun'] = 'mg 43 machine gun',
+    ['machinegun presidentreward'] = 'mg 43 machine gun',
+    ['lightmachinegun'] = 'm 105 stalwart',
+    ['heavy mg'] = 'mg 206 heavy machine gun',
+    ['minigun'] = 'm 1000 maxigun',
+    ['expendable machinegun'] = 'mg 43 machine gun',
+    ['sniper'] = 'apw 1 anti materiel rifle',
+    ['sniperrifleduo'] = 'apw 1 anti materiel rifle',
+    ['grenadelauncher'] = 'gl 21 grenade launcher',
+    ['beltfedgrenadelauncher'] = 'gl 28 belt fed grenade launcher',
+    ['grenadelaunchertactical'] = 'gl 52 de escalator',
+    ['flamethrower'] = 'flam 40 flamethrower',
+    ['heavy flamethrower'] = 'flam 40 flamethrower',
+    ['lasercannon'] = 'las 98 laser cannon',
+    ['laserrifleion'] = 'las 99 quasar cannon',
+    ['laserpulsecannon'] = 'las 99 quasar cannon',
+    ['arcthrower'] = 'arc 3 arc thrower',
+    ['chem gun'] = 'tx 41 sterilizer',
+    ['harpoon gun'] = 's 11 speargun',
+    ['plasmablaster'] = 'plas 45 epoch',
+    ['energy weapon shark'] = 'las 99 quasar cannon',
+    ['c4'] = 'b md c4 pack',
+    ['remoteexplosives'] = 'b md c4 pack',
+    ['minimissile'] = 'ms 11 solo silo',
+    ['melee flag'] = 'cqc 1 one true flag',
+    ['melee chainsaw greatsword'] = 'cqc 9 defoliation tool',
+    ['melee sledge hammer'] = 'cqc 20 breaching hammer',
+    -- Backpacks & Drones
+    ['ammobackpack'] = 'b 1 supply pack',
+    ['hellbombbackpack'] = 'b 100 portable hellbomb',
+    ['jumppackbackpack'] = 'lift 850 jump pack',
+    ['jumppackbackpack presidentreward'] = 'lift 850 jump pack',
+    ['hoverpackbackpack'] = 'lift 860 hover pack',
+    ['displacementbackpack'] = 'lift 182 warp pack',
+    ['energyshieldbackpack'] = 'sh 32 shield generator pack',
+    ['ballisticshield'] = 'sh 20 ballistic shield backpack',
+    ['directionalenergyshield'] = 'sh 51 directional shield',
+    ['dronemg'] = 'ax ar 23 guard dog',
+    ['drone laser rifle'] = 'ax las 5 rover',
+    ['drone gasprojector'] = 'ax tx 13 dog breath',
+    ['drone stun'] = 'ax arc 3 k 9',
+    ['drone flamethrower'] = 'ax flam 75 hot dog',
+    -- Vehicles & Exosuits
+    ['dropoffcombatwalker'] = 'exo 45 patriot exosuit',
+    ['dropoffcombatwalker presidentreward'] = 'exo 45 patriot exosuit',
+    ['dropoffcombatwalker autocannon'] = 'exo 49 emancipator exosuit',
+    ['dropoffcombatwalkerlumberer'] = 'exo 51 lumberer exosuit',
+    ['dropoffcombatwalker breacher'] = 'exo 55 breakthrough exosuit',
+    ['dropofffrv'] = 'm 102 gunner frv',
+    ['dropofffrv supply'] = 'm 103 supply frv',
+    ['dropofffrv flamer'] = 'm 104 incinerator frv',
+    ['dropofftank'] = 'td 220 bastion mk xvi',
+    ['dropofftankstorm'] = 'td 110 maelstrom',
+}
+
 function UTIL.lookup_weapon_type(type_val)
     if type_val == nil or type_val == '' then return nil end
     local key = string.upper(tostring(type_val))
@@ -1871,6 +1987,12 @@ function UTIL.lookup_weapon_name(raw, skip_type)
         return WEAPONS[specific_exo][lang] or WEAPONS[specific_exo].en
     end
     local n = UTIL.norm_str(cleaned)
+    if n ~= '' and STRATAGEM_INTERNAL_NAMES[n] then
+        local wkey = STRATAGEM_INTERNAL_NAMES[n]
+        if WEAPONS[wkey] then
+            return WEAPONS[wkey][lang] or WEAPONS[wkey].en
+        end
+    end
     if n ~= '' and WEAPONS[n] then
         local entry = WEAPONS[n]
         if entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
@@ -2547,7 +2669,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.12.4',
+        mod_version = '0.12.5',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2571,7 +2693,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.12.4',
+        mod_version = '0.12.5',
     })
 end
 
@@ -3703,6 +3825,21 @@ function UTIL.on_damage_dealt(ev, D)
     UTIL.on_hit(ev, is_dot_tick)
 end
 
+function UTIL.lookup_stratagem_name(s)
+    if type(s) ~= 'table' then return T('stratagem') end
+    local lang = get_lang()
+    if type(s.name) == 'string' and s.name ~= '' then
+        local norm = UTIL.norm_str(s.name)
+        local wkey = STRATAGEM_INTERNAL_NAMES[norm]
+        if wkey and WEAPONS[wkey] then
+            return WEAPONS[wkey][lang] or WEAPONS[wkey].en
+        end
+    end
+    return UTIL.lookup_weapon_name(s.name)
+        or UTIL.lookup_weapon_type(s.type)
+        or tostring(s.name or T('stratagem'))
+end
+
 function UTIL.poll_stratagems(D)
     if not CFG.enabled or not CFG.strat_ready_enabled or not ST.in_mission or not D then
         return
@@ -3744,9 +3881,7 @@ function UTIL.poll_stratagems(D)
                 if rec.on_cd then
                     rec.on_cd = false
                     rec.last_sec = 0
-                    local sname = UTIL.lookup_weapon_name(s.name)
-                        or UTIL.lookup_weapon_type(s.type)
-                        or tostring(s.name or T('stratagem'))
+                    local sname = UTIL.lookup_stratagem_name(s)
                     UTIL.push_strat_ready(sname)
                     UTIL.play_sfx('strat_ready:1', 'strat', 1.0)
                 end
