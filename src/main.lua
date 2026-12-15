@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.3).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v0.12.4).
 
 local M = {
     last_error = nil,
@@ -2547,7 +2547,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '0.12.3',
+        mod_version = '0.12.4',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2571,7 +2571,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '0.12.3',
+        mod_version = '0.12.4',
     })
 end
 
@@ -3704,10 +3704,12 @@ function UTIL.on_damage_dealt(ev, D)
 end
 
 function UTIL.poll_stratagems(D)
-    if not CFG.enabled or not CFG.strat_ready_enabled or not ST.in_mission or not D or type(D.squad) ~= 'function' then
+    if not CFG.enabled or not CFG.strat_ready_enabled or not ST.in_mission or not D then
         return
     end
-    local ok, squad = pcall(D.squad)
+    local getter = (type(D.stratagems) == 'function' and D.stratagems) or (type(D.squad) == 'function' and D.squad) or nil
+    if not getter then return end
+    local ok, squad = pcall(getter)
     if not ok or type(squad) ~= 'table' then return end
     local local_p = nil
     for i = 1, #squad do
@@ -3738,7 +3740,7 @@ function UTIL.poll_stratagems(D)
                 elseif sec > 5 then
                     rec.last_sec = sec
                 end
-            elseif left == 0 and s.ready ~= false then
+            elseif (left == nil and s.ready == true) or (left ~= nil and left <= 0.05 and s.ready ~= false) then
                 if rec.on_cd then
                     rec.on_cd = false
                     rec.last_sec = 0

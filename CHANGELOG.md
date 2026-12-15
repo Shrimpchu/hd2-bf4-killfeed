@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12.4
+- Fixed `UTIL.poll_stratagems()` calling `D.squad()` instead of the actual HD2 Data Hub API `D.stratagems()`, restoring in-game 5s cooldown countdown SFX and top-screen stratagem ready alerts.
+- Fixed the `srkit` release packager to update the Lua bundle entry via `e.set_data(toc=struct.pack('<II', len(lua_bytes), 2) + lua_bytes)` (previously `v0.11.1`–`v0.12.3` zips shipped stale `v0.11.0` Lua bytecode), so all features from `v0.11.1` through `v0.12.4` (top-screen Stratagem Ready banner + 3 sliders, sentry attribution fix, CRT phosphor glow, `#FF3E26` enemy names, and `bf4_kf_feed_order`) are now properly included in the release zip.
+
 ## v0.12.3
 - Added **Feed Stack Order** (`bf4_kf_feed_order`) choice in `ModOptionsMenu` (`Newest at Bottom` / `最下为最新` default vs `Newest at Top` / `最上为最新` reversed downward stack).
 
