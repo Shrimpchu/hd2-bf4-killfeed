@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1
+- Expanded `STRATAGEM_INTERNAL_NAMES` to cover all 167 non-None stratagem identifiers across HD2 Data Hub 0.7.5 profiles (`0..167`, including Patch 8.0.x Buzzard airstrikes, `Piercer_Rifle_Sting` / `DI-2 Shield Piercer`, `CarryableBombSting`, FRV booster variants, mission/utility stratagems, and `PresidentReward` stratagems) with official `en / zh_cn / zh_tw` names from game strings.
+- Fixed mismatched internal stratagem mappings (`TurretMachinegun` -> `A/G-16 Gatling Sentry`, `TurretMachinegunGPMG` -> `A/MG-43 Machine Gun Sentry`, `OrbitalShot` -> `Orbital Airburst Strike`, `OrbitalShell` -> `Orbital Precision Strike`, `OrbitalStrike` -> `Orbital 120mm HE Barrage`, `OrbitalBarrage` -> `Orbital 380mm HE Barrage`, `EagleMissile` -> `Eagle Air-To-Air Missiles`, `EagleCAS` -> `Eagle Fast Strike`, `heavy_flamethrower` -> `B/FLAM-80 Cremator`, `Expendable_Machinegun` -> `MGX-42 Bullet Storm`, `SniperRifleDuo` -> `AMW-20 Apex`, `Energy_Weapon_Shark` -> `40-K Meltagun`, `LATOneshot_Booster` -> `EAT-17 Expendable Anti-Tank`).
+- Added official Chinese translations for `40-K Meltagun`, `P/40-K Bolt Pistol`, `R/40-K Hot-Shot Marksman Rifle`, and `G/40-K Melta Mine`, plus `Buzzard` (`Eagle` ribbon) and `DI-2 Shield Piercer` (`Demolition` ribbon) ribbon classifications.
+- Added runtime disambiguation in `UTIL.lookup_stratagem_name()` using `D.strike_catalog()`, `D.stratagem_catalog()` arrow codes (`STRATAGEM_CODE_NAMES`), prefix stripping (`stratagem/`, `stratagem/v1/`, `StratagemType_`, `Stratagem_`), compact-key matching, and one-time unknown logging (`bf4_killfeed_unknown.log`).
+
 ## v1.0.0
 - Boosted stratagem countdown (`strat_cd:1`, `+7 dB` / `-22.0 dBFS` RMS) and stratagem ready (`strat_ready:1`, `+12 dB` / `-23.8 dBFS` RMS) MS-ADPCM SFX loudness and raised `strat_cd:1` playback scale to `1.0`.
 - Graduated release versioning to `v1.0.0`.

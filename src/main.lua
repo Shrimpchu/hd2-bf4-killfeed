@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.0.0).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.0.1).
 
 local M = {
     last_error = nil,
@@ -100,6 +100,10 @@ local ST = {
     strat_active = nil,
     strat_sig = '',
     strat_cleared = true,
+    strike_type_names = {},
+    strat_code_names = {},
+    strike_cat_loaded = false,
+    strat_cat_loaded = false,
     hl = nil,
     last_strike_ttl = 0,
     recent_zones = {},
@@ -875,7 +879,7 @@ WEAPONS['habs barrel fuel'] = WEAPONS['canister']
 WEAPONS['barrel fuel'] = WEAPONS['canister']
 WEAPONS['explosive barrel'] = WEAPONS['canister']
 WEAPONS['explosive gas chimney'] = { en = 'GAS VENT', zh_cn = '毒气喷口', zh_tw = '毒氣噴口' }
-WEAPONS['hellbomb'] = { en = 'HELLBOMB', zh_cn = '地狱火炸弹', zh_tw = '地獄火炸彈' }
+WEAPONS['hellbomb'] = { en = 'HELLBOMB', zh_cn = '地狱火炸弹', zh_tw = '絕地彈' }
 -- Exosuit & Tank internal entity/explosion aliases
 WEAPONS['exosuit'] = { en = 'EXOSUIT', zh_cn = '外骨骼装甲', zh_tw = '外骨骼裝甲' }
 WEAPONS['combat walker'] = WEAPONS['exosuit']
@@ -928,6 +932,50 @@ WEAPONS['md i4 incendiary mines'] = { en = 'MD-I4 INCENDIARY MINES', zh_cn = 'MD
 WEAPONS['mdi4 incendiary mines'] = WEAPONS['md i4 incendiary mines']
 WEAPONS['sta x3 w a s p launcher'] = { en = 'STA-X3 W.A.S.P. LAUNCHER', zh_cn = 'StA-X3 W.A.S.P.发射器', zh_tw = 'StA-X3 W.A.S.P.火箭發射器' }
 WEAPONS['b md c4 pack'] = { en = 'B/MD C4 PACK', zh_cn = 'B/MD C4背包', zh_tw = 'B/MD C4背包' }
+-- Patch 8.0.x / Buzzard / Utility / Mission Stratagem localization (verified from live game strings)
+WEAPONS['40 k meltagun'] = { en = '40-K MELTAGUN', zh_cn = '40-K 热熔枪', zh_tw = '40-K 熱熔槍' }
+WEAPONS['p 40 k bolt pistol'] = { en = 'P/40-K BOLT PISTOL', zh_cn = 'P/40-K 爆弹手枪', zh_tw = 'P/40-K 爆彈手槍' }
+WEAPONS['r 40 k hot shot marksman rifle'] = { en = 'R/40-K HOT-SHOT MARKSMAN RIFLE', zh_cn = 'R/40-K 高能精确射手步枪', zh_tw = 'R/40-K 火燙神射手步槍' }
+WEAPONS['g 40 k melta mine'] = { en = 'G/40-K MELTA MINE', zh_cn = 'G/40-K 热熔地雷', zh_tw = 'G/40-K 熱熔地雷' }
+WEAPONS['eagle air to air missiles'] = { en = 'EAGLE AIR-TO-AIR MISSILES', zh_cn = '“飞鹰”空对空导弹', zh_tw = '飛鷹空對空飛彈' }
+WEAPONS['eagle gas strike'] = WEAPONS['eagle gas airstrike']
+WEAPONS['eagle fast strike'] = { en = 'EAGLE FAST STRIKE', zh_cn = '“飞鹰”快速打击', zh_tw = '飛鷹快速打擊' }
+WEAPONS['orbital railcannon'] = WEAPONS['orbital railcannon strike']
+WEAPONS['orbital walking barrage smoke'] = { en = 'ORBITAL WALKING BARRAGE SMOKE', zh_cn = '轨道游走烟雾火力网', zh_tw = '軌道步行者煙霧彈彈幕' }
+WEAPONS['buzzard 200kg bombing run'] = { en = 'BUZZARD 200KG BOMBING RUN', zh_cn = '“秃鹫”200KG轰炸', zh_tw = '禿鷹200KG轟炸' }
+WEAPONS['buzzard heavy strafing run'] = { en = 'BUZZARD HEAVY STRAFING RUN', zh_cn = '“秃鹫”重火力扫射', zh_tw = '禿鷹重型掃射' }
+WEAPONS['buzzard mini nuke strike'] = { en = 'BUZZARD MINI-NUKE STRIKE', zh_cn = '“秃鹫”迷你核打击', zh_tw = '禿鷹迷你核彈空襲' }
+WEAPONS['buzzard napalm barrage'] = { en = 'BUZZARD NAPALM BARRAGE', zh_cn = '“秃鹫”凝固汽油弹火力网', zh_tw = '禿鷹凝固汽油彈幕' }
+WEAPONS['buzzard pursuit missile strike'] = { en = 'BUZZARD PURSUIT MISSILE STRIKE', zh_cn = '“秃鹫”追踪导弹打击', zh_tw = '禿鷹追蹤飛彈空襲' }
+WEAPONS['buzzard rearm'] = { en = 'BUZZARD REARM', zh_cn = '重新武装“秃鹫”', zh_tw = '禿鷹重新武裝' }
+WEAPONS['buzzard 500kg bombing run'] = { en = 'BUZZARD 500KG BOMBING RUN', zh_cn = '“秃鹫”500KG轰炸', zh_tw = '禿鷹500KG轟炸' }
+WEAPONS['buzzard gas strike'] = { en = 'BUZZARD GAS STRIKE', zh_cn = '“秃鹫”毒气攻击', zh_tw = '禿鷹毒氣空襲' }
+WEAPONS['buzzard smoke strike'] = { en = 'BUZZARD SMOKE STRIKE', zh_cn = '“秃鹫”烟雾攻击', zh_tw = '禿鷹煙霧突襲' }
+WEAPONS['di 2 shield piercer'] = { en = 'DI-2 SHIELD PIERCER', zh_cn = 'DI-2 破盾器', zh_tw = 'DI-2 穿盾彈' }
+WEAPONS['di 2'] = WEAPONS['di 2 shield piercer']
+WEAPONS['st 1 stinger'] = { en = 'ST-1 STINGER', zh_cn = 'ST-1 毒刺', zh_tw = 'ST-1 螫針' }
+WEAPONS['st 1'] = WEAPONS['st 1 stinger']
+WEAPONS['e m 105 defense wall'] = { en = 'E/M-105 DEFENSE WALL', zh_cn = 'E/M-105 防御墙', zh_tw = 'E/M-105 防護牆' }
+WEAPONS['gl 45 grenade launcher incendiary'] = { en = 'GL-45 GRENADE LAUNCHER INCENDIARY', zh_cn = 'GL-45 燃烧榴弹发射器', zh_tw = 'GL-45 燃燒彈發射器' }
+WEAPONS['carryable bomb sting'] = { en = 'PORTABLE DEMOLITION CHARGE', zh_cn = '便携式爆破炸药', zh_tw = '可攜式爆破炸藥' }
+WEAPONS['portable hellbomb'] = { en = 'PORTABLE HELLBOMB', zh_cn = '便携式地狱火炸弹', zh_tw = '可攜式絕地彈' }
+WEAPONS['seaf squad'] = { en = 'SEAF SQUAD', zh_cn = '超级地球武装小队', zh_tw = 'SEAF小隊' }
+WEAPONS['medic backpack'] = { en = 'MEDIC BACKPACK', zh_cn = '医疗背包', zh_tw = '醫療背包' }
+WEAPONS['medical supplies'] = { en = 'MEDICAL SUPPLIES', zh_cn = '医疗补给', zh_tw = '醫療物資' }
+WEAPONS['spire sterilizer'] = { en = 'SPIRE STERILIZER', zh_cn = '虫塔杀菌器', zh_tw = '尖塔滅菌器' }
+WEAPONS['scrambler'] = { en = 'SCRAMBLER', zh_cn = '扰频器', zh_tw = '擾頻器' }
+WEAPONS['drilling charge'] = { en = 'DRILLING CHARGE', zh_cn = '强钻炸药', zh_tw = '穿破炸藥' }
+WEAPONS['data jack'] = { en = 'DATA JACK', zh_cn = '数据接口', zh_tw = '資料插孔' }
+WEAPONS['thumper'] = { en = 'THUMPER', zh_cn = '桩锤', zh_tw = '捶樁' }
+WEAPONS['carpet bomb'] = { en = 'CARPET BOMB', zh_cn = '地毯式轰炸', zh_tw = '地毯式轟炸' }
+WEAPONS['nuke'] = { en = 'NUKE', zh_cn = '核弹', zh_tw = '核彈' }
+WEAPONS['extraction beacon'] = { en = 'EXTRACTION BEACON', zh_cn = '撤离信标', zh_tw = '撤離信標' }
+WEAPONS['extract'] = { en = 'EXTRACT', zh_cn = '撤离', zh_tw = '撤離' }
+WEAPONS['jammed pinata'] = { en = 'JAMMED PINATA', zh_cn = '满载惊喜的皮纳塔', zh_tw = '裝有物資的皮納塔' }
+WEAPONS['tank reload he'] = { en = 'TANK HE SHELL RELOAD', zh_cn = '坦克高爆弹补给', zh_tw = '坦克高爆彈補給' }
+WEAPONS['tank reload at'] = { en = 'TANK AT SHELL RELOAD', zh_cn = '坦克反坦克弹补给', zh_tw = '坦克反坦克彈補給' }
+WEAPONS['tank reload canister'] = { en = 'TANK CANISTER SHELL RELOAD', zh_cn = '坦克霰弹补给', zh_tw = '坦克霰彈補給' }
+WEAPONS['bug plug'] = { en = 'BUG HOLE SEALANT', zh_cn = '虫洞封堵装置', zh_tw = '蟲洞封堵裝置' }
 
 local SOURCE_TYPE_WEAPONS = {
     ['8347508405287998274'] = 'las 44 nova',
@@ -1785,6 +1833,10 @@ function UTIL.reset_runtime()
     ST.strat_queue = {}
     ST.strat_active = nil
     ST.strat_sig = ''
+    ST.strike_type_names = {}
+    ST.strat_code_names = {}
+    ST.strike_cat_loaded = false
+    ST.strat_cat_loaded = false
     UTIL.clear_canvases()
 end
 
@@ -1838,16 +1890,27 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['eagleairstrikenapalm'] = 'eagle napalm airstrike',
     ['eagleairstrikegas'] = 'eagle gas airstrike',
     ['eaglerocket'] = 'eagle 110mm rocket pods',
-    ['eaglemissile'] = 'eagle 110mm rocket pods',
-    ['eaglecas'] = 'eagle strafing run',
+    ['eaglemissile'] = 'eagle air to air missiles',
+    ['eaglecas'] = 'eagle fast strike',
     ['eagleflyby'] = 'eagle fly by',
     ['eaglerearm'] = 'eagle rearm',
+    -- Buzzard / Bombers
+    ['bombercarpetbomb'] = 'buzzard 200kg bombing run',
+    ['bombergunpods'] = 'buzzard heavy strafing run',
+    ['bombernuke'] = 'buzzard mini nuke strike',
+    ['bombercarpetnapalm'] = 'buzzard napalm barrage',
+    ['bombercarpetwasp'] = 'buzzard pursuit missile strike',
+    ['bomberrearm'] = 'buzzard rearm',
+    ['bombercarpet500'] = 'buzzard 500kg bombing run',
+    ['bombergas'] = 'buzzard gas strike',
+    ['bombersmoke'] = 'buzzard smoke strike',
     -- Orbitals
-    ['orbitalstrike'] = 'orbital precision strike',
-    ['orbitalshot'] = 'orbital 120mm he barrage',
+    ['orbitalshot'] = 'orbital airburst strike',
+    ['orbitalshell'] = 'orbital precision strike',
+    ['orbitalstrike'] = 'orbital 120mm he barrage',
     ['orbitalbarrage'] = 'orbital 380mm he barrage',
-    ['orbitalshell'] = 'orbital airburst strike',
     ['orbitalwalkingbarrage'] = 'orbital walking barrage',
+    ['orbitalwalkingbarragesmoke'] = 'orbital walking barrage smoke',
     ['orbitallaser'] = 'orbital laser',
     ['orbitalrailcannon'] = 'orbital railcannon strike',
     ['orbitalnapalmbarrage'] = 'orbital napalm barrage',
@@ -1858,7 +1921,7 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['orbitalilluminationflare'] = 'orbital illumination flare',
     ['orbitalconfetti'] = 'orbital confetti',
     -- Sentries / Emplacements / Mines / Shields
-    ['turretmachinegun'] = 'a mg 43 machine gun sentry',
+    ['turretmachinegun'] = 'a g 16 gatling sentry',
     ['turretmachinegungpmg'] = 'a mg 43 machine gun sentry',
     ['turretautocannon'] = 'a ac 8 autocannon sentry',
     ['turretrocket'] = 'a mls 4x rocket sentry',
@@ -1879,7 +1942,7 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['minedeployer gasmines'] = 'md 8 gas mines',
     -- Support Weapons
     ['latoneshot'] = 'eat 17 expendable anti tank',
-    ['latoneshot booster'] = 'eat 411 leveller',
+    ['latoneshot booster'] = 'eat 17 expendable anti tank',
     ['expendablenapalmlauncher'] = 'eat 700 expendable napalm',
     ['expendablemassiverocketlauncher'] = 'eat 411 leveller',
     ['recoilless'] = 'gr 8 recoilless rifle',
@@ -1894,14 +1957,14 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['lightmachinegun'] = 'm 105 stalwart',
     ['heavy mg'] = 'mg 206 heavy machine gun',
     ['minigun'] = 'm 1000 maxigun',
-    ['expendable machinegun'] = 'mg 43 machine gun',
+    ['expendable machinegun'] = 'mgx 42 bullet storm',
     ['sniper'] = 'apw 1 anti materiel rifle',
-    ['sniperrifleduo'] = 'apw 1 anti materiel rifle',
+    ['sniperrifleduo'] = 'amw 20 apex',
     ['grenadelauncher'] = 'gl 21 grenade launcher',
     ['beltfedgrenadelauncher'] = 'gl 28 belt fed grenade launcher',
     ['grenadelaunchertactical'] = 'gl 52 de escalator',
     ['flamethrower'] = 'flam 40 flamethrower',
-    ['heavy flamethrower'] = 'flam 40 flamethrower',
+    ['heavy flamethrower'] = 'b flam 80 cremator',
     ['lasercannon'] = 'las 98 laser cannon',
     ['laserrifleion'] = 'las 99 quasar cannon',
     ['laserpulsecannon'] = 'las 99 quasar cannon',
@@ -1909,7 +1972,9 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['chem gun'] = 'tx 41 sterilizer',
     ['harpoon gun'] = 's 11 speargun',
     ['plasmablaster'] = 'plas 45 epoch',
-    ['energy weapon shark'] = 'las 99 quasar cannon',
+    ['energy weapon shark'] = '40 k meltagun',
+    ['piercer rifle sting'] = 'di 2 shield piercer',
+    ['carryablebombsting'] = 'carryable bomb sting',
     ['c4'] = 'b md c4 pack',
     ['remoteexplosives'] = 'b md c4 pack',
     ['minimissile'] = 'ms 11 solo silo',
@@ -1919,6 +1984,9 @@ local STRATAGEM_INTERNAL_NAMES = {
     -- Backpacks & Drones
     ['ammobackpack'] = 'b 1 supply pack',
     ['hellbombbackpack'] = 'b 100 portable hellbomb',
+    ['missionhellbombbackpack'] = 'portable hellbomb',
+    ['darkfluidbackpack'] = 'dark fluid vessel',
+    ['medicbackpack presidentreward'] = 'medic backpack',
     ['jumppackbackpack'] = 'lift 850 jump pack',
     ['jumppackbackpack presidentreward'] = 'lift 850 jump pack',
     ['hoverpackbackpack'] = 'lift 860 hover pack',
@@ -1938,11 +2006,108 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['dropoffcombatwalkerlumberer'] = 'exo 51 lumberer exosuit',
     ['dropoffcombatwalker breacher'] = 'exo 55 breakthrough exosuit',
     ['dropofffrv'] = 'm 102 gunner frv',
+    ['dropofffrv gunner booster'] = 'm 102 gunner frv',
     ['dropofffrv supply'] = 'm 103 supply frv',
+    ['dropofffrv supply booster'] = 'm 103 supply frv',
     ['dropofffrv flamer'] = 'm 104 incinerator frv',
+    ['dropofffrv flamer booster'] = 'm 104 incinerator frv',
     ['dropofftank'] = 'td 220 bastion mk xvi',
     ['dropofftankstorm'] = 'td 110 maelstrom',
+    -- Mission, Resupply, SEAF & Utility
+    ['ammorack'] = 'resupply',
+    ['ammorack presidentreward'] = 'resupply',
+    ['healthpackrack'] = 'medical supplies',
+    ['healthpackrack presidentreward'] = 'medical supplies',
+    ['reinforcementbeacon'] = 'reinforce',
+    ['tutorial reinforcementbeacon'] = 'reinforce',
+    ['sosbeacon'] = 'sos beacon',
+    ['dropoffhellbomb'] = 'hellbomb',
+    ['seaf gun'] = 'seaf artillery',
+    ['dropoffseafsquad'] = 'seaf squad',
+    ['prospectingdrill'] = 'prospecting drill',
+    ['dropoffpoisondrill'] = 'hive breaker drill',
+    ['seismicprobe'] = 'seismic probe',
+    ['mobilecommsrelay'] = 'portable comms relay',
+    ['raiseflag'] = 'super earth flag',
+    ['raiseflag no clear area'] = 'super earth flag',
+    ['shouldermountedcamera'] = 'tactical video camera',
+    ['spiresterilizer'] = 'spire sterilizer',
+    ['scrambler'] = 'scrambler',
+    ['drillingcharge'] = 'drilling charge',
+    ['datajack'] = 'data jack',
+    ['bugthumper'] = 'thumper',
+    ['tcs03thumper'] = 'thumper',
+    ['callindestroyer'] = 'call in super destroyer',
+    ['uploaddiscovery'] = 'upload data',
+    ['carrydata'] = 'sssd delivery',
+    ['cyborgcarrydata'] = 'sssd delivery',
+    ['dropoffcargocontainer'] = 'cargo container',
+    ['dropoffspecialcargocontainer'] = 'cargo container',
+    ['carpetbomb'] = 'carpet bomb',
+    ['nuke'] = 'nuke',
+    ['extractionbeacon'] = 'extraction beacon',
+    ['emergencyextractionbeacon'] = 'extraction beacon',
+    ['immediateextractionbeacon'] = 'extraction beacon',
+    ['extract'] = 'extract',
+    ['tutorial extract'] = 'extract',
+    ['oilrigextract'] = 'extract',
+    ['dropoffbugplug'] = 'bug plug',
+    ['tankreloadhe'] = 'tank reload he',
+    ['tankreloadat'] = 'tank reload at',
+    ['tankreloadcanister'] = 'tank reload canister',
+    ['jammedpinata'] = 'jammed pinata',
 }
+
+local STRATAGEM_CODE_NAMES = {
+    DURL = 'a g 16 gatling sentry',
+    DURRU = 'a mg 43 machine gun sentry',
+    RRU = 'orbital precision strike',
+    RRR = 'orbital airburst strike',
+    RRDLRD = 'orbital 120mm he barrage',
+    RDUULDD = 'orbital 380mm he barrage',
+    URUL = 'eagle 110mm rocket pods',
+    URR = 'eagle strafing run',
+    URDR = 'eagle airstrike',
+    URDDR = 'eagle cluster bomb',
+    URDDD = 'eagle 500kg bomb',
+    URDU = 'eagle napalm airstrike',
+    URUD = 'eagle smoke strike',
+    UULUR = 'eagle rearm',
+}
+
+local function strip_source_prefixes(raw)
+    if type(raw) ~= 'string' or raw == '' then return '' end
+    local s = raw
+    local low = string.lower(s)
+    for _, pfx in ipairs({ 'vehicle/', 'stratagem/' }) do
+        if string.sub(low, 1, #pfx) == pfx then
+            s = string.sub(s, #pfx + 1)
+            low = string.lower(s)
+            if pfx == 'stratagem/' and string.match(low, '^v%d+/') then
+                s = string.gsub(s, '^[Vv]%d+/', '', 1)
+                low = string.lower(s)
+            end
+        end
+    end
+    if string.sub(low, 1, 21) == 'entity/v1/helldivers/' then
+        s = string.sub(s, 22)
+        low = string.lower(s)
+    end
+    if string.sub(low, 1, 14) == 'stratagemtype_' then
+        s = string.sub(s, 15)
+    elseif string.sub(low, 1, 10) == 'stratagem_' then
+        s = string.sub(s, 11)
+    end
+    s = string.gsub(s, '/impact$', '')
+    s = string.gsub(s, '/ability[_%d]*$', '')
+    s = string.gsub(s, '/vehicle_crash[_%d]*$', '')
+    return s
+end
+
+local function lookup_stratagem_dict(norm)
+    if type(norm) ~= 'string' or norm == '' then return nil end
+    return STRATAGEM_INTERNAL_NAMES[norm] or STRATAGEM_INTERNAL_NAMES[string.gsub(norm, '%s+', '')]
+end
 
 function UTIL.lookup_weapon_type(type_val)
     if type_val == nil or type_val == '' then return nil end
@@ -1960,19 +2125,13 @@ function UTIL.lookup_weapon_type(type_val)
     return nil
 end
 
-function UTIL.lookup_weapon_name(raw, skip_type)
+function UTIL.lookup_weapon_name(raw, skip_type, no_raw_fallback)
     if type(raw) ~= 'string' or raw == '' then return nil end
     if not skip_type then
         local tfound = UTIL.lookup_weapon_type(raw)
         if tfound then return tfound end
     end
-    local cleaned = raw
-    cleaned = string.gsub(cleaned, '^vehicle/', '')
-    cleaned = string.gsub(cleaned, '^stratagem/', '')
-    cleaned = string.gsub(cleaned, '^entity/v1/helldivers/', '')
-    cleaned = string.gsub(cleaned, '/impact$', '')
-    cleaned = string.gsub(cleaned, '/ability[_%d]*$', '')
-    cleaned = string.gsub(cleaned, '/vehicle_crash[_%d]*$', '')
+    local cleaned = strip_source_prefixes(raw)
     local low = string.lower(cleaned)
     if string.find(low, 'avatar', 1, true)
        or string.find(low, 'helldiver', 1, true)
@@ -1987,11 +2146,9 @@ function UTIL.lookup_weapon_name(raw, skip_type)
         return WEAPONS[specific_exo][lang] or WEAPONS[specific_exo].en
     end
     local n = UTIL.norm_str(cleaned)
-    if n ~= '' and STRATAGEM_INTERNAL_NAMES[n] then
-        local wkey = STRATAGEM_INTERNAL_NAMES[n]
-        if WEAPONS[wkey] then
-            return WEAPONS[wkey][lang] or WEAPONS[wkey].en
-        end
+    local wkey = lookup_stratagem_dict(n)
+    if wkey and WEAPONS[wkey] then
+        return WEAPONS[wkey][lang] or WEAPONS[wkey].en
     end
     if n ~= '' and WEAPONS[n] then
         local entry = WEAPONS[n]
@@ -2025,7 +2182,7 @@ function UTIL.lookup_weapon_name(raw, skip_type)
             return best_entry[lang] or best_entry.en
         end
     end
-    if #raw <= 32 and not string.find(raw, '_', 1, true) and not string.find(raw, '/', 1, true) then
+    if not no_raw_fallback and #raw <= 32 and not string.find(raw, '_', 1, true) and not string.find(raw, '/', 1, true) then
         return raw
     end
     return nil
@@ -2669,7 +2826,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.0.0',
+        mod_version = '1.0.1',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2693,7 +2850,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.0.0',
+        mod_version = '1.0.1',
     })
 end
 
@@ -3570,7 +3727,8 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     if string.find(wname, '轨道', 1, true) or string.find(wname, '軌道', 1, true) then
         return 'orbital'
     end
-    if string.find(wname, '飞鹰', 1, true) or string.find(wname, '飛鷹', 1, true) then
+    if string.find(wname, '飞鹰', 1, true) or string.find(wname, '飛鷹', 1, true)
+        or string.find(wname, '秃鹫', 1, true) or string.find(wname, '禿鷹', 1, true) then
         return 'eagle'
     end
     if string.find(wname, '外骨骼', 1, true) then
@@ -3590,7 +3748,8 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     if string.find(wname, '爆炸桶', 1, true) or string.find(wname, '地狱火', 1, true) or string.find(wname, '地獄火', 1, true)
         or string.find(wname, '地雷', 1, true) or string.find(wname, '雷区', 1, true) or string.find(wname, '雷區', 1, true)
         or string.find(wname, '发射井', 1, true) or string.find(wname, '發射井', 1, true)
-        or string.find(wname, '大炮', 1, true) or string.find(wname, '毒气喷口', 1, true) or string.find(wname, '毒氣噴口', 1, true) then
+        or string.find(wname, '大炮', 1, true) or string.find(wname, '毒气喷口', 1, true) or string.find(wname, '毒氣噴口', 1, true)
+        or string.find(wname, '破盾器', 1, true) or string.find(wname, '穿盾彈', 1, true) then
         return 'demolition'
     end
     if string.find(wname, '等离子', 1, true) or string.find(wname, '電漿', 1, true) then
@@ -3610,7 +3769,7 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     if string.sub(k, 1, 8) == 'orbital ' or has_any_word(k, { ' orbital ' }) then
         return 'orbital'
     end
-    if string.sub(k, 1, 6) == 'eagle ' or has_any_word(k, { ' eagle ' }) then
+    if string.sub(k, 1, 6) == 'eagle ' or string.sub(k, 1, 8) == 'buzzard ' or has_any_word(k, { ' eagle ', ' buzzard ' }) then
         return 'eagle'
     end
     if string.sub(k, 1, 4) == 'exo ' or has_any_word(k, { ' exosuit ', ' exomech ', ' combat walker ', ' exo45 ', ' exo49 ', ' patriot exosuit ', ' emancipator exosuit ', ' lumberer exosuit ', ' breakthrough exosuit ' }) then
@@ -3635,7 +3794,7 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
         ' portable hellbomb ', ' b md ', ' c4 ', ' grenade launcher ', ' recoilless ', ' spear ',
         ' airburst ', ' commando ', ' ultimatum ', ' hellbomb ', ' explosive barrel ', ' canister ', ' barrel fuel ',
         ' ms 11 ', ' solo silo ', ' md 6 ', ' md 17 ', ' md 8 ', ' md i4 ', ' mdi4 ', ' md8 ', ' mine ', ' mines ',
-        ' minefield ', ' seaf artillery ', ' gas vent ', ' jar 5 ', ' dominator ',
+        ' minefield ', ' seaf artillery ', ' gas vent ', ' jar 5 ', ' dominator ', ' di 2 ', ' shield piercer ',
     }) then
         return 'demolition'
     end
@@ -3825,19 +3984,105 @@ function UTIL.on_damage_dealt(ev, D)
     UTIL.on_hit(ev, is_dot_tick)
 end
 
-function UTIL.lookup_stratagem_name(s)
+local ARROW_SHORT = { up = 'U', right = 'R', down = 'D', left = 'L' }
+
+function UTIL.sync_stratagem_catalogs(D)
+    if not D then return end
+    if not ST.strike_cat_loaded and type(D.strike_catalog) == 'function' then
+        local ok, sc = pcall(D.strike_catalog)
+        if ok and type(sc) == 'table' and next(sc) ~= nil then
+            ST.strike_cat_loaded = true
+            for _, st in pairs(sc) do
+                if type(st) == 'table' and type(st.name) == 'string' and st.name ~= ''
+                   and (st.source == nil or st.source == 'stratagem')
+                   and type(st.stratagems) == 'table' then
+                    for _, tp in ipairs(st.stratagems) do
+                        if type(tp) == 'number' and not ST.strike_type_names[tp] then
+                            ST.strike_type_names[tp] = st.name
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if not ST.strat_cat_loaded and type(D.stratagem_catalog) == 'function' then
+        local ok, cat = pcall(D.stratagem_catalog)
+        if ok and type(cat) == 'table' and next(cat) ~= nil then
+            ST.strat_cat_loaded = true
+            for k, d in pairs(cat) do
+                if type(d) == 'table' and type(d.code) == 'table' and #d.code > 0 then
+                    local tp = type(d.type) == 'number' and d.type or (type(k) == 'number' and k or nil)
+                    if tp then
+                        local parts = {}
+                        for _, dir in ipairs(d.code) do
+                            local c = ARROW_SHORT[dir]
+                            if not c then
+                                parts = nil
+                                break
+                            end
+                            parts[#parts + 1] = c
+                        end
+                        if parts and #parts > 0 then
+                            ST.strat_code_names[tp] = table.concat(parts)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+function UTIL.lookup_stratagem_name(s, D)
     if type(s) ~= 'table' then return T('stratagem') end
+    if D then
+        UTIL.sync_stratagem_catalogs(D)
+    end
     local lang = get_lang()
-    if type(s.name) == 'string' and s.name ~= '' then
-        local norm = UTIL.norm_str(s.name)
-        local wkey = STRATAGEM_INTERNAL_NAMES[norm]
+    -- Priority 1: Dynamic D.strike_catalog() linkage by numeric s.type
+    if type(s.type) == 'number' and ST.strike_type_names[s.type] then
+        local w = UTIL.lookup_weapon_name(ST.strike_type_names[s.type], true)
+        if w then return w end
+    end
+    -- Priority 2: Dynamic D.stratagem_catalog() arrow code disambiguation
+    local code = type(s.type) == 'number' and ST.strat_code_names[s.type] or nil
+    if code and STRATAGEM_CODE_NAMES[code] then
+        local wkey = STRATAGEM_CODE_NAMES[code]
+        if WEAPONS[wkey] then
+            return WEAPONS[wkey][lang] or WEAPONS[wkey].en
+        end
+    end
+    -- Priority 3: Strip prefixes and normalize internal name (spaced + compact)
+    local raw_name = (type(s.name) == 'string' and s.name ~= '') and s.name or nil
+    if raw_name then
+        local stripped = strip_source_prefixes(raw_name)
+        local norm = UTIL.norm_str(stripped)
+        local wkey = lookup_stratagem_dict(norm)
         if wkey and WEAPONS[wkey] then
             return WEAPONS[wkey][lang] or WEAPONS[wkey].en
         end
     end
-    return UTIL.lookup_weapon_name(s.name)
+    -- Priority 4: Known weapon/type lookup without raw fallback
+    local found = (raw_name and UTIL.lookup_weapon_name(raw_name, false, true))
         or UTIL.lookup_weapon_type(s.type)
-        or tostring(s.name or T('stratagem'))
+        or UTIL.lookup_weapon_type(s.id)
+    if found then return found end
+    -- Priority 5: Log truly unmapped stratagem once for diagnostics, then fallback
+    local log_key = 'strat:' .. tostring(s.type or '') .. ':' .. tostring(raw_name or '')
+    if not ST.logged_unknowns[log_key] and ST.logged_unknown_count < 32 then
+        ST.logged_unknowns[log_key] = true
+        ST.logged_unknown_count = ST.logged_unknown_count + 1
+        pcall(function()
+            if type(io) == 'table' and type(io.open) == 'function' then
+                local f = io.open('bf4_killfeed_unknown.log', 'ab')
+                if f then
+                    f:write(string.format('stratagem type=%s name=%s id=%s code=%s\n',
+                        tostring(s.type), tostring(raw_name), tostring(s.id), tostring(code)))
+                    f:close()
+                end
+            end
+        end)
+    end
+    return tostring(raw_name or T('stratagem'))
 end
 
 function UTIL.poll_stratagems(D)
@@ -3857,6 +4102,7 @@ function UTIL.poll_stratagems(D)
         end
     end
     if not local_p or type(local_p.stratagems) ~= 'table' then return end
+    UTIL.sync_stratagem_catalogs(D)
     for i = 1, #local_p.stratagems do
         local s = local_p.stratagems[i]
         if type(s) == 'table' and s.loadout == true then
@@ -3881,7 +4127,7 @@ function UTIL.poll_stratagems(D)
                 if rec.on_cd then
                     rec.on_cd = false
                     rec.last_sec = 0
-                    local sname = UTIL.lookup_stratagem_name(s)
+                    local sname = UTIL.lookup_stratagem_name(s, D)
                     UTIL.push_strat_ready(sname)
                     UTIL.play_sfx('strat_ready:1', 'strat', 1.0)
                 end
