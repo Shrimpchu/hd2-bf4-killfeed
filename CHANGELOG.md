@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.2
+- Fixed an HD2 Data Hub `0.7.5` IPC crash introduced in `v1.0.1`: removed runtime `D.strike_catalog()` and `D.stratagem_catalog()` calls (`UTIL.sync_stratagem_catalogs`) that caused `hdh_main.step` to fail consecutively on mission entry and knock out Data Hub for all HUD mods (including BF4 Kill Feedback and BF4-HoloHUD).
+- Stratagem localization now resolves purely from the static 167-entry `STRATAGEM_INTERNAL_NAMES` + `WEAPONS` tables with zero Data Hub catalog IPC overhead.
+
 ## v1.0.1
 - Expanded `STRATAGEM_INTERNAL_NAMES` to cover all 167 non-None stratagem identifiers across HD2 Data Hub 0.7.5 profiles (`0..167`, including Patch 8.0.x Buzzard airstrikes, `Piercer_Rifle_Sting` / `DI-2 Shield Piercer`, `CarryableBombSting`, FRV booster variants, mission/utility stratagems, and `PresidentReward` stratagems) with official `en / zh_cn / zh_tw` names from game strings.
 - Fixed mismatched internal stratagem mappings (`TurretMachinegun` -> `A/G-16 Gatling Sentry`, `TurretMachinegunGPMG` -> `A/MG-43 Machine Gun Sentry`, `OrbitalShot` -> `Orbital Airburst Strike`, `OrbitalShell` -> `Orbital Precision Strike`, `OrbitalStrike` -> `Orbital 120mm HE Barrage`, `OrbitalBarrage` -> `Orbital 380mm HE Barrage`, `EagleMissile` -> `Eagle Air-To-Air Missiles`, `EagleCAS` -> `Eagle Fast Strike`, `heavy_flamethrower` -> `B/FLAM-80 Cremator`, `Expendable_Machinegun` -> `MGX-42 Bullet Storm`, `SniperRifleDuo` -> `AMW-20 Apex`, `Energy_Weapon_Shark` -> `40-K Meltagun`, `LATOneshot_Booster` -> `EAT-17 Expendable Anti-Tank`).

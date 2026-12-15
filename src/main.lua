@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.0.1).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.0.2).
 
 local M = {
     last_error = nil,
@@ -100,10 +100,6 @@ local ST = {
     strat_active = nil,
     strat_sig = '',
     strat_cleared = true,
-    strike_type_names = {},
-    strat_code_names = {},
-    strike_cat_loaded = false,
-    strat_cat_loaded = false,
     hl = nil,
     last_strike_ttl = 0,
     recent_zones = {},
@@ -1833,10 +1829,6 @@ function UTIL.reset_runtime()
     ST.strat_queue = {}
     ST.strat_active = nil
     ST.strat_sig = ''
-    ST.strike_type_names = {}
-    ST.strat_code_names = {}
-    ST.strike_cat_loaded = false
-    ST.strat_cat_loaded = false
     UTIL.clear_canvases()
 end
 
@@ -2056,23 +2048,6 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['tankreloadat'] = 'tank reload at',
     ['tankreloadcanister'] = 'tank reload canister',
     ['jammedpinata'] = 'jammed pinata',
-}
-
-local STRATAGEM_CODE_NAMES = {
-    DURL = 'a g 16 gatling sentry',
-    DURRU = 'a mg 43 machine gun sentry',
-    RRU = 'orbital precision strike',
-    RRR = 'orbital airburst strike',
-    RRDLRD = 'orbital 120mm he barrage',
-    RDUULDD = 'orbital 380mm he barrage',
-    URUL = 'eagle 110mm rocket pods',
-    URR = 'eagle strafing run',
-    URDR = 'eagle airstrike',
-    URDDR = 'eagle cluster bomb',
-    URDDD = 'eagle 500kg bomb',
-    URDU = 'eagle napalm airstrike',
-    URUD = 'eagle smoke strike',
-    UULUR = 'eagle rearm',
 }
 
 local function strip_source_prefixes(raw)
@@ -2826,7 +2801,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.0.1',
+        mod_version = '1.0.2',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -2850,7 +2825,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.0.1',
+        mod_version = '1.0.2',
     })
 end
 
@@ -3984,74 +3959,10 @@ function UTIL.on_damage_dealt(ev, D)
     UTIL.on_hit(ev, is_dot_tick)
 end
 
-local ARROW_SHORT = { up = 'U', right = 'R', down = 'D', left = 'L' }
-
-function UTIL.sync_stratagem_catalogs(D)
-    if not D then return end
-    if not ST.strike_cat_loaded and type(D.strike_catalog) == 'function' then
-        local ok, sc = pcall(D.strike_catalog)
-        if ok and type(sc) == 'table' and next(sc) ~= nil then
-            ST.strike_cat_loaded = true
-            for _, st in pairs(sc) do
-                if type(st) == 'table' and type(st.name) == 'string' and st.name ~= ''
-                   and (st.source == nil or st.source == 'stratagem')
-                   and type(st.stratagems) == 'table' then
-                    for _, tp in ipairs(st.stratagems) do
-                        if type(tp) == 'number' and not ST.strike_type_names[tp] then
-                            ST.strike_type_names[tp] = st.name
-                        end
-                    end
-                end
-            end
-        end
-    end
-    if not ST.strat_cat_loaded and type(D.stratagem_catalog) == 'function' then
-        local ok, cat = pcall(D.stratagem_catalog)
-        if ok and type(cat) == 'table' and next(cat) ~= nil then
-            ST.strat_cat_loaded = true
-            for k, d in pairs(cat) do
-                if type(d) == 'table' and type(d.code) == 'table' and #d.code > 0 then
-                    local tp = type(d.type) == 'number' and d.type or (type(k) == 'number' and k or nil)
-                    if tp then
-                        local parts = {}
-                        for _, dir in ipairs(d.code) do
-                            local c = ARROW_SHORT[dir]
-                            if not c then
-                                parts = nil
-                                break
-                            end
-                            parts[#parts + 1] = c
-                        end
-                        if parts and #parts > 0 then
-                            ST.strat_code_names[tp] = table.concat(parts)
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
-
-function UTIL.lookup_stratagem_name(s, D)
+function UTIL.lookup_stratagem_name(s, _D)
     if type(s) ~= 'table' then return T('stratagem') end
-    if D then
-        UTIL.sync_stratagem_catalogs(D)
-    end
     local lang = get_lang()
-    -- Priority 1: Dynamic D.strike_catalog() linkage by numeric s.type
-    if type(s.type) == 'number' and ST.strike_type_names[s.type] then
-        local w = UTIL.lookup_weapon_name(ST.strike_type_names[s.type], true)
-        if w then return w end
-    end
-    -- Priority 2: Dynamic D.stratagem_catalog() arrow code disambiguation
-    local code = type(s.type) == 'number' and ST.strat_code_names[s.type] or nil
-    if code and STRATAGEM_CODE_NAMES[code] then
-        local wkey = STRATAGEM_CODE_NAMES[code]
-        if WEAPONS[wkey] then
-            return WEAPONS[wkey][lang] or WEAPONS[wkey].en
-        end
-    end
-    -- Priority 3: Strip prefixes and normalize internal name (spaced + compact)
+    -- Priority 1: Strip prefixes and normalize internal name (spaced + compact)
     local raw_name = (type(s.name) == 'string' and s.name ~= '') and s.name or nil
     if raw_name then
         local stripped = strip_source_prefixes(raw_name)
@@ -4061,12 +3972,12 @@ function UTIL.lookup_stratagem_name(s, D)
             return WEAPONS[wkey][lang] or WEAPONS[wkey].en
         end
     end
-    -- Priority 4: Known weapon/type lookup without raw fallback
+    -- Priority 2: Known weapon/type lookup without raw fallback
     local found = (raw_name and UTIL.lookup_weapon_name(raw_name, false, true))
         or UTIL.lookup_weapon_type(s.type)
         or UTIL.lookup_weapon_type(s.id)
     if found then return found end
-    -- Priority 5: Log truly unmapped stratagem once for diagnostics, then fallback
+    -- Priority 3: Log truly unmapped stratagem once for diagnostics, then fallback
     local log_key = 'strat:' .. tostring(s.type or '') .. ':' .. tostring(raw_name or '')
     if not ST.logged_unknowns[log_key] and ST.logged_unknown_count < 32 then
         ST.logged_unknowns[log_key] = true
@@ -4075,8 +3986,8 @@ function UTIL.lookup_stratagem_name(s, D)
             if type(io) == 'table' and type(io.open) == 'function' then
                 local f = io.open('bf4_killfeed_unknown.log', 'ab')
                 if f then
-                    f:write(string.format('stratagem type=%s name=%s id=%s code=%s\n',
-                        tostring(s.type), tostring(raw_name), tostring(s.id), tostring(code)))
+                    f:write(string.format('stratagem type=%s name=%s id=%s\n',
+                        tostring(s.type), tostring(raw_name), tostring(s.id)))
                     f:close()
                 end
             end
@@ -4102,7 +4013,6 @@ function UTIL.poll_stratagems(D)
         end
     end
     if not local_p or type(local_p.stratagems) ~= 'table' then return end
-    UTIL.sync_stratagem_catalogs(D)
     for i = 1, #local_p.stratagems do
         local s = local_p.stratagems[i]
         if type(s) == 'table' and s.loadout == true then
