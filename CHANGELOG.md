@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.0
+- Boosted stratagem countdown (`strat_cd:1`, `+7 dB` / `-22.0 dBFS` RMS) and stratagem ready (`strat_ready:1`, `+12 dB` / `-23.8 dBFS` RMS) MS-ADPCM SFX loudness and raised `strat_cd:1` playback scale to `1.0`.
+- Graduated release versioning to `v1.0.0`.
+
 ## v0.12.5
 - Added `STRATAGEM_INTERNAL_NAMES` mapping all HD2 Data Hub `D.stratagems()` internal stratagem names (e.g. `EagleBomb`, `TurretMachinegunGPMG`, `OrbitalStrike`, `AmmoBackpack`, `DropoffCombatWalker`, etc.) to their official `en / zh_cn / zh_tw` localized names in `WEAPONS`.
 - Added `UTIL.lookup_stratagem_name()` and wired it into both `UTIL.poll_stratagems()` and `UTIL.lookup_weapon_name()`.
