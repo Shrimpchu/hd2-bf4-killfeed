@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1.0
+- **5-Layer FPS & Frame-Time Optimization**:
+  - **Idle / Menu Read Guard (`[idle-guard]`) & Health Throttling**: Skips all high-rate Data Hub polling and canvas updates on the ship or while `stingray.Window.show_cursor()` is active, throttles `cv:status()` and ready `A.status()` checks to `1.0s`, eliminates per-frame closure allocations in `M.on_update`, and runs incremental GC (`collectgarbage('step', 4)`) outside hit windows.
+  - **Buffered HELLLOG Disk I/O**: Batches JSONL telemetry writes in memory and flushes every `2.5s`–`5.0s` (or on mission end / 48 events), eliminating synchronous per-kill `io.open` syscalls during multi-kills; silences routine `bf4_killfeed_audio.log` writes unless an error occurs.
+  - **O(1) Lookup Memoization & Static Pattern Hoisting**: Pre-sorts `WEAPON_KEYS_DESC` by descending length and pre-lowercases `ENEMIES` at load time, hoists hot-path pattern arrays into `PAT`, and adds bounded 256-entry memoization caches (`CACHE`) for weapon names, ribbon classification, automated weapon checks, enemy matching, DoT sources, subparts, and spawners.
+  - **Reduced Data Hub IPC Overhead**: Skips `D.aim()` calls on DoT ticks and throttles aim impact sampling to 20 Hz, caches `D.player_ammo()` for `0.12s`, quantizes `D.entities()` `near` filters to a 16 m grid (only re-sending filter tables when moving across grid cells), throttles fallback `D.player()` calls to `2.0s`, pools live enemy record tables, and requests `D.set_rate('entities', 4, 'bf4_killfeed')`.
+  - **Canvas & 6-Pass CRT Rendering**: Fixes phantom 10 Hz cursor-blink canvas rebuilds during static hold, snaps `y_cur`/`enter_alpha` lerps, caps tween-only redraws at 60 Hz (`0.0155s`), caches `cv:measure`, `UTIL.rgba`, and text option tables, reuses Phase 2 segments directly, and fuses the 10-pass CRT text effect into 6 passes (4 passes when fading below alpha 48).
+
 ## v1.0.2
 - Fixed an HD2 Data Hub `0.7.5` IPC crash introduced in `v1.0.1`: removed runtime `D.strike_catalog()` and `D.stratagem_catalog()` calls (`UTIL.sync_stratagem_catalogs`) that caused `hdh_main.step` to fail consecutively on mission entry and knock out Data Hub for all HUD mods (including BF4 Kill Feedback and BF4-HoloHUD).
 - Stratagem localization now resolves purely from the static 167-entry `STRATAGEM_INTERNAL_NAMES` + `WEAPONS` tables with zero Data Hub catalog IPC overhead.

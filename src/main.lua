@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.0.2).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.1.0).
 
 local M = {
     last_error = nil,
@@ -57,11 +57,33 @@ local ST = {
     audio_retry_at = 0,
     audio_log_state = '',
     audio_log_plays = 0,
+    audio_check_acc = 0,
+    audio_all_ready = false,
+    audio_err_logs = 0,
     last_kill_sfx_step = 0,
     hit_sfx_cd = 0,
     menu_ref = nil,
     opt_ids = {},
     opt_sync_acc = 0,
+    ui_open = false,
+    ui_check_acc = 0,
+    canvas_check_acc = 0,
+    gc_acc = 0,
+    last_aim_query_at = -10,
+    ammo_cache_at = -10,
+    ammo_cache_w = nil,
+    ammo_cache_slot = nil,
+    cached_player_pos = nil,
+    cached_player_pos_at = -10,
+    last_entities_list = nil,
+    last_entities_len = -1,
+    enemy_rec_pool = {},
+    strat_near_ready = false,
+    feed_struct_sig = '',
+    last_feed_draw_at = -10,
+    last_ribbon_draw_at = -10,
+    last_strat_draw_at = -10,
+    last_hit_draw_at = -10,
     kills = 0,
     ekills = 0,
     ckills = 0,
@@ -138,6 +160,90 @@ local ST = {
     burst_kills = {},
     recent_subparts = {},
     hub_070 = false,
+}
+
+local CACHE = {
+    lang = nil,
+    exo = nil,
+    wname_full = {},
+    wname_full_n = 0,
+    wname_skip = {},
+    wname_skip_n = 0,
+    wname_noraw = {},
+    wname_noraw_n = 0,
+    ribbon_class = {},
+    ribbon_class_n = 0,
+    automated = {},
+    automated_n = 0,
+    enemy_item = {},
+    enemy_item_n = 0,
+    dot_src = {},
+    dot_src_n = 0,
+    subpart = {},
+    subpart_n = 0,
+    spawner = {},
+    spawner_n = 0,
+    measure = {},
+    measure_n = 0,
+    rgba = {},
+    rgba_n = 0,
+    text_opt = {},
+    text_opt_n = 0,
+    sig_buf = {},
+    entity_filter = { kinds = { 'enemy', 'enemy_turret' }, max = 36, near = { x = 0, y = 0, z = 0 }, radius = 72 },
+    entity_qx = nil,
+    entity_qy = nil,
+    entity_qz = nil,
+}
+
+local PAT = {
+    col_white = { 244, 249, 255 },
+    col_enemy = { 255, 62, 38 },
+    col_total = { 245, 250, 255 },
+    col_strat = { 205, 244, 255 },
+    col_headshot = { 255, 215, 95 },
+    col_elite = { 175, 228, 255 },
+    col_heavy = { 255, 194, 92 },
+    col_double = { 145, 222, 255 },
+    col_triple = { 255, 205, 96 },
+    col_multi = { 255, 168, 76 },
+    melee_names = { 'melee', 'stun lance', 'saber', 'breaching hammer', 'stun baton', 'machete', 'combat hatchet', 'entrenchment tool', 'defoliation tool' },
+    enemy_fields = { 'display_name', 'name', 'semantic_id', 'target_name', 'enemy_name', 'unit_name', 'semantic', 'kind' },
+    entity_fields = { 'display_name', 'name', 'semantic_id' },
+    ev_wtype_keys = { 'weapon_type', 'source_type', 'killer_type', 'downed_by_type' },
+    ev_wname_keys = { 'weapon_name', 'weapon', 'killer_name', 'killer_semantic_id', 'downed_by_name', 'downed_by_semantic_id', 'source_name', 'stratagem', 'strike_name' },
+    expl_keys = { 'name', 'source_name', 'owner_name' },
+    dot_sources = { 'fire', 'burn', 'gas', 'acid', 'toxic', 'poison', 'status', 'dot', 'incendiary', 'napalm', 'sterilizer', 'flam' },
+    rib_orbital = { ' orbital ' },
+    rib_eagle = { ' eagle ', ' buzzard ' },
+    rib_exosuit = { ' exosuit ', ' exomech ', ' combat walker ', ' exo45 ', ' exo49 ', ' patriot exosuit ', ' emancipator exosuit ', ' lumberer exosuit ', ' breakthrough exosuit ' },
+    rib_mbt = { ' td 220 ', ' td220 ', ' bastion ', ' td 110 ', ' td110 ', ' maelstrom ', ' tank storm ' },
+    rib_sentry = { ' sentry ', ' tesla tower ', ' guard dog ', ' emplacement ', ' mortar ', ' turret ', ' k 9 ', ' hot dog ', ' rover ', ' dog breath ' },
+    rib_melee = { ' melee ', ' cqc ', ' stun lance ', ' stun baton ', ' saber ', ' hatchet ', ' machete ', ' one true flag ', ' breaching hammer ' },
+    rib_demolition = {
+        ' cb 9 ', ' exploding crossbow ', ' r 36 ', ' eruptor ', ' gl ', ' gp 20 ', ' gp 31 ', ' gr 8 ',
+        ' faf 14 ', ' mls 4x ', ' eat ', ' rl 77 ', ' sta x3 ', ' ac 8 ', ' autocannon ', ' b 100 ',
+        ' portable hellbomb ', ' b md ', ' c4 ', ' grenade launcher ', ' recoilless ', ' spear ',
+        ' airburst ', ' commando ', ' ultimatum ', ' hellbomb ', ' explosive barrel ', ' canister ', ' barrel fuel ',
+        ' ms 11 ', ' solo silo ', ' md 6 ', ' md 17 ', ' md 8 ', ' md i4 ', ' mdi4 ', ' md8 ', ' mine ', ' mines ',
+        ' minefield ', ' seaf artillery ', ' gas vent ', ' jar 5 ', ' dominator ', ' di 2 ', ' shield piercer ',
+    },
+    rib_energy = {
+        ' arc ', ' las ', ' plas ', ' plasma ', ' sg 8p ', ' sg8p ', ' blitzer ', ' quasar ', ' sickle ', ' scythe ', ' dagger ',
+        ' scorcher ', ' purifier ', ' loyalist ', ' talon ', ' accelerator ', ' double edge ', ' trident ', ' epoch ', ' sai ', ' nova ', ' shear ',
+        ' 40 k meltagun ', ' meltagun ',
+    },
+    rib_support = {
+        ' mg 43 ', ' m 105 ', ' stalwart ', ' mg 206 ', ' heavy machine gun ', ' mgx 42 ', ' apw 1 ',
+        ' anti materiel ', ' flam ', ' flamethrower ', ' tx 41 ', ' sterilizer ', ' rs 422 ', ' railgun ',
+        ' m 1000 ', ' maxigun ', ' b flam ', ' harpoon ', ' torcher ', ' crisper ', ' machine gun ',
+        ' s 11 ', ' speargun ', ' amw 20 ', ' apex ', ' m 102 ', ' m 103 ', ' m 104 ', ' frv ',
+    },
+    rib_ar = { ' ar ', ' br 14 ', ' adjudicator ', ' sta 52 ', ' liberator ', ' tenderizer ', ' coyote ', ' arbitrator ', ' pacifier ', ' suppressor ', ' ma5c ', ' assault rifle ', ' vg 70 ', ' variable ' },
+    rib_dmr = { ' r 63 ', ' r 63cs ', ' r 2 ', ' r 4 ', ' r 6 ', ' r 40 ', ' r 72 ', ' r 2124 ', ' diligence ', ' amendment ', ' constitution ', ' hyena ', ' deadeye ', ' sightliner ', ' censor ', ' marksman rifle ', ' hot shot ' },
+    rib_pdw = { ' smg ', ' sta 11 ', ' mp 98 ', ' knight ', ' defender ', ' pummeler ', ' reprimand ', ' gallant ', ' m7s ' },
+    rib_shotgun = { ' sg ', ' breaker ', ' punisher ', ' slugger ', ' halt ', ' cookout ', ' spray ', ' bushwhacker ', ' m90a ', ' shotgun ', ' dbs 2 ', ' double freedom ' },
+    rib_handgun = { ' p ', ' peacemaker ', ' redeemer ', ' verdict ', ' senator ', ' warrant ', ' stim pistol ', ' m6c ', ' socom ', ' pistol ' },
 }
 
 local UI = {
@@ -1370,11 +1476,13 @@ local function get_gui()
 end
 
 local function get_audio()
-    for _, gname in ipairs({ 'MDL3', 'MDL' }) do
-        local m = rawget(_G, gname)
-        if type(m) == 'table' and type(m.audio) == 'table' and type(m.audio.play) == 'function' then
-            return m.audio
-        end
+    local m3 = rawget(_G, 'MDL3')
+    if type(m3) == 'table' and type(m3.audio) == 'table' and type(m3.audio.play) == 'function' then
+        return m3.audio
+    end
+    local ml = rawget(_G, 'MDL')
+    if type(ml) == 'table' and type(ml.audio) == 'table' and type(ml.audio.play) == 'function' then
+        return ml.audio
     end
     return nil
 end
@@ -1409,7 +1517,10 @@ local function probe_audio_host()
     )
 end
 
-local function log_audio(msg)
+local function log_audio(msg, is_error)
+    if not is_error then return end
+    if ST.audio_err_logs >= 12 then return end
+    ST.audio_err_logs = ST.audio_err_logs + 1
     pcall(function()
         if type(io) ~= 'table' or type(io.open) ~= 'function' then return end
         local f = io.open('bf4_killfeed_audio.log', 'ab')
@@ -1425,6 +1536,10 @@ function UTIL.drive_audio()
     if not CFG.sfx_enabled and not CFG.ribbon_sfx_enabled and not CFG.strat_ready_enabled then return end
     local A = get_audio()
     if not A then return end
+    if ST.audio_reg == A and ST.audio_stage == 2 and ST.audio_all_ready then
+        if ST.audio_check_acc < 1.0 then return end
+        ST.audio_check_acc = 0
+    end
     local ns = 'bf4_killfeed'
 
     if ST.audio_reg ~= A then
@@ -1436,7 +1551,7 @@ function UTIL.drive_audio()
         if not (ok_fmt and fmt_res) then
             local msg = tostring(fmt_err or fmt_res)
             ST.audio_err = 'fmt:' .. msg
-            log_audio('register fmt failed: ' .. msg)
+            log_audio('register fmt failed: ' .. msg, true)
             if string.find(string.lower(msg), 'release', 1, true) and type(A.release) == 'function' then
                 pcall(A.release, ns)
             end
@@ -1447,7 +1562,7 @@ function UTIL.drive_audio()
         if not (ok_pool and pool_res) then
             local msg = tostring(pool_err or pool_res)
             ST.audio_err = 'pool:' .. msg
-            log_audio('register pool failed: ' .. msg)
+            log_audio('register pool failed: ' .. msg, true)
             if string.find(string.lower(msg), 'release', 1, true) and type(A.release) == 'function' then
                 pcall(A.release, ns)
             end
@@ -1470,27 +1585,25 @@ function UTIL.drive_audio()
         do_up('kill_head:1', SFX_DATA.kill_head[1])
         if uploaded == 0 then
             ST.audio_err = 'upload:' .. tostring(first_err or 'none')
-            log_audio('register stage1 upload failed: ' .. tostring(ST.audio_err))
+            log_audio('register stage1 upload failed: ' .. tostring(ST.audio_err), true)
             ST.audio_retry_at = ST.clock + 2.0
             return
         end
         ST.audio_err = first_err and ('upload_partial:' .. first_err) or nil
+        if first_err then log_audio(ST.audio_err, true) end
         ST.audio_reg = A
         ST.audio_stage = 1
+        ST.audio_all_ready = false
         ST.audio_total = uploaded
-        log_audio('register stage1 ok uploaded=' .. tostring(uploaded))
         return
     end
 
-    -- Log state/status transitions without per-frame spam
     local ast = type(A.status) == 'function' and select(2, pcall(A.status, ns)) or nil
-    local astate = type(A.state) == 'function' and select(2, pcall(A.state)) or nil
-    if type(ast) == 'table' then
-        local sig = tostring(astate) .. '|' .. tostring(ast.phase) .. '|' .. tostring(ast.pool) .. '|' .. tostring(ast.ready) .. '|' .. tostring(ast.failed)
-        if sig ~= ST.audio_log_state then
-            ST.audio_log_state = sig
-            log_audio('status state=' .. tostring(astate) .. ' phase=' .. tostring(ast.phase) .. ' pool=' .. tostring(ast.pool) .. ' ready=' .. tostring(ast.ready) .. '/' .. tostring(ST.audio_total) .. ' failed=' .. tostring(ast.failed))
+    if ST.audio_stage == 2 then
+        if type(ast) == 'table' and ST.audio_total > 0 and (tonumber(ast.ready) or 0) >= ST.audio_total then
+            ST.audio_all_ready = true
         end
+        return
     end
 
     -- Stage 2: upload pitch-up steps 2..9 once stage 1 core clips are ready
@@ -1534,8 +1647,8 @@ function UTIL.drive_audio()
             ST.audio_total = uploaded
             if first_err then
                 ST.audio_err = 'stage2:' .. first_err
+                log_audio(ST.audio_err, true)
             end
-            log_audio('register stage2 uploaded=' .. tostring(uploaded))
         end
     end
 end
@@ -1672,12 +1785,57 @@ function UTIL.utf8_slice(chars, s_idx, e_idx)
 end
 
 function UTIL.rgba(r, g, b, a)
-    return {
-        math.floor(UTIL.clamp(r, 0, 255)),
-        math.floor(UTIL.clamp(g, 0, 255)),
-        math.floor(UTIL.clamp(b, 0, 255)),
-        math.floor(UTIL.clamp(a or 255, 0, 255)),
-    }
+    local ri = math.floor(UTIL.clamp(r, 0, 255))
+    local gi = math.floor(UTIL.clamp(g, 0, 255))
+    local bi = math.floor(UTIL.clamp(b, 0, 255))
+    local ai = math.floor(UTIL.clamp(a or 255, 0, 255))
+    if ai > 0 and ai < 255 then
+        ai = math.floor((ai + 1) / 3) * 3
+        if ai > 255 then ai = 255 end
+    end
+    local key = ((ri * 256 + gi) * 256 + bi) * 256 + ai
+    local cached = CACHE.rgba[key]
+    if cached then return cached end
+    if CACHE.rgba_n > 512 then
+        CACHE.rgba = {}
+        CACHE.rgba_n = 0
+    end
+    local col = { ri, gi, bi, ai }
+    CACHE.rgba[key] = col
+    CACHE.rgba_n = CACHE.rgba_n + 1
+    return col
+end
+
+local function text_opt(sz, r, g, b, a)
+    local col = UTIL.rgba(r, g, b, a)
+    local ckey = ((col[1] * 256 + col[2]) * 256 + col[3]) * 256 + col[4]
+    local key = sz * 4294967296 + ckey
+    local cached = CACHE.text_opt[key]
+    if cached then return cached end
+    if CACHE.text_opt_n > 1024 then
+        CACHE.text_opt = {}
+        CACHE.text_opt_n = 0
+    end
+    local opt = { size = sz, color = col }
+    CACHE.text_opt[key] = opt
+    CACHE.text_opt_n = CACHE.text_opt_n + 1
+    return opt
+end
+
+function UTIL.measure_text(cv, str, sz)
+    if type(str) ~= 'string' or str == '' then return 0 end
+    local key = tostring(sz) .. '\0' .. str
+    local cached = CACHE.measure[key]
+    if cached ~= nil then return cached end
+    if CACHE.measure_n > 512 then
+        CACHE.measure = {}
+        CACHE.measure_n = 0
+    end
+    local mw = cv:measure(str, sz)
+    local w = tonumber(mw) or (#str * sz * 0.52)
+    CACHE.measure[key] = w
+    CACHE.measure_n = CACHE.measure_n + 1
+    return w
 end
 
 function UTIL.clear_canvases()
@@ -1726,9 +1884,13 @@ function UTIL.drop_canvases()
     ST.ribbon_cleared = true
     ST.strat_cleared = true
     ST.feed_sig = ''
+    ST.feed_struct_sig = ''
     ST.hit_sig = ''
     ST.ribbon_sig = ''
     ST.strat_sig = ''
+    ST.canvas_check_acc = 0
+    CACHE.measure = {}
+    CACHE.measure_n = 0
 end
 
 local function canvas_healthy(cv)
@@ -1747,6 +1909,12 @@ function UTIL.ensure_canvases()
     end
     if not api or (api.api or 0) < 1 or type(api.canvas) ~= 'function' then
         return false
+    end
+    if UI.cv_feed and UI.cv_hit and UI.cv_ribbon and UI.cv_strat then
+        if ST.canvas_check_acc < 1.0 then
+            return true
+        end
+        ST.canvas_check_acc = 0
     end
     if (UI.cv_feed and not canvas_healthy(UI.cv_feed)) or (UI.cv_hit and not canvas_healthy(UI.cv_hit)) or (UI.cv_ribbon and not canvas_healthy(UI.cv_ribbon)) or (UI.cv_strat and not canvas_healthy(UI.cv_strat)) then
         UTIL.drop_canvases()
@@ -1829,6 +1997,25 @@ function UTIL.reset_runtime()
     ST.strat_queue = {}
     ST.strat_active = nil
     ST.strat_sig = ''
+    ST.ui_open = false
+    ST.ui_check_acc = 0
+    ST.canvas_check_acc = 0
+    ST.ammo_cache_at = -10
+    ST.ammo_cache_w = nil
+    ST.ammo_cache_slot = nil
+    ST.cached_player_pos = nil
+    ST.cached_player_pos_at = -10
+    ST.last_entities_list = nil
+    ST.last_entities_len = -1
+    ST.strat_near_ready = false
+    ST.feed_struct_sig = ''
+    ST.last_feed_draw_at = -10
+    ST.last_ribbon_draw_at = -10
+    ST.last_strat_draw_at = -10
+    ST.last_hit_draw_at = -10
+    CACHE.entity_qx = nil
+    CACHE.entity_qy = nil
+    CACHE.entity_qz = nil
     UTIL.clear_canvases()
 end
 
@@ -2050,18 +2237,34 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['jammedpinata'] = 'jammed pinata',
 }
 
+local WEAPON_KEYS_DESC = {}
+for k, _ in pairs(WEAPONS) do
+    if #k >= 4 then
+        WEAPON_KEYS_DESC[#WEAPON_KEYS_DESC + 1] = k
+    end
+end
+table.sort(WEAPON_KEYS_DESC, function(a, b) return #a > #b end)
+
+for i = 1, #ENEMIES do
+    local item = ENEMIES[i]
+    item.zh_cn_low = string.lower(item.zh_cn or '')
+    item.zh_tw_low = string.lower(item.zh_tw or '')
+end
+
 local function strip_source_prefixes(raw)
     if type(raw) ~= 'string' or raw == '' then return '' end
     local s = raw
     local low = string.lower(s)
-    for _, pfx in ipairs({ 'vehicle/', 'stratagem/' }) do
-        if string.sub(low, 1, #pfx) == pfx then
-            s = string.sub(s, #pfx + 1)
+    if string.sub(low, 1, 8) == 'vehicle/' then
+        s = string.sub(s, 9)
+        low = string.lower(s)
+    end
+    if string.sub(low, 1, 10) == 'stratagem/' then
+        s = string.sub(s, 11)
+        low = string.lower(s)
+        if string.match(low, '^v%d+/') then
+            s = string.gsub(s, '^[Vv]%d+/', '', 1)
             low = string.lower(s)
-            if pfx == 'stratagem/' and string.match(low, '^v%d+/') then
-                s = string.gsub(s, '^[Vv]%d+/', '', 1)
-                low = string.lower(s)
-            end
         end
     end
     if string.sub(low, 1, 21) == 'entity/v1/helldivers/' then
@@ -2077,6 +2280,16 @@ local function strip_source_prefixes(raw)
     s = string.gsub(s, '/ability[_%d]*$', '')
     s = string.gsub(s, '/vehicle_crash[_%d]*$', '')
     return s
+end
+
+local function sync_lookup_cache(lang)
+    if CACHE.lang ~= lang or CACHE.exo ~= ST.active_exosuit then
+        CACHE.lang = lang
+        CACHE.exo = ST.active_exosuit
+        CACHE.wname_full = {}; CACHE.wname_full_n = 0
+        CACHE.wname_skip = {}; CACHE.wname_skip_n = 0
+        CACHE.wname_noraw = {}; CACHE.wname_noraw_n = 0
+    end
 end
 
 local function lookup_stratagem_dict(norm)
@@ -2102,65 +2315,89 @@ end
 
 function UTIL.lookup_weapon_name(raw, skip_type, no_raw_fallback)
     if type(raw) ~= 'string' or raw == '' then return nil end
-    if not skip_type then
-        local tfound = UTIL.lookup_weapon_type(raw)
-        if tfound then return tfound end
-    end
-    local cleaned = strip_source_prefixes(raw)
-    local low = string.lower(cleaned)
-    if string.find(low, 'avatar', 1, true)
-       or string.find(low, 'helldiver', 1, true)
-       or string.find(low, 'unresolved', 1, true)
-       or string.find(low, 'player', 1, true) then
-        return nil
-    end
     local lang = get_lang()
-    local specific_exo = detect_exosuit_model(cleaned)
-    if specific_exo and WEAPONS[specific_exo] then
-        ST.active_exosuit = specific_exo
-        return WEAPONS[specific_exo][lang] or WEAPONS[specific_exo].en
+    sync_lookup_cache(lang)
+    local memo_tbl, memo_n_key
+    if not skip_type and not no_raw_fallback then
+        memo_tbl, memo_n_key = CACHE.wname_full, 'wname_full_n'
+    elseif skip_type and not no_raw_fallback then
+        memo_tbl, memo_n_key = CACHE.wname_skip, 'wname_skip_n'
+    elseif not skip_type and no_raw_fallback then
+        memo_tbl, memo_n_key = CACHE.wname_noraw, 'wname_noraw_n'
     end
-    local n = UTIL.norm_str(cleaned)
-    local wkey = lookup_stratagem_dict(n)
-    if wkey and WEAPONS[wkey] then
-        return WEAPONS[wkey][lang] or WEAPONS[wkey].en
-    end
-    if n ~= '' and WEAPONS[n] then
-        local entry = WEAPONS[n]
-        if entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
-            entry = WEAPONS[ST.active_exosuit]
+    if memo_tbl then
+        local mv = memo_tbl[raw]
+        if mv ~= nil then
+            return mv or nil
         end
-        return entry[lang] or entry.en
     end
-    local n_orig = UTIL.norm_str(raw)
-    if n_orig ~= '' and WEAPONS[n_orig] then
-        local entry = WEAPONS[n_orig]
-        if entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
-            entry = WEAPONS[ST.active_exosuit]
-        end
-        return entry[lang] or entry.en
+
+    local res = nil
+    if not skip_type then
+        res = UTIL.lookup_weapon_type(raw)
     end
-    -- Partial match against known weapon keys (longest key wins, e.g. "a las 98" over "las 98")
-    if n ~= '' then
-        local best_len = 0
-        local best_entry = nil
-        for k, entry in pairs(WEAPONS) do
-            if #k >= 4 and #k > best_len and string.find(n, k, 1, true) then
-                best_len = #k
-                best_entry = entry
+    if not res then
+        local cleaned = strip_source_prefixes(raw)
+        local low = string.lower(cleaned)
+        if not (string.find(low, 'avatar', 1, true)
+           or string.find(low, 'helldiver', 1, true)
+           or string.find(low, 'unresolved', 1, true)
+           or string.find(low, 'player', 1, true)) then
+            local specific_exo = detect_exosuit_model(cleaned)
+            if specific_exo and WEAPONS[specific_exo] then
+                ST.active_exosuit = specific_exo
+                res = WEAPONS[specific_exo][lang] or WEAPONS[specific_exo].en
+            else
+                local n = UTIL.norm_str(cleaned)
+                local wkey = lookup_stratagem_dict(n)
+                if wkey and WEAPONS[wkey] then
+                    res = WEAPONS[wkey][lang] or WEAPONS[wkey].en
+                elseif n ~= '' and WEAPONS[n] then
+                    local entry = WEAPONS[n]
+                    if entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
+                        entry = WEAPONS[ST.active_exosuit]
+                    end
+                    res = entry[lang] or entry.en
+                else
+                    local n_orig = UTIL.norm_str(raw)
+                    if n_orig ~= '' and WEAPONS[n_orig] then
+                        local entry = WEAPONS[n_orig]
+                        if entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
+                            entry = WEAPONS[ST.active_exosuit]
+                        end
+                        res = entry[lang] or entry.en
+                    elseif n ~= '' then
+                        for i = 1, #WEAPON_KEYS_DESC do
+                            local k = WEAPON_KEYS_DESC[i]
+                            if string.find(n, k, 1, true) then
+                                local best_entry = WEAPONS[k]
+                                if best_entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
+                                    best_entry = WEAPONS[ST.active_exosuit]
+                                end
+                                res = best_entry[lang] or best_entry.en
+                                break
+                            end
+                        end
+                    end
+                end
+                if not res and not no_raw_fallback and #raw <= 32 and not string.find(raw, '_', 1, true) and not string.find(raw, '/', 1, true) then
+                    res = raw
+                end
             end
         end
-        if best_entry then
-            if best_entry == WEAPONS['exosuit'] and ST.active_exosuit and WEAPONS[ST.active_exosuit] then
-                best_entry = WEAPONS[ST.active_exosuit]
-            end
-            return best_entry[lang] or best_entry.en
+    end
+
+    if memo_tbl then
+        if CACHE[memo_n_key] > 256 then
+            if memo_n_key == 'wname_full_n' then CACHE.wname_full = {}; memo_tbl = CACHE.wname_full
+            elseif memo_n_key == 'wname_skip_n' then CACHE.wname_skip = {}; memo_tbl = CACHE.wname_skip
+            else CACHE.wname_noraw = {}; memo_tbl = CACHE.wname_noraw end
+            CACHE[memo_n_key] = 0
         end
+        memo_tbl[raw] = res or false
+        CACHE[memo_n_key] = CACHE[memo_n_key] + 1
     end
-    if not no_raw_fallback and #raw <= 32 and not string.find(raw, '_', 1, true) and not string.find(raw, '/', 1, true) then
-        return raw
-    end
-    return nil
+    return res
 end
 
 function UTIL.is_melee_weapon_name(nm)
@@ -2168,9 +2405,8 @@ function UTIL.is_melee_weapon_name(nm)
     local n = UTIL.norm_str(nm)
     if n == '' then return false end
     if string.sub(n, 1, 4) == 'cqc ' then return true end
-    for _, pat in ipairs({ 'melee', 'stun lance', 'saber', 'breaching hammer', 'stun baton',
-                           'machete', 'combat hatchet', 'entrenchment tool', 'defoliation tool' }) do
-        if string.find(n, pat, 1, true) then return true end
+    for i = 1, #PAT.melee_names do
+        if string.find(n, PAT.melee_names[i], 1, true) then return true end
     end
     return false
 end
@@ -2190,88 +2426,108 @@ function UTIL.learn_source_type(type_val, name_val)
     local key = string.gsub(string.upper(type_val), '^0X', '')
     if not string.match(key, '^[0-9A-F]+$') then return end
     if SOURCE_TYPE_NAMES[key] then return end
+    if ST.source_type_names[key] == name_val then return end
     ST.source_type_names[key] = name_val
+    CACHE.wname_full = {}; CACHE.wname_full_n = 0
+    CACHE.wname_noraw = {}; CACHE.wname_noraw_n = 0
 end
 
-function UTIL.classify_enemy(ev)
-    local lang = get_lang()
-    local raw_name = nil
-    local tier_hint = nil
-    local candidates = {}
-
-    if type(ev) == 'table' then
-        local function add_cand(v)
-            if type(v) == 'string' and v ~= '' then
-                candidates[#candidates + 1] = v
-                if not raw_name and #v <= 32
-                   and not string.find(v, '_', 1, true)
-                   and not string.find(v, '/', 1, true)
-                   and not string.find(string.lower(v), 'unresolved', 1, true) then
-                    raw_name = v
-                end
-            end
-        end
-        for _, k in ipairs({ 'display_name', 'name', 'semantic_id', 'target_name', 'enemy_name', 'unit_name', 'semantic', 'kind' }) do
-            add_cand(ev[k])
-        end
-        if type(ev.entity) == 'table' then
-            for _, k in ipairs({ 'display_name', 'name', 'semantic_id' }) do
-                add_cand(ev.entity[k])
-            end
-        end
-        local eid = ev.entity_id or ev.target_entity or ev.entity or ev.unit
-        if eid ~= nil then
-            local cached = ST.entity_names[tostring(eid)]
-            add_cand(cached)
-        end
-        local th = ev.enemy_tier or ev.tier
-        if type(th) == 'string' then
-            tier_hint = string.lower(th)
-        end
-        if type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] then
-            local entry = TYPE_HASH_ENEMIES[ev.type]
-            return entry[lang] or entry.en, entry.tier
-        end
-        if type(ev.type) == 'string' and TYPE_HASH_ENEMY_NAMES[ev.type] then
-            add_cand(TYPE_HASH_ENEMY_NAMES[ev.type])
-        end
+local function match_enemy_item(cand)
+    local cached = CACHE.enemy_item[cand]
+    if cached ~= nil then
+        return cached or nil
     end
-
-    for _, cand in ipairs(candidates) do
-        local norm = UTIL.norm_str(cand)
-        if norm ~= '' then
-            for i = 1, #INTERNAL_ENEMIES do
-                local item = INTERNAL_ENEMIES[i]
-                if string.find(norm, item.pat, 1, true) then
-                    return item[lang] or item.en, item.tier
-                end
+    local found = nil
+    local norm = UTIL.norm_str(cand)
+    if norm ~= '' then
+        for i = 1, #INTERNAL_ENEMIES do
+            local item = INTERNAL_ENEMIES[i]
+            if string.find(norm, item.pat, 1, true) then
+                found = item
+                break
             end
         end
     end
-
-    for _, cand in ipairs(candidates) do
-        local norm = UTIL.norm_str(cand)
+    if not found then
         local low = string.lower(cand)
         for i = 1, #ENEMIES do
             local item = ENEMIES[i]
             if (norm ~= '' and string.find(norm, item.pat, 1, true))
-               or string.find(low, string.lower(item.zh_cn), 1, true)
-               or string.find(low, string.lower(item.zh_tw), 1, true) then
-                return item[lang] or item.en, item.tier
+               or (item.zh_cn_low ~= '' and string.find(low, item.zh_cn_low, 1, true))
+               or (item.zh_tw_low ~= '' and string.find(low, item.zh_tw_low, 1, true)) then
+                found = item
+                break
             end
         end
     end
+    if CACHE.enemy_item_n > 256 then
+        CACHE.enemy_item = {}
+        CACHE.enemy_item_n = 0
+    end
+    CACHE.enemy_item[cand] = found or false
+    CACHE.enemy_item_n = CACHE.enemy_item_n + 1
+    return found
+end
+
+function UTIL.classify_enemy(ev)
+    local lang = get_lang()
+    if type(ev) ~= 'table' then
+        return T('hostile'), 'normal'
+    end
+    if type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] then
+        local entry = TYPE_HASH_ENEMIES[ev.type]
+        return entry[lang] or entry.en, entry.tier
+    end
+
+    local raw_name = nil
+    local function check_cand(v)
+        if type(v) ~= 'string' or v == '' then return nil end
+        if not raw_name and #v <= 32
+           and not string.find(v, '_', 1, true)
+           and not string.find(v, '/', 1, true)
+           and not string.find(string.lower(v), 'unresolved', 1, true) then
+            raw_name = v
+        end
+        return match_enemy_item(v)
+    end
+
+    for i = 1, #PAT.enemy_fields do
+        local m = check_cand(ev[PAT.enemy_fields[i]])
+        if m then return m[lang] or m.en, m.tier end
+    end
+    if type(ev.entity) == 'table' then
+        for i = 1, #PAT.entity_fields do
+            local m = check_cand(ev.entity[PAT.entity_fields[i]])
+            if m then return m[lang] or m.en, m.tier end
+        end
+    end
+    local eid = ev.entity_id or ev.target_entity or ev.entity or ev.unit
+    if eid ~= nil then
+        local m = check_cand(ST.entity_names[tostring(eid)])
+        if m then return m[lang] or m.en, m.tier end
+    end
+    if type(ev.type) == 'string' and TYPE_HASH_ENEMY_NAMES[ev.type] then
+        local m = check_cand(TYPE_HASH_ENEMY_NAMES[ev.type])
+        if m then return m[lang] or m.en, m.tier end
+    end
 
     local tier = 'normal'
-    if tier_hint == 'heavy' or tier_hint == 'vehicle' or tier_hint == 'boss' then
-        tier = 'heavy'
-    elseif tier_hint == 'elite' or tier_hint == 'medium' then
-        tier = 'elite'
+    local th = ev.enemy_tier or ev.tier
+    if type(th) == 'string' then
+        local tier_hint = string.lower(th)
+        if tier_hint == 'heavy' or tier_hint == 'vehicle' or tier_hint == 'boss' then
+            tier = 'heavy'
+        elseif tier_hint == 'elite' or tier_hint == 'medium' then
+            tier = 'elite'
+        end
     end
     return raw_name or T('hostile'), tier
 end
 
 function UTIL.resolve_ammo_weapon(D)
+    if (ST.clock - ST.ammo_cache_at) < 0.12 then
+        return ST.ammo_cache_w, ST.ammo_cache_slot
+    end
     if not D or type(D.player_ammo) ~= 'function' then return nil, nil end
     local ok, ammo = pcall(D.player_ammo)
     if not ok or type(ammo) ~= 'table' then return nil, nil end
@@ -2280,7 +2536,12 @@ function UTIL.resolve_ammo_weapon(D)
 
     local lang = get_lang()
     local found = UTIL.lookup_weapon_type(w.type) or UTIL.lookup_weapon_name(w.name or w.entity)
-    if found then return found, nil end
+    if found then
+        ST.ammo_cache_at = ST.clock
+        ST.ammo_cache_w = found
+        ST.ammo_cache_slot = nil
+        return found, nil
+    end
 
     local slot_raw = string.lower(tostring(w.slot or w.category or ''))
     local slot = 'primary'
@@ -2305,15 +2566,23 @@ function UTIL.resolve_ammo_weapon(D)
             wkey = WEAPON_FP[string.format('%s:%d', slot, math.floor(cap))]
         end
         if wkey and WEAPONS[wkey] then
-            return WEAPONS[wkey][lang] or WEAPONS[wkey].en, nil
+            local r = WEAPONS[wkey][lang] or WEAPONS[wkey].en
+            ST.ammo_cache_at = ST.clock
+            ST.ammo_cache_w = r
+            ST.ammo_cache_slot = nil
+            return r, nil
         end
     end
 
-    if slot == 'secondary' then return nil, T('secondary') end
-    if slot == 'support' then return nil, T('support') end
-    if slot == 'stratagem' then return nil, T('stratagem') end
-    if slot_raw ~= '' then return nil, T('primary') end
-    return nil, nil
+    local sl = nil
+    if slot == 'secondary' then sl = T('secondary')
+    elseif slot == 'support' then sl = T('support')
+    elseif slot == 'stratagem' then sl = T('stratagem')
+    elseif slot_raw ~= '' then sl = T('primary') end
+    ST.ammo_cache_at = ST.clock
+    ST.ammo_cache_w = nil
+    ST.ammo_cache_slot = sl
+    return nil, sl
 end
 
 local function find_recent_zone_weapon(pos)
@@ -2343,8 +2612,17 @@ end
 
 local function is_automated_weapon(w)
     if type(w) ~= 'string' or w == '' then return false end
+    local cached = CACHE.automated[w]
+    if cached ~= nil then return cached end
     local rid = UTIL.classify_ribbon_weapon and UTIL.classify_ribbon_weapon(w, w) or nil
-    return rid == 'sentry' or rid == 'orbital' or rid == 'eagle'
+    local res = (rid == 'sentry' or rid == 'orbital' or rid == 'eagle')
+    if CACHE.automated_n > 256 then
+        CACHE.automated = {}
+        CACHE.automated_n = 0
+    end
+    CACHE.automated[w] = res
+    CACHE.automated_n = CACHE.automated_n + 1
+    return res
 end
 
 function UTIL.resolve_weapon(ev, D)
@@ -2373,12 +2651,12 @@ function UTIL.resolve_weapon(ev, D)
             if mfound then return mfound end
         end
         -- Step 2: Explicit event fields
-        for _, k in ipairs({ 'weapon_type', 'source_type', 'killer_type', 'downed_by_type' }) do
-            local found = UTIL.lookup_weapon_type(ev[k])
+        for i = 1, #PAT.ev_wtype_keys do
+            local found = UTIL.lookup_weapon_type(ev[PAT.ev_wtype_keys[i]])
             if found then return found end
         end
-        for _, k in ipairs({ 'weapon_name', 'weapon', 'killer_name', 'killer_semantic_id', 'downed_by_name', 'downed_by_semantic_id', 'source_name', 'stratagem', 'strike_name' }) do
-            local found = UTIL.lookup_weapon_name(ev[k])
+        for i = 1, #PAT.ev_wname_keys do
+            local found = UTIL.lookup_weapon_name(ev[PAT.ev_wname_keys[i]])
             if found then return found end
         end
         if type(ev.sources) == 'table' then
@@ -2749,17 +3027,36 @@ local function hl_open_write(primary_path, fallback_path, mode)
     return nil, nil
 end
 
-function UTIL.hl_append_jsonl(obj)
+function UTIL.hl_flush(force)
     if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
-    local line = hl_json_val(obj) .. '\n'
     local hl = ST.hl
+    if not hl.buf or #hl.buf == 0 then return end
+    local age = ST.clock - (hl.last_flush or 0)
+    if not force then
+        if #hl.buf < 48 and not (age >= 2.5 and (ST.clock - ST.last_any_hit_at) > 0.25) and age < 5.0 then
+            return
+        end
+    end
+    local payload = table.concat(hl.buf)
+    hl.buf = {}
+    hl.last_flush = ST.clock
     local f, used = hl_open_write(hl.jsonl_primary, hl.jsonl_fallback, 'ab')
     if f then
         pcall(function()
-            f:write(line)
+            f:write(payload)
             f:close()
         end)
         hl.jsonl_used = used
+    end
+end
+
+function UTIL.hl_append_jsonl(obj)
+    if not CFG.helllog_export or not ST.hl or ST.test_preview then return end
+    local hl = ST.hl
+    local buf = hl.buf
+    buf[#buf + 1] = hl_json_val(obj) .. '\n'
+    if obj.type == 'session_start' then
+        UTIL.hl_flush(true)
     end
 end
 
@@ -2801,11 +3098,13 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.0.2',
+        mod_version = '1.1.0',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
         report_fallback = 'helllog_report_' .. sid .. '.json',
+        buf = {},
+        last_flush = ST.clock,
         kills = 0,
         deaths = 0,
         headshots = 0,
@@ -2825,7 +3124,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.0.2',
+        mod_version = '1.1.0',
     })
 end
 
@@ -2957,10 +3256,16 @@ function UTIL.hl_end_session(reason)
         deaths = hl.deaths,
         score_total = hl.score_total,
     }) .. '\n'
+    local payload = end_line
+    if hl.buf and #hl.buf > 0 then
+        hl.buf[#hl.buf + 1] = end_line
+        payload = table.concat(hl.buf)
+        hl.buf = {}
+    end
     local jf = select(1, hl_open_write(hl.jsonl_primary, hl.jsonl_fallback, 'ab'))
     if jf then
         pcall(function()
-            jf:write(end_line)
+            jf:write(payload)
             jf:close()
         end)
     end
@@ -3035,30 +3340,30 @@ function UTIL.emit_kill(ev, D, resolved_weapon_override)
     UTIL.play_sfx(bank .. ':' .. tostring(step_idx), 'kill', 1.0)
 
     local kid = ST.kills
-    local main_line = UTIL.push_line(T('enemy_killed'), 100, false, { 244, 249, 255 }, phase2_info, resolved_weapon_override ~= nil, kid)
+    local main_line = UTIL.push_line(T('enemy_killed'), 100, false, PAT.col_white, phase2_info, resolved_weapon_override ~= nil, kid)
 
     local kill_score = 100
     if is_headshot then
         kill_score = kill_score + 25
-        UTIL.push_line(T('true_headshot'), 25, true, { 255, 215, 95 }, nil, false, kid)
+        UTIL.push_line(T('true_headshot'), 25, true, PAT.col_headshot, nil, false, kid)
     end
     if tier == 'elite' then
         kill_score = kill_score + 25
-        UTIL.push_line(T('headshot_bonus'), 25, true, { 175, 228, 255 }, nil, false, kid)
+        UTIL.push_line(T('headshot_bonus'), 25, true, PAT.col_elite, nil, false, kid)
     elseif tier == 'heavy' then
         kill_score = kill_score + 100
-        UTIL.push_line(T('vehicle_destroyed'), 100, true, { 255, 194, 92 }, nil, false, kid)
+        UTIL.push_line(T('vehicle_destroyed'), 100, true, PAT.col_heavy, nil, false, kid)
     end
 
     if ST.streak == 2 then
         kill_score = kill_score + 50
-        UTIL.push_line(T('double_kill'), 50, true, { 145, 222, 255 }, nil, false, kid)
+        UTIL.push_line(T('double_kill'), 50, true, PAT.col_double, nil, false, kid)
     elseif ST.streak == 3 then
         kill_score = kill_score + 100
-        UTIL.push_line(T('triple_kill'), 100, true, { 255, 205, 96 }, nil, false, kid)
+        UTIL.push_line(T('triple_kill'), 100, true, PAT.col_triple, nil, false, kid)
     elseif ST.streak >= 4 then
         kill_score = kill_score + 100
-        UTIL.push_line(string.format(T('multi_kill'), ST.streak), 100, true, { 255, 168, 76 }, nil, false, kid)
+        UTIL.push_line(string.format(T('multi_kill'), ST.streak), 100, true, PAT.col_multi, nil, false, kid)
     end
 
     if not ST.test_preview then
@@ -3106,27 +3411,73 @@ local SUBPART_PARENTS = {
     { pat = 'impaler tentacle', ignore_only = true },
 }
 
-local function classify_subpart(ev)
-    if type(ev) ~= 'table' then return nil end
-    local v = type(ev.victim) == 'table' and ev.victim or nil
-    local cands = { ev.semantic_id, ev.name, ev.display_name, v and v.semantic_id, v and v.name }
-    for _, raw in ipairs(cands) do
-        if type(raw) == 'string' and raw ~= '' then
-            local n = UTIL.norm_str(raw)
-            if n ~= '' then
-                if string.find(n, 'equipment backpacks', 1, true) and string.find(n, 'soldier jumppack', 1, true) then
-                    return { name = 'Jet Brigade Devastator', tier = 'elite' }
-                end
-                for i = 1, #SUBPART_PARENTS do
-                    local item = SUBPART_PARENTS[i]
-                    if string.find(n, item.pat, 1, true) then
-                        return item
-                    end
+local SUBPART_JET_DEV = { name = 'Jet Brigade Devastator', tier = 'elite' }
+
+local function match_subpart_str(raw)
+    if type(raw) ~= 'string' or raw == '' then return nil end
+    local cached = CACHE.subpart[raw]
+    if cached ~= nil then return cached or nil end
+    local found = nil
+    local n = UTIL.norm_str(raw)
+    if n ~= '' then
+        if string.find(n, 'equipment backpacks', 1, true) and string.find(n, 'soldier jumppack', 1, true) then
+            found = SUBPART_JET_DEV
+        else
+            for i = 1, #SUBPART_PARENTS do
+                local item = SUBPART_PARENTS[i]
+                if string.find(n, item.pat, 1, true) then
+                    found = item
+                    break
                 end
             end
         end
     end
-    return nil
+    if CACHE.subpart_n > 256 then
+        CACHE.subpart = {}
+        CACHE.subpart_n = 0
+    end
+    CACHE.subpart[raw] = found or false
+    CACHE.subpart_n = CACHE.subpart_n + 1
+    return found
+end
+
+local function classify_subpart(ev)
+    if type(ev) ~= 'table' then return nil end
+    local v = type(ev.victim) == 'table' and ev.victim or nil
+    return match_subpart_str(ev.semantic_id)
+        or match_subpart_str(ev.name)
+        or match_subpart_str(ev.display_name)
+        or (v and (match_subpart_str(v.semantic_id) or match_subpart_str(v.name)))
+        or nil
+end
+
+local function match_spawner_str(raw)
+    if type(raw) ~= 'string' or raw == '' then return nil end
+    local cached = CACHE.spawner[raw]
+    if cached ~= nil then return cached or nil end
+    local found = nil
+    local n = UTIL.norm_str(raw)
+    if n ~= '' then
+        if not string.find(n, 'door shield', 1, true) and not string.find(n, 'jammer', 1, true) then
+            if string.find(n, 'colony spawner', 1, true) or string.find(n, 'bulk fabricator', 1, true) then
+                found = 'bulk_fabricator_destroyed'
+            elseif string.find(n, 'spawner factory', 1, true) or string.find(n, 'fabricator', 1, true) or n == 'spawner' then
+                found = 'fabricator_destroyed'
+            elseif string.find(n, 'illuminate dropship', 1, true)
+                or string.find(n, 'mothership', 1, true)
+                or string.find(n, 'warp ship', 1, true)
+                or string.find(n, 'encounter ship landed', 1, true) then
+                found = 'warpship_destroyed'
+            end
+        end
+    end
+    if CACHE.spawner_n > 256 then
+        CACHE.spawner = {}
+        CACHE.spawner_n = 0
+    end
+    CACHE.spawner[raw] = found or false
+    CACHE.spawner_n = CACHE.spawner_n + 1
+    return found
 end
 
 local function classify_spawner_structure(ev)
@@ -3135,30 +3486,11 @@ local function classify_spawner_structure(ev)
     if ev.type == 'B3C9CDB79DC17937' or (v and v.type == 'B3C9CDB79DC17937') then
         return 'warpship_destroyed'
     end
-    local cands = { ev.semantic_id, ev.name, ev.display_name, v and v.semantic_id, v and v.name }
-    for _, raw in ipairs(cands) do
-        if type(raw) == 'string' and raw ~= '' then
-            local n = UTIL.norm_str(raw)
-            if n ~= '' then
-                if string.find(n, 'door shield', 1, true) or string.find(n, 'jammer', 1, true) then
-                    return nil
-                end
-                if string.find(n, 'colony spawner', 1, true) or string.find(n, 'bulk fabricator', 1, true) then
-                    return 'bulk_fabricator_destroyed'
-                end
-                if string.find(n, 'spawner factory', 1, true) or string.find(n, 'fabricator', 1, true) or n == 'spawner' then
-                    return 'fabricator_destroyed'
-                end
-                if string.find(n, 'illuminate dropship', 1, true)
-                    or string.find(n, 'mothership', 1, true)
-                    or string.find(n, 'warp ship', 1, true)
-                    or string.find(n, 'encounter ship landed', 1, true) then
-                    return 'warpship_destroyed'
-                end
-            end
-        end
-    end
-    return nil
+    return match_spawner_str(ev.semantic_id)
+        or match_spawner_str(ev.name)
+        or match_spawner_str(ev.display_name)
+        or (v and (match_spawner_str(v.semantic_id) or match_spawner_str(v.name)))
+        or nil
 end
 
 function UTIL.emit_structure_destroyed(ev, struct_key)
@@ -3205,12 +3537,21 @@ end
 
 local function record_aim_impact(D)
     if not D or type(D.aim) ~= 'function' then return end
+    if (ST.clock - ST.last_aim_query_at) < 0.05 then return end
+    ST.last_aim_query_at = ST.clock
     local ok, aim = pcall(D.aim)
     if ok and type(aim) == 'table' then
         local pt = (type(aim.impact) == 'table' and type(aim.impact.x) == 'number') and aim.impact
             or ((type(aim.camera_point) == 'table' and type(aim.camera_point.x) == 'number') and aim.camera_point or nil)
         if pt then
-            ST.last_aim_impact = { x = pt.x, y = pt.y, z = pt.z or 0, at = ST.clock }
+            if not ST.last_aim_impact then
+                ST.last_aim_impact = { x = pt.x, y = pt.y, z = pt.z or 0, at = ST.clock }
+            else
+                ST.last_aim_impact.x = pt.x
+                ST.last_aim_impact.y = pt.y
+                ST.last_aim_impact.z = pt.z or 0
+                ST.last_aim_impact.at = ST.clock
+            end
         end
     end
 end
@@ -3296,20 +3637,50 @@ function UTIL.poll_live_enemies(D)
     if not ST.in_mission or not ST.hub_070 or not D or type(D.entities) ~= 'function' then return end
     local near = get_recent_ref_pos()
     if not near and type(D.player) == 'function' then
-        local ok_p, pl = pcall(D.player)
-        if ok_p and type(pl) == 'table' and type(pl.position) == 'table' then
-            near = pl.position
+        if (ST.clock - ST.cached_player_pos_at) >= 2.0 then
+            ST.cached_player_pos_at = ST.clock
+            local ok_p, pl = pcall(D.player)
+            if ok_p and type(pl) == 'table' and type(pl.position) == 'table' and type(pl.position.x) == 'number' then
+                if not ST.cached_player_pos then
+                    ST.cached_player_pos = { x = pl.position.x, y = pl.position.y, z = pl.position.z or 0 }
+                else
+                    ST.cached_player_pos.x = pl.position.x
+                    ST.cached_player_pos.y = pl.position.y
+                    ST.cached_player_pos.z = pl.position.z or 0
+                end
+            end
         end
+        near = ST.cached_player_pos
     end
-    local filter = { kinds = { 'enemy', 'enemy_turret' }, max = 48 }
-    if near then
-        filter.near = near
-        filter.radius = 65
+    local ok_e, list
+    if near and type(near.x) == 'number' and type(near.y) == 'number' then
+        local qx = math.floor(near.x * 0.0625 + 0.5) * 16
+        local qy = math.floor(near.y * 0.0625 + 0.5) * 16
+        local qz = math.floor((near.z or 0) * 0.0625 + 0.5) * 16
+        if qx ~= CACHE.entity_qx or qy ~= CACHE.entity_qy or qz ~= CACHE.entity_qz then
+            CACHE.entity_qx, CACHE.entity_qy, CACHE.entity_qz = qx, qy, qz
+            CACHE.entity_filter.near.x = qx
+            CACHE.entity_filter.near.y = qy
+            CACHE.entity_filter.near.z = qz
+            ok_e, list = pcall(D.entities, CACHE.entity_filter)
+        else
+            ok_e, list = pcall(D.entities)
+        end
+    else
+        ok_e, list = pcall(D.entities)
     end
-    local ok_e, list = pcall(D.entities, filter)
     if not ok_e or type(list) ~= 'table' then return end
 
+    local expl_fresh = ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.0
+    local aim_fresh = ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 1.0
+    if list == ST.last_entities_list and #list == ST.last_entities_len and not expl_fresh and not aim_fresh then
+        return
+    end
+    ST.last_entities_list = list
+    ST.last_entities_len = #list
+
     local cur = {}
+    local pool = ST.enemy_rec_pool
     for i = 1, #list do
         local x = list[i]
         if type(x) == 'table' then
@@ -3318,41 +3689,59 @@ function UTIL.poll_live_enemies(D)
                 or (type(x.entity) == 'number' and x.entity or nil)
             if eid ~= nil and x.faction ~= 'helldivers' and x.faction ~= 'super_earth' then
                 local pos = x.position or (eobj and eobj.pos)
-                cur[tostring(eid)] = {
-                    entity_id = eid,
-                    display_name = x.display_name or x.name or (eobj and (eobj.display_name or eobj.name)),
-                    name = x.name or (eobj and eobj.name),
-                    semantic_id = x.semantic_id or (eobj and eobj.semantic_id),
-                    type = x.type or (eobj and eobj.type),
-                    kind = x.kind,
-                    enemy = true,
-                    faction = x.faction,
-                    position = (type(pos) == 'table' and type(pos.x) == 'number') and { x = pos.x, y = pos.y, z = pos.z or 0 } or nil,
-                    seen_at = ST.clock,
-                }
+                local rec = (#pool > 0) and table.remove(pool) or {}
+                rec.entity_id = eid
+                rec.display_name = x.display_name or x.name or (eobj and (eobj.display_name or eobj.name))
+                rec.name = x.name or (eobj and eobj.name)
+                rec.semantic_id = x.semantic_id or (eobj and eobj.semantic_id)
+                rec.type = x.type or (eobj and eobj.type)
+                rec.kind = x.kind
+                rec.enemy = true
+                rec.faction = x.faction
+                rec.seen_at = ST.clock
+                if type(pos) == 'table' and type(pos.x) == 'number' then
+                    rec.has_pos = true
+                    rec.px = pos.x
+                    rec.py = pos.y
+                    rec.pz = pos.z or 0
+                else
+                    rec.has_pos = false
+                end
+                cur[tostring(eid)] = rec
             end
         end
     end
 
-    local expl_fresh = ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.0
-    local aim_fresh = ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 1.0
     for key, prev in pairs(ST.live_enemies) do
         if not cur[key] and not ST.seen_kills[key] and (ST.clock - (prev.seen_at or 0)) <= 0.60 then
-            if not classify_subpart(prev) and not classify_spawner_structure(prev) and type(prev.position) == 'table' then
-                local close_expl = expl_fresh and pos_dist2(prev.position, ST.last_expl_pos) <= (22.0 * 22.0)
-                local close_aim = aim_fresh and pos_dist2(prev.position, ST.last_aim_impact) <= (14.0 * 14.0)
+            if prev.has_pos and not classify_subpart(prev) and not classify_spawner_structure(prev) then
+                local dx_e = expl_fresh and (prev.px - ST.last_expl_pos.x) or 0
+                local dy_e = expl_fresh and (prev.py - ST.last_expl_pos.y) or 0
+                local dz_e = expl_fresh and (prev.pz - (ST.last_expl_pos.z or 0)) or 0
+                local close_expl = expl_fresh and (dx_e * dx_e + dy_e * dy_e + dz_e * dz_e) <= (22.0 * 22.0)
+                local dx_a = aim_fresh and (prev.px - ST.last_aim_impact.x) or 0
+                local dy_a = aim_fresh and (prev.py - ST.last_aim_impact.y) or 0
+                local dz_a = aim_fresh and (prev.pz - (ST.last_aim_impact.z or 0)) or 0
+                local close_aim = aim_fresh and (dx_a * dx_a + dy_a * dy_a + dz_a * dz_a) <= (14.0 * 14.0)
                 if close_expl or close_aim then
+                    local ppos = { x = prev.px, y = prev.py, z = prev.pz }
+                    prev.position = ppos
                     ST.recent_vanished_enemies[#ST.recent_vanished_enemies + 1] = {
                         entity_id = prev.entity_id,
                         ev = prev,
-                        pos = prev.position,
+                        pos = ppos,
                         expires = ST.clock + 0.85,
                     }
                     if #ST.recent_vanished_enemies > 24 then
                         table.remove(ST.recent_vanished_enemies, 1)
                     end
+                    prev = nil
                 end
             end
+        end
+        if prev and #pool < 64 then
+            prev.position = nil
+            pool[#pool + 1] = prev
         end
     end
     ST.live_enemies = cur
@@ -3682,10 +4071,9 @@ local function norm_ribbon_str(s)
     return low
 end
 
-local function has_any_word(k, list)
-    local padded = ' ' .. k .. ' '
-    for _, pat in ipairs(list) do
-        if string.find(padded, pat, 1, true) then
+local function has_any_word(padded, list)
+    for i = 1, #list do
+        if string.find(padded, list[i], 1, true) then
             return true
         end
     end
@@ -3696,114 +4084,88 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     if not weapon_info and not raw_name then return nil end
     local wname = type(weapon_info) == 'table' and (weapon_info.en or weapon_info.zh_cn or weapon_info.key or '') or tostring(weapon_info or '')
     local rname = type(raw_name) == 'string' and raw_name or ''
-    local combined_raw = rname .. ' ' .. wname
+    local ckey = wname .. '\0' .. rname
+    local cached = CACHE.ribbon_class[ckey]
+    if cached ~= nil then
+        return cached or nil
+    end
 
+    local res = nil
     -- Localized checks first (because norm_ribbon_str strips non-ASCII characters)
     if string.find(wname, '轨道', 1, true) or string.find(wname, '軌道', 1, true) then
-        return 'orbital'
-    end
-    if string.find(wname, '飞鹰', 1, true) or string.find(wname, '飛鷹', 1, true)
+        res = 'orbital'
+    elseif string.find(wname, '飞鹰', 1, true) or string.find(wname, '飛鷹', 1, true)
         or string.find(wname, '秃鹫', 1, true) or string.find(wname, '禿鷹', 1, true) then
-        return 'eagle'
-    end
-    if string.find(wname, '外骨骼', 1, true) then
-        return 'exosuit'
-    end
-    if string.find(wname, '堡垒', 1, true) or string.find(wname, '堡壘', 1, true)
+        res = 'eagle'
+    elseif string.find(wname, '外骨骼', 1, true) then
+        res = 'exosuit'
+    elseif string.find(wname, '堡垒', 1, true) or string.find(wname, '堡壘', 1, true)
         or string.find(wname, '风暴漩涡', 1, true) or string.find(wname, '風暴渦旋', 1, true) then
-        return 'mbt'
-    end
-    if string.find(wname, '哨戒', 1, true) or string.find(wname, '护卫犬', 1, true) or string.find(wname, '護衛犬', 1, true)
+        res = 'mbt'
+    elseif string.find(wname, '哨戒', 1, true) or string.find(wname, '护卫犬', 1, true) or string.find(wname, '護衛犬', 1, true)
         or string.find(wname, '特斯拉塔', 1, true) or string.find(wname, '部署支架', 1, true) then
-        return 'sentry'
-    end
-    if string.find(wname, '近战', 1, true) or string.find(wname, '近戰', 1, true) then
-        return 'melee'
-    end
-    if string.find(wname, '爆炸桶', 1, true) or string.find(wname, '地狱火', 1, true) or string.find(wname, '地獄火', 1, true)
+        res = 'sentry'
+    elseif string.find(wname, '近战', 1, true) or string.find(wname, '近戰', 1, true) then
+        res = 'melee'
+    elseif string.find(wname, '爆炸桶', 1, true) or string.find(wname, '地狱火', 1, true) or string.find(wname, '地獄火', 1, true)
         or string.find(wname, '地雷', 1, true) or string.find(wname, '雷区', 1, true) or string.find(wname, '雷區', 1, true)
         or string.find(wname, '发射井', 1, true) or string.find(wname, '發射井', 1, true)
         or string.find(wname, '大炮', 1, true) or string.find(wname, '毒气喷口', 1, true) or string.find(wname, '毒氣噴口', 1, true)
         or string.find(wname, '破盾器', 1, true) or string.find(wname, '穿盾彈', 1, true) then
-        return 'demolition'
-    end
-    if string.find(wname, '等离子', 1, true) or string.find(wname, '電漿', 1, true) then
-        return 'energy'
-    end
-    if string.find(wname, '矛枪', 1, true) or string.find(wname, '矛槍', 1, true)
+        res = 'demolition'
+    elseif string.find(wname, '等离子', 1, true) or string.find(wname, '電漿', 1, true) then
+        res = 'energy'
+    elseif string.find(wname, '矛枪', 1, true) or string.find(wname, '矛槍', 1, true)
         or string.find(wname, '快速侦察载具', 1, true) or string.find(wname, '快速偵察載具', 1, true) then
-        return 'support_weapon'
-    end
-    if string.find(wname, '霰弹枪', 1, true) or string.find(wname, '散彈槍', 1, true) then
-        return 'shotgun'
+        res = 'support_weapon'
+    elseif string.find(wname, '霰弹枪', 1, true) or string.find(wname, '散彈槍', 1, true) then
+        res = 'shotgun'
+    else
+        local k = norm_ribbon_str(rname .. ' ' .. wname)
+        if k ~= '' then
+            local padded = ' ' .. k .. ' '
+            if string.sub(k, 1, 8) == 'orbital ' or has_any_word(padded, PAT.rib_orbital) then
+                res = 'orbital'
+            elseif string.sub(k, 1, 6) == 'eagle ' or string.sub(k, 1, 8) == 'buzzard ' or has_any_word(padded, PAT.rib_eagle) then
+                res = 'eagle'
+            elseif string.sub(k, 1, 4) == 'exo ' or has_any_word(padded, PAT.rib_exosuit) then
+                res = 'exosuit'
+            elseif has_any_word(padded, PAT.rib_mbt) then
+                res = 'mbt'
+            elseif string.sub(k, 1, 2) == 'a ' or string.sub(k, 1, 2) == 'e ' or string.sub(k, 1, 3) == 'ax '
+                or has_any_word(padded, PAT.rib_sentry) then
+                res = 'sentry'
+            elseif has_any_word(padded, PAT.rib_melee) then
+                res = 'melee'
+            elseif (string.sub(k, 1, 2) == 'g ' or string.match(k, '^g%d+ ') or string.sub(k, 1, 5) == 'g sh ') and not string.find(k, 'launcher', 1, true) then
+                res = nil
+            elseif has_any_word(padded, PAT.rib_demolition) then
+                res = 'demolition'
+            elseif has_any_word(padded, PAT.rib_energy) then
+                res = 'energy'
+            elseif has_any_word(padded, PAT.rib_support) then
+                res = 'support_weapon'
+            elseif has_any_word(padded, PAT.rib_ar) then
+                res = 'assault_rifle'
+            elseif has_any_word(padded, PAT.rib_dmr) then
+                res = 'dmr'
+            elseif has_any_word(padded, PAT.rib_pdw) then
+                res = 'pdw'
+            elseif has_any_word(padded, PAT.rib_shotgun) then
+                res = 'shotgun'
+            elseif has_any_word(padded, PAT.rib_handgun) then
+                res = 'handgun'
+            end
+        end
     end
 
-    local k = norm_ribbon_str(combined_raw)
-    if k == '' then return nil end
-
-    if string.sub(k, 1, 8) == 'orbital ' or has_any_word(k, { ' orbital ' }) then
-        return 'orbital'
+    if CACHE.ribbon_class_n > 256 then
+        CACHE.ribbon_class = {}
+        CACHE.ribbon_class_n = 0
     end
-    if string.sub(k, 1, 6) == 'eagle ' or string.sub(k, 1, 8) == 'buzzard ' or has_any_word(k, { ' eagle ', ' buzzard ' }) then
-        return 'eagle'
-    end
-    if string.sub(k, 1, 4) == 'exo ' or has_any_word(k, { ' exosuit ', ' exomech ', ' combat walker ', ' exo45 ', ' exo49 ', ' patriot exosuit ', ' emancipator exosuit ', ' lumberer exosuit ', ' breakthrough exosuit ' }) then
-        return 'exosuit'
-    end
-    if has_any_word(k, { ' td 220 ', ' td220 ', ' bastion ', ' td 110 ', ' td110 ', ' maelstrom ', ' tank storm ' }) then
-        return 'mbt'
-    end
-    if string.sub(k, 1, 2) == 'a ' or string.sub(k, 1, 2) == 'e ' or string.sub(k, 1, 3) == 'ax '
-        or has_any_word(k, { ' sentry ', ' tesla tower ', ' guard dog ', ' emplacement ', ' mortar ', ' turret ', ' k 9 ', ' hot dog ', ' rover ', ' dog breath ' }) then
-        return 'sentry'
-    end
-    if has_any_word(k, { ' melee ', ' cqc ', ' stun lance ', ' stun baton ', ' saber ', ' hatchet ', ' machete ', ' one true flag ', ' breaching hammer ' }) then
-        return 'melee'
-    end
-    if (string.sub(k, 1, 2) == 'g ' or string.match(k, '^g%d+ ') or string.sub(k, 1, 5) == 'g sh ') and not string.find(k, 'launcher', 1, true) then
-        return nil
-    end
-    if has_any_word(k, {
-        ' cb 9 ', ' exploding crossbow ', ' r 36 ', ' eruptor ', ' gl ', ' gp 20 ', ' gp 31 ', ' gr 8 ',
-        ' faf 14 ', ' mls 4x ', ' eat ', ' rl 77 ', ' sta x3 ', ' ac 8 ', ' autocannon ', ' b 100 ',
-        ' portable hellbomb ', ' b md ', ' c4 ', ' grenade launcher ', ' recoilless ', ' spear ',
-        ' airburst ', ' commando ', ' ultimatum ', ' hellbomb ', ' explosive barrel ', ' canister ', ' barrel fuel ',
-        ' ms 11 ', ' solo silo ', ' md 6 ', ' md 17 ', ' md 8 ', ' md i4 ', ' mdi4 ', ' md8 ', ' mine ', ' mines ',
-        ' minefield ', ' seaf artillery ', ' gas vent ', ' jar 5 ', ' dominator ', ' di 2 ', ' shield piercer ',
-    }) then
-        return 'demolition'
-    end
-    if has_any_word(k, {
-        ' arc ', ' las ', ' plas ', ' plasma ', ' sg 8p ', ' sg8p ', ' blitzer ', ' quasar ', ' sickle ', ' scythe ', ' dagger ',
-        ' scorcher ', ' purifier ', ' loyalist ', ' talon ', ' accelerator ', ' double edge ', ' trident ', ' epoch ', ' sai ', ' nova ', ' shear ',
-        ' 40 k meltagun ', ' meltagun ',
-    }) then
-        return 'energy'
-    end
-    if has_any_word(k, {
-        ' mg 43 ', ' m 105 ', ' stalwart ', ' mg 206 ', ' heavy machine gun ', ' mgx 42 ', ' apw 1 ',
-        ' anti materiel ', ' flam ', ' flamethrower ', ' tx 41 ', ' sterilizer ', ' rs 422 ', ' railgun ',
-        ' m 1000 ', ' maxigun ', ' b flam ', ' harpoon ', ' torcher ', ' crisper ', ' machine gun ',
-        ' s 11 ', ' speargun ', ' amw 20 ', ' apex ', ' m 102 ', ' m 103 ', ' m 104 ', ' frv ',
-    }) then
-        return 'support_weapon'
-    end
-    if has_any_word(k, { ' ar ', ' br 14 ', ' adjudicator ', ' sta 52 ', ' liberator ', ' tenderizer ', ' coyote ', ' arbitrator ', ' pacifier ', ' suppressor ', ' ma5c ', ' assault rifle ', ' vg 70 ', ' variable ' }) then
-        return 'assault_rifle'
-    end
-    if has_any_word(k, { ' r 63 ', ' r 63cs ', ' r 2 ', ' r 4 ', ' r 6 ', ' r 40 ', ' r 72 ', ' r 2124 ', ' diligence ', ' amendment ', ' constitution ', ' hyena ', ' deadeye ', ' sightliner ', ' censor ', ' marksman rifle ', ' hot shot ' }) then
-        return 'dmr'
-    end
-    if has_any_word(k, { ' smg ', ' sta 11 ', ' mp 98 ', ' knight ', ' defender ', ' pummeler ', ' reprimand ', ' gallant ', ' m7s ' }) then
-        return 'pdw'
-    end
-    if has_any_word(k, { ' sg ', ' breaker ', ' punisher ', ' slugger ', ' halt ', ' cookout ', ' spray ', ' bushwhacker ', ' m90a ', ' shotgun ', ' dbs 2 ', ' double freedom ' }) then
-        return 'shotgun'
-    end
-    if has_any_word(k, { ' p ', ' peacemaker ', ' redeemer ', ' verdict ', ' senator ', ' warrant ', ' stim pistol ', ' m6c ', ' socom ', ' pistol ' }) then
-        return 'handgun'
-    end
-    return nil
+    CACHE.ribbon_class[ckey] = res or false
+    CACHE.ribbon_class_n = CACHE.ribbon_class_n + 1
+    return res
 end
 
 function UTIL.award_ribbon(id)
@@ -3847,13 +4209,23 @@ end
 
 local function is_dot_source_name(s)
     if type(s) ~= 'string' or s == '' then return false end
+    local cached = CACHE.dot_src[s]
+    if cached ~= nil then return cached end
     local low = string.lower(s)
-    for _, pat in ipairs({ 'fire', 'burn', 'gas', 'acid', 'toxic', 'poison', 'status', 'dot', 'incendiary', 'napalm', 'sterilizer', 'flam' }) do
-        if string.find(low, pat, 1, true) then
-            return true
+    local res = false
+    for i = 1, #PAT.dot_sources do
+        if string.find(low, PAT.dot_sources[i], 1, true) then
+            res = true
+            break
         end
     end
-    return false
+    if CACHE.dot_src_n > 256 then
+        CACHE.dot_src = {}
+        CACHE.dot_src_n = 0
+    end
+    CACHE.dot_src[s] = res
+    CACHE.dot_src_n = CACHE.dot_src_n + 1
+    return res
 end
 
 function UTIL.on_hit(ev, is_dot_tick)
@@ -3916,7 +4288,6 @@ function UTIL.on_player_hit(ev, D)
 end
 
 function UTIL.on_damage_dealt(ev, D)
-    record_aim_impact(D)
     local dmg = type(ev) == 'table' and (tonumber(ev.damage) or 0) or 0
     if dmg <= 0 then return end
     local unattr = type(ev) == 'table' and (tonumber(ev.unattributed) or 0) or 0
@@ -3955,6 +4326,9 @@ function UTIL.on_damage_dealt(ev, D)
         if (ST.clock - ST.last_non_dot_expl_at) <= 0.45 or (ST.clock - ST.last_direct_melee_at) <= 0.25 then
             is_dot_tick = false
         end
+    end
+    if not is_dot_tick then
+        record_aim_impact(D)
     end
     UTIL.on_hit(ev, is_dot_tick)
 end
@@ -4013,11 +4387,15 @@ function UTIL.poll_stratagems(D)
         end
     end
     if not local_p or type(local_p.stratagems) ~= 'table' then return end
+    local near_ready = false
     for i = 1, #local_p.stratagems do
         local s = local_p.stratagems[i]
         if type(s) == 'table' and s.loadout == true then
             local key = tostring(s.type or s.id or s.name or i)
             local left = tonumber(s.cooldown_left)
+            if left ~= nil and left > 0 and left <= 7.0 then
+                near_ready = true
+            end
             local rec = ST.strat_cd[key]
             if not rec then
                 ST.strat_cd[key] = {
@@ -4044,6 +4422,7 @@ function UTIL.poll_stratagems(D)
             end
         end
     end
+    ST.strat_near_ready = near_ready
 end
 
 function UTIL.on_strike(ev)
@@ -4067,7 +4446,8 @@ function UTIL.on_explosion(ev)
     UTIL.learn_source_type(ev.owner_type, ev.owner_name)
     local wname = nil
     local raw_tag = ''
-    for _, k in ipairs({ 'name', 'source_name', 'owner_name' }) do
+    for i = 1, #PAT.expl_keys do
+        local k = PAT.expl_keys[i]
         if type(ev[k]) == 'string' and ev[k] ~= '' then
             raw_tag = raw_tag .. ' ' .. string.lower(ev[k])
             if not wname then
@@ -4100,6 +4480,7 @@ function UTIL.on_explosion(ev)
     if #ST.recent_zones > 16 then
         table.remove(ST.recent_zones, 1)
     end
+    ST.entity_poll_acc = 0.20
 end
 
 function UTIL.unsubscribe_all()
@@ -4297,6 +4678,9 @@ function UTIL.ensure_subscriptions(D)
     if ok then
         ST.subscribed = true
         ST.hub_ref = D
+        if type(D.set_rate) == 'function' then
+            pcall(D.set_rate, 'entities', 4, 'bf4_killfeed')
+        end
     end
 end
 
@@ -4849,37 +5233,35 @@ end
 
 function UTIL.draw_crt_text(cv, str, x, y, sz, rgb, alpha, measured_w)
     if not str or str == '' then return 0 end
-    local w = measured_w
-    if not w then
-        local mw = cv:measure(str, sz)
-        w = tonumber(mw) or (#str * sz * 0.52)
-    end
+    local w = measured_w or UTIL.measure_text(cv, str, sz)
     local r, g, b = rgb[1], rgb[2], rgb[3]
     if CFG.crt_enabled and alpha > 4 then
-        -- 1. Multi-layer phosphor glow bloom + legibility drop shadow
         local persist_boost = (alpha < 245) and 1.25 or 1.0
-        local bloom_a = math.min(255, alpha * 0.22 * persist_boost)
-        local halo_a = math.min(255, alpha * 0.36 * persist_boost)
-        cv:text(str, x - 2, y - 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
-        cv:text(str, x + 2, y - 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
-        cv:text(str, x - 2, y + 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
-        cv:text(str, x + 2, y + 1.2, { size = sz, color = UTIL.rgba(r, g, b, bloom_a) })
-        cv:text(str, x - 1, y - 0.6, { size = sz, color = UTIL.rgba(r, g, b, halo_a) })
-        cv:text(str, x + 1, y + 0.6, { size = sz, color = UTIL.rgba(r, g, b, halo_a) })
-        cv:text(str, x + 1.5, y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.78) })
-        -- 2. Subtle RGB chromatic aberration (+/- 1px horizontal split)
-        cv:text(str, x - 1, y, { size = sz, color = UTIL.rgba(255, 72, 72, alpha * 0.18) })
-        cv:text(str, x + 1, y, { size = sz, color = UTIL.rgba(72, 235, 255, alpha * 0.18) })
+        -- 1. Outer phosphor bloom (2 symmetric diagonal passes; skipped when nearly faded)
+        if alpha >= 48 then
+            local bloom_a = math.min(255, alpha * 0.36 * persist_boost)
+            local bopt = text_opt(sz, r, g, b, bloom_a)
+            cv:text(str, x - 2, y - 1.1, bopt)
+            cv:text(str, x + 2, y + 1.1, bopt)
+        end
+        -- 2. Fused inner phosphor halo + RGB chromatic aberration (+/- 1px horizontal split)
+        local halo_f = math.min(1.0, 0.36 * persist_boost)
+        local comb_a = math.min(255, alpha * (1.0 - (1.0 - halo_f) * 0.82))
+        local w_rgb = 0.18 / (halo_f * 0.82 + 0.18)
+        local w_base = 1.0 - w_rgb
+        cv:text(str, x - 1, y - 0.35, text_opt(sz, r * w_base + 255 * w_rgb, g * w_base + 72 * w_rgb, b * w_base + 72 * w_rgb, comb_a))
+        cv:text(str, x + 1, y + 0.35, text_opt(sz, r * w_base + 72 * w_rgb, g * w_base + 235 * w_rgb, b * w_base + 255 * w_rgb, comb_a))
+        cv:text(str, x + 1.5, y + 1.5, text_opt(sz, 0, 0, 0, alpha * 0.78))
     else
-        cv:text(str, x + 1.5, y + 1.5, { size = sz, color = UTIL.rgba(0, 0, 0, alpha * 0.78) })
+        cv:text(str, x + 1.5, y + 1.5, text_opt(sz, 0, 0, 0, alpha * 0.78))
     end
     -- Main crisp text
-    cv:text(str, x, y, { size = sz, color = UTIL.rgba(r, g, b, alpha) })
+    cv:text(str, x, y, text_opt(sz, r, g, b, alpha))
     return w
 end
 
-function UTIL.draw_segment(cv, str, x, y, sz, rgb, alpha)
-    return UTIL.draw_crt_text(cv, str, x, y, sz, rgb, alpha)
+function UTIL.draw_segment(cv, str, x, y, sz, rgb, alpha, measured_w)
+    return UTIL.draw_crt_text(cv, str, x, y, sz, rgb, alpha, measured_w)
 end
 
 function UTIL.draw_feed()
@@ -4890,6 +5272,7 @@ function UTIL.draw_feed()
             cv:clear()
             ST.feed_cleared = true
             ST.feed_sig = ''
+            ST.feed_struct_sig = ''
         end
         return
     end
@@ -4900,10 +5283,15 @@ function UTIL.draw_feed()
     ST.last_sh = sh
 
     local any_erasing = false
+    local any_blinking_cursor = false
     for i = 1, #ST.lines do
-        if ST.lines[i].erasing and ST.lines[i].revealed > 0 then
+        local ln = ST.lines[i]
+        if ln.erasing and ln.revealed > 0 then
             any_erasing = true
-            break
+        elseif not ln.erasing and ln.revealed >= ln.total_chars
+               and not (ln.phase == 1 and ln.phase2 ~= nil)
+               and (ln.cursor_after or 0) > 0 then
+            any_blinking_cursor = true
         end
     end
 
@@ -4912,31 +5300,56 @@ function UTIL.draw_feed()
         fade = UTIL.clamp(ST.score_hold / 0.25, 0, 1)
     end
     local alpha_q = math.floor(fade * 20)
-    local blink_on = (math.floor(ST.cursor_clock * 10) % 2) == 0
+    local blink_bit = (any_blinking_cursor and (math.floor(ST.cursor_clock * 10) % 2) == 0) and '1' or '0'
     local pulse_q = ST.score_pulse > 0 and math.floor(ST.score_pulse * 15) or 0
+    local lang = get_lang()
 
-    local sig_parts = {
-        tostring(alpha_q), blink_on and '1' or '0', tostring(ST.score_total),
-        tostring(pulse_q), get_lang(), CFG.show_arrow and 'A1' or 'A0', CFG.crt_enabled and 'C1' or 'C0',
-        string.format('%.2f:%.3f:%s', CFG.feed_scale, CFG.feed_y_frac, CFG.feed_order),
-        ST.test_preview and ('P:' .. tostring(ST.audio_plays) .. ':' .. tostring(ST.audio_stage) .. ':' .. tostring(ST.audio_total)) or '',
-    }
+    local sb = CACHE.sig_buf
+    local n_sb = 0
+    local function push_sb(v)
+        n_sb = n_sb + 1
+        sb[n_sb] = v
+    end
+    push_sb(blink_bit)
+    push_sb(tostring(ST.score_total))
+    push_sb(lang)
+    push_sb(CFG.show_arrow and 'A1' or 'A0')
+    push_sb(CFG.crt_enabled and 'C1' or 'C0')
+    push_sb(string.format('%.2f:%.3f:%s', CFG.feed_scale, CFG.feed_y_frac, CFG.feed_order))
+    if ST.test_preview then
+        push_sb('P:' .. tostring(ST.audio_plays) .. ':' .. tostring(ST.audio_stage) .. ':' .. tostring(ST.audio_total))
+    end
+    for i = 1, #ST.lines do
+        local ln = ST.lines[i]
+        push_sb(string.format('%d:%d:%d:%d:%d', ln.id, ln.phase, ln.revealed, ln.erasing and 1 or 0, ln.cursor_after > 0 and 1 or 0))
+    end
+    local struct_sig = table.concat(sb, '|', 1, n_sb)
+
+    push_sb(tostring(alpha_q))
+    push_sb(tostring(pulse_q))
     for i = 1, #ST.lines do
         local ln = ST.lines[i]
         local yq = math.floor(ln.y_cur or 0)
         local aq = math.floor((ln.enter_alpha or 1) * (ln.exit_alpha or 1) * 16)
-        sig_parts[#sig_parts + 1] = string.format('%d:%d:%d:%d:%d:%d:%d', ln.id, ln.phase, ln.revealed, ln.erasing and 1 or 0, ln.cursor_after > 0 and 1 or 0, yq, aq)
+        push_sb(yq .. ':' .. aq)
     end
-    local sig = table.concat(sig_parts, '|')
+    local sig = table.concat(sb, '|', 1, n_sb)
+
     if sig == ST.feed_sig then
         return
     end
+    if struct_sig == ST.feed_struct_sig and (ST.clock - ST.last_feed_draw_at) < 0.0155 then
+        return
+    end
+    ST.feed_struct_sig = struct_sig
     ST.feed_sig = sig
+    ST.last_feed_draw_at = ST.clock
 
     local cx = sw * 0.5
     local sc = CFG.feed_scale
     local base_y = sh * CFG.feed_y_frac
     local alpha = math.floor(255 * fade)
+    local blink_on = (math.floor(ST.cursor_clock * 10) % 2) == 0
 
     cv:begin()
 
@@ -4944,8 +5357,7 @@ function UTIL.draw_feed()
     local total_sz = math.floor(34 * sc)
     local total_w = 0
     if ST.score_total > 0 then
-        local mw = cv:measure(total_str, total_sz)
-        total_w = tonumber(mw) or (#total_str * total_sz * 0.55)
+        total_w = UTIL.measure_text(cv, total_str, total_sz)
     end
 
     local block_right = cx + 110 * sc
@@ -4956,31 +5368,43 @@ function UTIL.draw_feed()
         local line_alpha = alpha * (ln.enter_alpha or 1) * (ln.exit_alpha or 1)
         if line_alpha > 2 and not (ln.erasing and ln.revealed <= 0) then
             local sz = ln.is_bonus and math.floor(18 * sc) or math.floor(21 * sc)
-            local visible = UTIL.utf8_prefix(ln.chars, ln.revealed)
-            local vis_w = 0
-            if visible ~= '' then
-                local mw = cv:measure(visible, sz)
-                vis_w = tonumber(mw) or (#visible * sz * 0.52)
-            end
-            local full_w = cv:measure(ln.full, sz)
-            full_w = tonumber(full_w) or (#ln.full * sz * 0.52)
-
+            local full_w = UTIL.measure_text(cv, ln.full, sz)
             local text_x = block_right - full_w - (total_w > 0 and (total_w + 26 * sc) or 0)
             if text_x < 40 then text_x = 40 end
+
+            local seg1, seg2, seg3, w1, w2, w3, vis_w, visible
+            if ln.phase == 2 and ln.phase2 then
+                local p2 = ln.phase2
+                local rev = ln.revealed
+                local p_end = p2.prefix_len
+                local e_end = p_end + p2.enemy_len
+                seg1 = (rev >= p_end) and p2.prefix or UTIL.utf8_slice(ln.chars, 1, rev)
+                seg2 = (rev <= p_end) and '' or ((rev >= e_end) and p2.enemy or UTIL.utf8_slice(ln.chars, p_end + 1, rev))
+                seg3 = (rev <= e_end) and '' or ((rev >= ln.total_chars) and p2.suffix or UTIL.utf8_slice(ln.chars, e_end + 1, rev))
+                w1 = (seg1 ~= '') and UTIL.measure_text(cv, seg1, sz) or 0
+                w2 = (seg2 ~= '') and UTIL.measure_text(cv, seg2, sz) or 0
+                w3 = (seg3 ~= '') and UTIL.measure_text(cv, seg3, sz) or 0
+                vis_w = w1 + w2 + w3
+            else
+                visible = UTIL.utf8_prefix(ln.chars, ln.revealed)
+                vis_w = (visible ~= '') and UTIL.measure_text(cv, visible, sz) or 0
+            end
 
             cv:rect(text_x - 6 * sc, y_pos - 2 * sc, vis_w + 28 * sc, sz + 6 * sc, UTIL.rgba(8, 12, 18, line_alpha * 0.40))
 
             local drawn_w = 0
             if ln.phase == 2 and ln.phase2 then
-                local p2 = ln.phase2
-                local seg1 = UTIL.utf8_slice(ln.chars, 1, math.min(ln.revealed, p2.prefix_len))
-                local seg2 = UTIL.utf8_slice(ln.chars, p2.prefix_len + 1, math.min(ln.revealed, p2.prefix_len + p2.enemy_len))
-                local seg3 = UTIL.utf8_slice(ln.chars, p2.prefix_len + p2.enemy_len + 1, ln.revealed)
-                drawn_w = drawn_w + UTIL.draw_segment(cv, seg1, text_x + drawn_w, y_pos, sz, { 244, 249, 255 }, line_alpha)
-                drawn_w = drawn_w + UTIL.draw_segment(cv, seg2, text_x + drawn_w, y_pos, sz, { 255, 62, 38 }, line_alpha)
-                drawn_w = drawn_w + UTIL.draw_segment(cv, seg3, text_x + drawn_w, y_pos, sz, { 244, 249, 255 }, line_alpha)
+                if w1 > 0 then
+                    drawn_w = drawn_w + UTIL.draw_segment(cv, seg1, text_x + drawn_w, y_pos, sz, PAT.col_white, line_alpha, w1)
+                end
+                if w2 > 0 then
+                    drawn_w = drawn_w + UTIL.draw_segment(cv, seg2, text_x + drawn_w, y_pos, sz, PAT.col_enemy, line_alpha, w2)
+                end
+                if w3 > 0 then
+                    drawn_w = drawn_w + UTIL.draw_segment(cv, seg3, text_x + drawn_w, y_pos, sz, PAT.col_white, line_alpha, w3)
+                end
             else
-                drawn_w = UTIL.draw_segment(cv, visible, text_x, y_pos, sz, ln.color, line_alpha)
+                drawn_w = UTIL.draw_segment(cv, visible, text_x, y_pos, sz, ln.color, line_alpha, vis_w)
             end
 
             local cur_x = text_x + drawn_w + 3 * sc
@@ -5001,7 +5425,7 @@ function UTIL.draw_feed()
         local tsz = math.floor(total_sz * pulse_boost)
         local tx = block_right - total_w + 6 * sc
         local ty = base_y - (tsz - 21 * sc) * 0.45
-        UTIL.draw_crt_text(cv, total_str, tx, ty, tsz, { 245, 250, 255 }, alpha, total_w)
+        UTIL.draw_crt_text(cv, total_str, tx, ty, tsz, PAT.col_total, alpha, total_w)
     end
 
     if ST.test_preview then
@@ -5143,17 +5567,21 @@ function UTIL.draw_ribbon()
     if sig == ST.ribbon_sig and not ST.ribbon_cleared then
         return
     end
+    if not ST.ribbon_cleared and (ST.clock - ST.last_ribbon_draw_at) < 0.0155 and act.revealed > 0 and act.revealed < act.total_chars == false then
+        return
+    end
     ST.ribbon_sig = sig
+    ST.last_ribbon_draw_at = ST.clock
 
     cv:begin()
 
     -- Typewriter title ABOVE ribbon icon (left-to-right cursor)
     local title_y = cy - base_h * 0.34 - sz - 8 * sc
-    local full_w = tonumber(cv:measure(act.full, sz)) or (#act.full * sz * 0.55)
+    local full_w = UTIL.measure_text(cv, act.full, sz)
     local drawn_w = 0
     if #typed > 0 then
         local tx = cx - full_w * 0.5
-        drawn_w = UTIL.draw_crt_text(cv, typed, tx, title_y, sz, { 244, 249, 255 }, alpha)
+        drawn_w = UTIL.draw_crt_text(cv, typed, tx, title_y, sz, PAT.col_white, alpha)
     end
 
     if typing_active then
@@ -5263,16 +5691,20 @@ function UTIL.draw_strat_ready()
     if sig == ST.strat_sig and not ST.strat_cleared then
         return
     end
+    if not ST.strat_cleared and (ST.clock - ST.last_strat_draw_at) < 0.0155 and act.revealed >= act.total_chars then
+        return
+    end
     ST.strat_sig = sig
+    ST.last_strat_draw_at = ST.clock
 
     cv:begin()
 
-    local full_w = tonumber(cv:measure(act.full, sz)) or (#act.full * sz * 0.55)
+    local full_w = UTIL.measure_text(cv, act.full, sz)
     local tx = cx - full_w * 0.5
     local ty = cy - sz * 0.5
     local drawn_w = 0
     if #typed > 0 then
-        drawn_w = UTIL.draw_crt_text(cv, typed, tx, ty, sz, { 205, 244, 255 }, alpha)
+        drawn_w = UTIL.draw_crt_text(cv, typed, tx, ty, sz, PAT.col_strat, alpha)
     end
 
     if typing_active then
@@ -5322,7 +5754,11 @@ function UTIL.draw_hitmarker(D)
     if sig == ST.hit_sig then
         return
     end
+    if not ST.hit_cleared and not ST.hit_is_kill and (ST.clock - ST.last_hit_draw_at) < 0.0155 then
+        return
+    end
     ST.hit_sig = sig
+    ST.last_hit_draw_at = ST.clock
 
     local gap, len, thick, col
     if ST.hit_is_kill then
@@ -5370,10 +5806,195 @@ function M.on_enable(context)
     end
 end
 
+function UTIL.step_update(D, dt)
+    ST.cursor_clock = ST.cursor_clock + dt
+    if ST.streak_timer > 0 then
+        ST.streak_timer = math.max(0, ST.streak_timer - dt)
+        if ST.streak_timer == 0 then
+            ST.streak = 0
+        end
+    end
+    if ST.last_credit_source_ttl > 0 then
+        ST.last_credit_source_ttl = math.max(0, ST.last_credit_source_ttl - dt)
+        if ST.last_credit_source_ttl == 0 then
+            ST.last_credit_source = nil
+        end
+    end
+    if ST.last_strike_ttl > 0 then
+        ST.last_strike_ttl = math.max(0, ST.last_strike_ttl - dt)
+        if ST.last_strike_ttl == 0 then
+            ST.last_strike = nil
+        end
+    end
+    ST.entity_poll_acc = ST.entity_poll_acc + dt
+    if ST.entity_poll_acc >= 0.20 then
+        ST.entity_poll_acc = 0
+        UTIL.poll_live_enemies(D)
+    end
+    ST.strat_poll_acc = ST.strat_poll_acc + dt
+    if ST.strat_poll_acc >= 0.10 then
+        ST.strat_poll_acc = 0
+        UTIL.poll_stratagems(D)
+    end
+    for i = #ST.recent_zones, 1, -1 do
+        if ST.recent_zones[i].expires <= ST.clock then
+            table.remove(ST.recent_zones, i)
+        end
+    end
+    while #ST.pending_credits > 0 and ST.pending_credits[1].expires <= ST.clock do
+        local expired = table.remove(ST.pending_credits, 1)
+        ST.ckills = ST.ckills + 1
+        local pev, pweapon = UTIL.resolve_credit_enemy(expired.ev, expired.weapon)
+        UTIL.emit_kill(pev, D, pweapon)
+    end
+    if ST.hit_debounce > 0 then
+        ST.hit_debounce = math.max(0, ST.hit_debounce - dt)
+    end
+    if ST.hit_timer > 0 then
+        ST.hit_timer = math.max(0, ST.hit_timer - dt)
+        if ST.hit_timer == 0 then
+            ST.hit_is_kill = false
+        end
+    end
+    if ST.score_pulse > 0 then
+        ST.score_pulse = math.max(0, ST.score_pulse - dt)
+    end
+
+    if #ST.queue > 0 then
+        local base_interval = (#ST.queue > CFG.max_lines) and 0.10 or CFG.queue_interval
+        local interval = base_interval / CFG.anim_mult
+        if #ST.lines == 0 then
+            ST.queue_timer = 0
+            UTIL.pop_next_queued()
+        else
+            ST.queue_timer = ST.queue_timer + dt
+            if ST.queue_timer >= interval then
+                ST.queue_timer = ST.queue_timer - interval
+                UTIL.pop_next_queued()
+            end
+        end
+    else
+        ST.queue_timer = 0
+    end
+
+    if ST.score_hold > 0 then
+        if #ST.queue > 0 then
+            ST.score_hold = CFG.hold_time
+        else
+            ST.score_hold = math.max(0, ST.score_hold - dt)
+            if ST.score_hold <= (0.85 / CFG.exit_mult) then
+                for i = 1, #ST.lines do
+                    local ln = ST.lines[i]
+                    if not ln.exiting and not ln.erasing then
+                        ln.erasing = true
+                        ln.erase_acc = 0
+                        ln.cursor_after = 0
+                    end
+                end
+            end
+            if ST.score_hold == 0 then
+                ST.score_total = 0
+                ST.lines = {}
+            end
+        end
+    end
+
+    local base_y = ST.last_sh * CFG.feed_y_frac
+    local row_gap = 25 * CFG.feed_scale
+    local dir = (CFG.feed_order == 'top') and 1 or -1
+    local lerp_k = math.min(1, dt * CFG.scroll_speed * CFG.anim_mult)
+    local slot = 0
+
+    for i = 1, #ST.lines do
+        local ln = ST.lines[i]
+        if ln.exiting then
+            ln.exit_alpha = math.max(0, ln.exit_alpha - dt * 4.5 * CFG.exit_mult)
+            ln.y_cur = (ln.y_cur or (base_y + dir * (CFG.max_lines - 1) * row_gap)) + dir * dt * row_gap * 1.4 * CFG.exit_mult
+        else
+            slot = slot + 1
+            local target_y = base_y + dir * (slot - 1) * row_gap
+            if ln.y_cur == nil then
+                ln.y_cur = target_y - dir * row_gap * 0.85
+            else
+                ln.y_cur = ln.y_cur + (target_y - ln.y_cur) * lerp_k
+                if math.abs(target_y - ln.y_cur) < 0.5 then
+                    ln.y_cur = target_y
+                end
+            end
+            if ln.enter_alpha < 1 then
+                ln.enter_alpha = math.min(1, ln.enter_alpha + dt * 6.0 * CFG.anim_mult)
+                if ln.enter_alpha > 0.99 then
+                    ln.enter_alpha = 1
+                end
+            end
+        end
+
+        if ln.erasing then
+            local erase_speed = CFG.type_speed * 1.65 * CFG.exit_mult
+            if ln.revealed > 0 then
+                ln.erase_acc = (ln.erase_acc or 0) + dt * erase_speed
+                local sub = math.floor(ln.erase_acc)
+                if sub > 0 then
+                    ln.erase_acc = ln.erase_acc - sub
+                    ln.revealed = math.max(0, ln.revealed - sub)
+                end
+            end
+        else
+            local speed = ((ln.phase == 2) and (CFG.type_speed * 1.45) or CFG.type_speed) * CFG.anim_mult
+            if ln.revealed < ln.total_chars then
+                ln.type_acc = ln.type_acc + dt * speed
+                local add = math.floor(ln.type_acc)
+                if add > 0 then
+                    ln.type_acc = ln.type_acc - add
+                    ln.revealed = math.min(ln.total_chars, ln.revealed + add)
+                end
+            elseif ln.phase == 1 and ln.phase2 then
+                ln.phase_delay = ln.phase_delay - dt * CFG.anim_mult
+                if ln.phase_delay <= 0 then
+                    ln.phase = 2
+                    ln.full = ln.phase2.full
+                    ln.chars = ln.phase2.chars
+                    ln.total_chars = #ln.chars
+                    ln.revealed = 0
+                    ln.type_acc = 0
+                end
+            elseif ln.cursor_after > 0 then
+                ln.cursor_after = math.max(0, ln.cursor_after - dt * CFG.anim_mult)
+            end
+        end
+    end
+
+    for i = #ST.lines, 1, -1 do
+        local ln = ST.lines[i]
+        if ln.exiting and (ln.exit_alpha <= 0 or (ln.erasing and ln.revealed <= 0)) then
+            table.remove(ST.lines, i)
+        end
+    end
+    UTIL.update_ribbon(dt)
+    UTIL.update_strat_ready(dt)
+    UTIL.hl_flush(false)
+
+    ST.gc_acc = ST.gc_acc + dt
+    if (ST.gc_acc >= 0.50 and (ST.clock - ST.last_any_hit_at) > 0.20) or ST.gc_acc >= 2.0 then
+        ST.gc_acc = 0
+        pcall(collectgarbage, 'step', 4)
+    end
+end
+
+function UTIL.step_draw(D)
+    UTIL.draw_feed()
+    UTIL.draw_ribbon()
+    UTIL.draw_strat_ready()
+    UTIL.draw_hitmarker(D)
+end
+
 function M.on_update(context, dt)
     if not ST.enabled then return end
     dt = (type(dt) == 'number' and dt > 0) and math.min(dt, 0.25) or (1 / 60)
     ST.clock = ST.clock + dt
+    ST.audio_check_acc = ST.audio_check_acc + dt
+    ST.canvas_check_acc = ST.canvas_check_acc + dt
+    ST.ui_check_acc = ST.ui_check_acc + dt
     if ST.hit_sfx_cd > 0 then
         ST.hit_sfx_cd = math.max(0, ST.hit_sfx_cd - dt)
     end
@@ -5393,6 +6014,7 @@ function M.on_update(context, dt)
         in_mission = m_ok and type(mission) == 'table' and mission.in_mission == true
     end
 
+    -- [idle-guard]
     if not in_mission then
         if ST.in_mission then
             ST.in_mission = false
@@ -5414,6 +6036,23 @@ function M.on_update(context, dt)
             UTIL.clear_canvases()
             return
         end
+        if not ST.test_preview then
+            local ui_interval = ST.ui_open and 0.25 or 0.10
+            if ST.ui_check_acc >= ui_interval then
+                ST.ui_check_acc = 0
+                local E = rawget(_G, 'stingray') or rawget(_G, 's3d')
+                if type(E) == 'table' and type(E.Window) == 'table' and type(E.Window.show_cursor) == 'function' then
+                    local c_ok, showing = pcall(E.Window.show_cursor)
+                    ST.ui_open = (c_ok and showing == true)
+                else
+                    ST.ui_open = false
+                end
+            end
+            if ST.ui_open then
+                UTIL.clear_canvases()
+                return
+            end
+        end
         UTIL.ensure_subscriptions(D)
         if not was_in_mission then
             pcall(UTIL.hl_start_session, D)
@@ -5424,16 +6063,7 @@ function M.on_update(context, dt)
         return
     end
 
-    if not ST.test_preview then
-        local E = rawget(_G, 'stingray') or rawget(_G, 's3d')
-        if type(E) == 'table' and type(E.Window) == 'table' and type(E.Window.show_cursor) == 'function' then
-            local c_ok, showing = pcall(E.Window.show_cursor)
-            if c_ok and showing == true then
-                UTIL.clear_canvases()
-                return
-            end
-        end
-    else
+    if ST.test_preview then
         ST.preview_timer = ST.preview_timer - dt
         if ST.preview_timer <= 0 then
             ST.preview_timer = 4.8
@@ -5450,177 +6080,12 @@ function M.on_update(context, dt)
         end
     end
 
-    local u_ok, u_err = pcall(function()
-        ST.cursor_clock = ST.cursor_clock + dt
-        if ST.streak_timer > 0 then
-            ST.streak_timer = math.max(0, ST.streak_timer - dt)
-            if ST.streak_timer == 0 then
-                ST.streak = 0
-            end
-        end
-        if ST.last_credit_source_ttl > 0 then
-            ST.last_credit_source_ttl = math.max(0, ST.last_credit_source_ttl - dt)
-            if ST.last_credit_source_ttl == 0 then
-                ST.last_credit_source = nil
-            end
-        end
-        if ST.last_strike_ttl > 0 then
-            ST.last_strike_ttl = math.max(0, ST.last_strike_ttl - dt)
-            if ST.last_strike_ttl == 0 then
-                ST.last_strike = nil
-            end
-        end
-        ST.entity_poll_acc = ST.entity_poll_acc + dt
-        if ST.entity_poll_acc >= 0.20 then
-            ST.entity_poll_acc = 0
-            UTIL.poll_live_enemies(D)
-        end
-        ST.strat_poll_acc = ST.strat_poll_acc + dt
-        if ST.strat_poll_acc >= 0.10 then
-            ST.strat_poll_acc = 0
-            UTIL.poll_stratagems(D)
-        end
-        for i = #ST.recent_zones, 1, -1 do
-            if ST.recent_zones[i].expires <= ST.clock then
-                table.remove(ST.recent_zones, i)
-            end
-        end
-        while #ST.pending_credits > 0 and ST.pending_credits[1].expires <= ST.clock do
-            local expired = table.remove(ST.pending_credits, 1)
-            ST.ckills = ST.ckills + 1
-            local pev, pweapon = UTIL.resolve_credit_enemy(expired.ev, expired.weapon)
-            UTIL.emit_kill(pev, D, pweapon)
-        end
-        if ST.hit_debounce > 0 then
-            ST.hit_debounce = math.max(0, ST.hit_debounce - dt)
-        end
-        if ST.hit_timer > 0 then
-            ST.hit_timer = math.max(0, ST.hit_timer - dt)
-            if ST.hit_timer == 0 then
-                ST.hit_is_kill = false
-            end
-        end
-        if ST.score_pulse > 0 then
-            ST.score_pulse = math.max(0, ST.score_pulse - dt)
-        end
-
-        if #ST.queue > 0 then
-            local base_interval = (#ST.queue > CFG.max_lines) and 0.10 or CFG.queue_interval
-            local interval = base_interval / CFG.anim_mult
-            if #ST.lines == 0 then
-                ST.queue_timer = 0
-                UTIL.pop_next_queued()
-            else
-                ST.queue_timer = ST.queue_timer + dt
-                if ST.queue_timer >= interval then
-                    ST.queue_timer = ST.queue_timer - interval
-                    UTIL.pop_next_queued()
-                end
-            end
-        else
-            ST.queue_timer = 0
-        end
-
-        if ST.score_hold > 0 then
-            if #ST.queue > 0 then
-                ST.score_hold = CFG.hold_time
-            else
-                ST.score_hold = math.max(0, ST.score_hold - dt)
-                if ST.score_hold <= (0.85 / CFG.exit_mult) then
-                    for i = 1, #ST.lines do
-                        local ln = ST.lines[i]
-                        if not ln.exiting and not ln.erasing then
-                            ln.erasing = true
-                            ln.erase_acc = 0
-                            ln.cursor_after = 0
-                        end
-                    end
-                end
-                if ST.score_hold == 0 then
-                    ST.score_total = 0
-                    ST.lines = {}
-                end
-            end
-        end
-
-        local base_y = ST.last_sh * CFG.feed_y_frac
-        local row_gap = 25 * CFG.feed_scale
-        local dir = (CFG.feed_order == 'top') and 1 or -1
-        local lerp_k = math.min(1, dt * CFG.scroll_speed * CFG.anim_mult)
-        local slot = 0
-
-        for i = 1, #ST.lines do
-            local ln = ST.lines[i]
-            if ln.exiting then
-                ln.exit_alpha = math.max(0, ln.exit_alpha - dt * 4.5 * CFG.exit_mult)
-                ln.y_cur = (ln.y_cur or (base_y + dir * (CFG.max_lines - 1) * row_gap)) + dir * dt * row_gap * 1.4 * CFG.exit_mult
-            else
-                slot = slot + 1
-                local target_y = base_y + dir * (slot - 1) * row_gap
-                if ln.y_cur == nil then
-                    ln.y_cur = target_y - dir * row_gap * 0.85
-                else
-                    ln.y_cur = ln.y_cur + (target_y - ln.y_cur) * lerp_k
-                end
-                if ln.enter_alpha < 1 then
-                    ln.enter_alpha = math.min(1, ln.enter_alpha + dt * 6.0 * CFG.anim_mult)
-                end
-            end
-
-            if ln.erasing then
-                local erase_speed = CFG.type_speed * 1.65 * CFG.exit_mult
-                if ln.revealed > 0 then
-                    ln.erase_acc = (ln.erase_acc or 0) + dt * erase_speed
-                    local sub = math.floor(ln.erase_acc)
-                    if sub > 0 then
-                        ln.erase_acc = ln.erase_acc - sub
-                        ln.revealed = math.max(0, ln.revealed - sub)
-                    end
-                end
-            else
-                local speed = ((ln.phase == 2) and (CFG.type_speed * 1.45) or CFG.type_speed) * CFG.anim_mult
-                if ln.revealed < ln.total_chars then
-                    ln.type_acc = ln.type_acc + dt * speed
-                    local add = math.floor(ln.type_acc)
-                    if add > 0 then
-                        ln.type_acc = ln.type_acc - add
-                        ln.revealed = math.min(ln.total_chars, ln.revealed + add)
-                    end
-                elseif ln.phase == 1 and ln.phase2 then
-                    ln.phase_delay = ln.phase_delay - dt * CFG.anim_mult
-                    if ln.phase_delay <= 0 then
-                        ln.phase = 2
-                        ln.full = ln.phase2.full
-                        ln.chars = ln.phase2.chars
-                        ln.total_chars = #ln.chars
-                        ln.revealed = 0
-                        ln.type_acc = 0
-                    end
-                elseif ln.cursor_after > 0 then
-                    ln.cursor_after = math.max(0, ln.cursor_after - dt * CFG.anim_mult)
-                end
-            end
-        end
-
-        for i = #ST.lines, 1, -1 do
-            local ln = ST.lines[i]
-            if ln.exiting and (ln.exit_alpha <= 0 or (ln.erasing and ln.revealed <= 0)) then
-                table.remove(ST.lines, i)
-            end
-        end
-        UTIL.update_ribbon(dt)
-        UTIL.update_strat_ready(dt)
-    end)
+    local u_ok, u_err = pcall(UTIL.step_update, D, dt)
     if not u_ok then
         M.last_error = tostring(u_err)
     end
 
-    local d_ok, d_err = pcall(function()
-        UTIL.draw_feed()
-        UTIL.draw_ribbon()
-        UTIL.draw_strat_ready()
-        UTIL.draw_hitmarker(D)
-    end)
+    local d_ok, d_err = pcall(UTIL.step_draw, D)
     if not d_ok then
         M.last_draw_error = tostring(d_err)
     end
