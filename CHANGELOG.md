@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.1
+- Added full `en / zh_cn / zh_tw` localization (verified from live game strings), internal aliases, and BF4 Ribbon classifications for the **Desert Legionnaires** (*Dune* Collaboration Warbond, December 15, 2026):
+  - `CE-96 Lasgun` (`CE-96 激光枪` / `CE-96 雷射槍`, `Energy Weapon` ribbon)
+  - `CQC-63 Crysknife` (`CQC-63 晶刃匕` / `CQC-63 晶刃匕`, `Melee` ribbon + `PAT.melee_names`)
+  - `BOM-30 Stone Burner` (`BOM-30 石焚器` / `BOM-30 燃岩彈`, `CarryableBombSting` stratagem, `Demolition` ribbon)
+  - `DI-2 Shield Piercer` (`DI-2 破盾器` / `DI-2 穿盾彈`): added `di2` / `shield piercer` aliases and `support:3:12` ammo fingerprint.
+
 ## v1.1.0
 - **5-Layer FPS & Frame-Time Optimization**:
   - **Idle / Menu Read Guard (`[idle-guard]`) & Health Throttling**: Skips all high-rate Data Hub polling and canvas updates on the ship or while `stingray.Window.show_cursor()` is active, throttles `cv:status()` and ready `A.status()` checks to `1.0s`, eliminates per-frame closure allocations in `M.on_update`, and runs incremental GC (`collectgarbage('step', 4)`) outside hit windows.

@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.1.0).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.1.1).
 
 local M = {
     last_error = nil,
@@ -207,7 +207,7 @@ local PAT = {
     col_double = { 145, 222, 255 },
     col_triple = { 255, 205, 96 },
     col_multi = { 255, 168, 76 },
-    melee_names = { 'melee', 'stun lance', 'saber', 'breaching hammer', 'stun baton', 'machete', 'combat hatchet', 'entrenchment tool', 'defoliation tool' },
+    melee_names = { 'melee', 'stun lance', 'saber', 'breaching hammer', 'stun baton', 'machete', 'combat hatchet', 'entrenchment tool', 'defoliation tool', 'crysknife' },
     enemy_fields = { 'display_name', 'name', 'semantic_id', 'target_name', 'enemy_name', 'unit_name', 'semantic', 'kind' },
     entity_fields = { 'display_name', 'name', 'semantic_id' },
     ev_wtype_keys = { 'weapon_type', 'source_type', 'killer_type', 'downed_by_type' },
@@ -219,7 +219,7 @@ local PAT = {
     rib_exosuit = { ' exosuit ', ' exomech ', ' combat walker ', ' exo45 ', ' exo49 ', ' patriot exosuit ', ' emancipator exosuit ', ' lumberer exosuit ', ' breakthrough exosuit ' },
     rib_mbt = { ' td 220 ', ' td220 ', ' bastion ', ' td 110 ', ' td110 ', ' maelstrom ', ' tank storm ' },
     rib_sentry = { ' sentry ', ' tesla tower ', ' guard dog ', ' emplacement ', ' mortar ', ' turret ', ' k 9 ', ' hot dog ', ' rover ', ' dog breath ' },
-    rib_melee = { ' melee ', ' cqc ', ' stun lance ', ' stun baton ', ' saber ', ' hatchet ', ' machete ', ' one true flag ', ' breaching hammer ' },
+    rib_melee = { ' melee ', ' cqc ', ' stun lance ', ' stun baton ', ' saber ', ' hatchet ', ' machete ', ' one true flag ', ' breaching hammer ', ' crysknife ', ' cqc 63 ' },
     rib_demolition = {
         ' cb 9 ', ' exploding crossbow ', ' r 36 ', ' eruptor ', ' gl ', ' gp 20 ', ' gp 31 ', ' gr 8 ',
         ' faf 14 ', ' mls 4x ', ' eat ', ' rl 77 ', ' sta x3 ', ' ac 8 ', ' autocannon ', ' b 100 ',
@@ -227,11 +227,12 @@ local PAT = {
         ' airburst ', ' commando ', ' ultimatum ', ' hellbomb ', ' explosive barrel ', ' canister ', ' barrel fuel ',
         ' ms 11 ', ' solo silo ', ' md 6 ', ' md 17 ', ' md 8 ', ' md i4 ', ' mdi4 ', ' md8 ', ' mine ', ' mines ',
         ' minefield ', ' seaf artillery ', ' gas vent ', ' jar 5 ', ' dominator ', ' di 2 ', ' shield piercer ',
+        ' bom 30 ', ' stone burner ', ' stoneburner ',
     },
     rib_energy = {
         ' arc ', ' las ', ' plas ', ' plasma ', ' sg 8p ', ' sg8p ', ' blitzer ', ' quasar ', ' sickle ', ' scythe ', ' dagger ',
         ' scorcher ', ' purifier ', ' loyalist ', ' talon ', ' accelerator ', ' double edge ', ' trident ', ' epoch ', ' sai ', ' nova ', ' shear ',
-        ' 40 k meltagun ', ' meltagun ',
+        ' 40 k meltagun ', ' meltagun ', ' ce 96 ', ' lasgun ',
     },
     rib_support = {
         ' mg 43 ', ' m 105 ', ' stalwart ', ' mg 206 ', ' heavy machine gun ', ' mgx 42 ', ' apw 1 ',
@@ -1055,11 +1056,29 @@ WEAPONS['buzzard gas strike'] = { en = 'BUZZARD GAS STRIKE', zh_cn = '“秃鹫�
 WEAPONS['buzzard smoke strike'] = { en = 'BUZZARD SMOKE STRIKE', zh_cn = '“秃鹫”烟雾攻击', zh_tw = '禿鷹煙霧突襲' }
 WEAPONS['di 2 shield piercer'] = { en = 'DI-2 SHIELD PIERCER', zh_cn = 'DI-2 破盾器', zh_tw = 'DI-2 穿盾彈' }
 WEAPONS['di 2'] = WEAPONS['di 2 shield piercer']
+WEAPONS['di2'] = WEAPONS['di 2 shield piercer']
+WEAPONS['shield piercer'] = WEAPONS['di 2 shield piercer']
 WEAPONS['st 1 stinger'] = { en = 'ST-1 STINGER', zh_cn = 'ST-1 毒刺', zh_tw = 'ST-1 螫針' }
 WEAPONS['st 1'] = WEAPONS['st 1 stinger']
 WEAPONS['e m 105 defense wall'] = { en = 'E/M-105 DEFENSE WALL', zh_cn = 'E/M-105 防御墙', zh_tw = 'E/M-105 防護牆' }
 WEAPONS['gl 45 grenade launcher incendiary'] = { en = 'GL-45 GRENADE LAUNCHER INCENDIARY', zh_cn = 'GL-45 燃烧榴弹发射器', zh_tw = 'GL-45 燃燒彈發射器' }
-WEAPONS['carryable bomb sting'] = { en = 'PORTABLE DEMOLITION CHARGE', zh_cn = '便携式爆破炸药', zh_tw = '可攜式爆破炸藥' }
+WEAPONS['ce 96 lasgun'] = { en = 'CE-96 LASGUN', zh_cn = 'CE-96 激光枪', zh_tw = 'CE-96 雷射槍' }
+WEAPONS['ce 96'] = WEAPONS['ce 96 lasgun']
+WEAPONS['ce96'] = WEAPONS['ce 96 lasgun']
+WEAPONS['lasgun'] = WEAPONS['ce 96 lasgun']
+WEAPONS['lasgun sting'] = WEAPONS['ce 96 lasgun']
+WEAPONS['cqc 63 crysknife'] = { en = 'CQC-63 CRYSKNIFE', zh_cn = 'CQC-63 晶刃匕', zh_tw = 'CQC-63 晶刃匕' }
+WEAPONS['cqc 63'] = WEAPONS['cqc 63 crysknife']
+WEAPONS['cqc63'] = WEAPONS['cqc 63 crysknife']
+WEAPONS['crysknife'] = WEAPONS['cqc 63 crysknife']
+WEAPONS['crysknife sting'] = WEAPONS['cqc 63 crysknife']
+WEAPONS['bom 30 stone burner'] = { en = 'BOM-30 STONE BURNER', zh_cn = 'BOM-30 石焚器', zh_tw = 'BOM-30 燃岩彈' }
+WEAPONS['bom 30'] = WEAPONS['bom 30 stone burner']
+WEAPONS['bom30'] = WEAPONS['bom 30 stone burner']
+WEAPONS['stone burner'] = WEAPONS['bom 30 stone burner']
+WEAPONS['stoneburner'] = WEAPONS['bom 30 stone burner']
+WEAPONS['carryable bomb sting'] = WEAPONS['bom 30 stone burner']
+WEAPON_FP['support:3:12'] = 'di 2 shield piercer'
 WEAPONS['portable hellbomb'] = { en = 'PORTABLE HELLBOMB', zh_cn = '便携式地狱火炸弹', zh_tw = '可攜式絕地彈' }
 WEAPONS['seaf squad'] = { en = 'SEAF SQUAD', zh_cn = '超级地球武装小队', zh_tw = 'SEAF小隊' }
 WEAPONS['medic backpack'] = { en = 'MEDIC BACKPACK', zh_cn = '医疗背包', zh_tw = '醫療背包' }
@@ -2153,7 +2172,7 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['plasmablaster'] = 'plas 45 epoch',
     ['energy weapon shark'] = '40 k meltagun',
     ['piercer rifle sting'] = 'di 2 shield piercer',
-    ['carryablebombsting'] = 'carryable bomb sting',
+    ['carryablebombsting'] = 'bom 30 stone burner',
     ['c4'] = 'b md c4 pack',
     ['remoteexplosives'] = 'b md c4 pack',
     ['minimissile'] = 'ms 11 solo silo',
@@ -3098,7 +3117,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.1.0',
+        mod_version = '1.1.1',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3124,7 +3143,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.1.0',
+        mod_version = '1.1.1',
     })
 end
 
@@ -4105,15 +4124,18 @@ function UTIL.classify_ribbon_weapon(weapon_info, raw_name)
     elseif string.find(wname, '哨戒', 1, true) or string.find(wname, '护卫犬', 1, true) or string.find(wname, '護衛犬', 1, true)
         or string.find(wname, '特斯拉塔', 1, true) or string.find(wname, '部署支架', 1, true) then
         res = 'sentry'
-    elseif string.find(wname, '近战', 1, true) or string.find(wname, '近戰', 1, true) then
+    elseif string.find(wname, '近战', 1, true) or string.find(wname, '近戰', 1, true)
+        or string.find(wname, '晶刃匕', 1, true) then
         res = 'melee'
     elseif string.find(wname, '爆炸桶', 1, true) or string.find(wname, '地狱火', 1, true) or string.find(wname, '地獄火', 1, true)
         or string.find(wname, '地雷', 1, true) or string.find(wname, '雷区', 1, true) or string.find(wname, '雷區', 1, true)
         or string.find(wname, '发射井', 1, true) or string.find(wname, '發射井', 1, true)
         or string.find(wname, '大炮', 1, true) or string.find(wname, '毒气喷口', 1, true) or string.find(wname, '毒氣噴口', 1, true)
-        or string.find(wname, '破盾器', 1, true) or string.find(wname, '穿盾彈', 1, true) then
+        or string.find(wname, '破盾器', 1, true) or string.find(wname, '穿盾彈', 1, true)
+        or string.find(wname, '石焚器', 1, true) or string.find(wname, '燃岩彈', 1, true) then
         res = 'demolition'
-    elseif string.find(wname, '等离子', 1, true) or string.find(wname, '電漿', 1, true) then
+    elseif string.find(wname, '等离子', 1, true) or string.find(wname, '電漿', 1, true)
+        or string.find(wname, '激光枪', 1, true) or string.find(wname, '雷射槍', 1, true) then
         res = 'energy'
     elseif string.find(wname, '矛枪', 1, true) or string.find(wname, '矛槍', 1, true)
         or string.find(wname, '快速侦察载具', 1, true) or string.find(wname, '快速偵察載具', 1, true) then
