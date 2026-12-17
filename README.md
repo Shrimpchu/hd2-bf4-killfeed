@@ -1,4 +1,4 @@
-# BF4 Kill Feedback (`v1.2.0`)
+# BF4 Kill Feedback (`v1.2.1`)
 
 [简体中文](#简体中文) | [English](#english)
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.1
+- **HELLLOG Local Player Death Tracking Fix**:
+  - Fixed `UTIL.on_entity_died()` only checking `ev.local_player` / `ev['local']` (which HD2 Data Hub does not populate on `entity_died` avatar payloads). Now caches `ST.local_avatar_id` from `D.player()` and matches `ev.entity_id == ST.local_avatar_id` while ignoring teammate avatar deaths.
+  - Added `0.50s` `UTIL.poll_local_player_life()` polling `D.player()` (`alive` / `life` / `health`) and `D.player_health()` transitions (`true -> false`), plus debounced `UTIL.record_local_death()` (`2.5s` cooldown + avatar ID deduplication) so each local death is recorded exactly once to HELLLOG JSONL/JSON.
+
 ## v1.2.0
 - **Reinforced Scout Strider Rocket-Pod Cook-Off Fix**:
   - Included `TYPE_HASH_ENEMY_NAMES` (such as `9076EEED17FCEE35` Reinforced Scout Strider, excluding structure `B3C9CDB79DC17937`) in `is_enemy_candidate()` and `UTIL.on_entity_killed()`, and relaxed `UTIL.on_entity_damaged()` from `ev.enemy == true` to `is_enemy_candidate(ev)` so unresolved Data Hub 0.7.5 enemy hashes are tracked across damage and death events.

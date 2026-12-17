@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.0).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.1).
 
 local M = {
     last_error = nil,
@@ -160,6 +160,11 @@ local ST = {
     recent_damaged_enemies = {},
     live_enemies = {},
     entity_poll_acc = 0,
+    player_poll_acc = 0,
+    local_avatar_id = nil,
+    local_player_alive = nil,
+    last_death_at = -10,
+    last_death_avatar_id = nil,
     burst_kills = {},
     recent_subparts = {},
     hub_070 = false,
@@ -2003,6 +2008,11 @@ function UTIL.reset_runtime()
     ST.recent_damaged_enemies = {}
     ST.live_enemies = {}
     ST.entity_poll_acc = 0
+    ST.player_poll_acc = 0
+    ST.local_avatar_id = nil
+    ST.local_player_alive = nil
+    ST.last_death_at = -10
+    ST.last_death_avatar_id = nil
     ST.burst_kills = {}
     ST.recent_subparts = {}
     ST.recent_ekills = {}
@@ -3322,7 +3332,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.2.0',
+        mod_version = '1.2.1',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3348,7 +3358,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.2.0',
+        mod_version = '1.2.1',
     })
 end
 
@@ -3442,6 +3452,71 @@ function UTIL.hl_record_death()
         t = t,
         type = 'death',
     })
+end
+
+function UTIL.record_local_death(avatar_id)
+    if not ST.in_mission then return end
+    if (ST.clock - ST.last_death_at) < 2.5 then return end
+    if avatar_id ~= nil and avatar_id == ST.last_death_avatar_id and (ST.clock - ST.last_death_at) < 10.0 then
+        return
+    end
+    ST.last_death_at = ST.clock
+    if avatar_id ~= nil then
+        ST.last_death_avatar_id = avatar_id
+    end
+    pcall(UTIL.hl_record_death)
+end
+
+function UTIL.poll_local_player_life(D)
+    if not ST.in_mission or ST.test_preview or not D then return end
+    local is_alive = nil
+    local avatar_id = nil
+    if type(D.player) == 'function' then
+        local ok_p, pl = pcall(D.player)
+        if ok_p and type(pl) == 'table' then
+            if type(pl.entity) == 'number' and pl.entity ~= 0 then
+                avatar_id = pl.entity
+                ST.local_avatar_id = pl.entity
+            end
+            if type(pl.position) == 'table' and type(pl.position.x) == 'number' then
+                ST.cached_player_pos_at = ST.clock
+                if not ST.cached_player_pos then
+                    ST.cached_player_pos = { x = pl.position.x, y = pl.position.y, z = pl.position.z or 0 }
+                else
+                    ST.cached_player_pos.x = pl.position.x
+                    ST.cached_player_pos.y = pl.position.y
+                    ST.cached_player_pos.z = pl.position.z or 0
+                end
+            end
+            if pl.alive ~= nil then
+                is_alive = (pl.alive == true)
+            elseif pl.life ~= nil then
+                is_alive = (pl.life ~= 'dead')
+            elseif type(pl.health) == 'number' then
+                is_alive = (pl.health > 0)
+            end
+        end
+    end
+    if is_alive == nil and type(D.player_health) == 'function' then
+        local ok_h, hp = pcall(D.player_health)
+        if ok_h and type(hp) == 'table' then
+            if hp.alive ~= nil then
+                is_alive = (hp.alive == true)
+            elseif hp.life ~= nil then
+                is_alive = (hp.life ~= 'dead')
+            elseif type(hp.current) == 'number' then
+                is_alive = (hp.current > 0)
+            elseif type(hp.health) == 'number' then
+                is_alive = (hp.health > 0)
+            end
+        end
+    end
+    if is_alive ~= nil then
+        if ST.local_player_alive == true and is_alive == false then
+            UTIL.record_local_death(avatar_id or ST.local_avatar_id)
+        end
+        ST.local_player_alive = is_alive
+    end
 end
 
 function UTIL.hl_record_hit(dmg)
@@ -3988,8 +4063,13 @@ end
 
 function UTIL.on_entity_died(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
-    if ev.avatar == true and (ev.local_player == true or ev['local'] == true) then
-        pcall(UTIL.hl_record_death)
+    if ev.avatar == true then
+        local eid = ev.entity_id or (type(ev.entity) == 'table' and ev.entity.id) or nil
+        local is_local = (ev.local_player == true or ev['local'] == true)
+            or (eid ~= nil and ST.local_avatar_id ~= nil and eid == ST.local_avatar_id)
+        if is_local then
+            UTIL.record_local_death(eid)
+        end
         return
     end
     local struct_key = classify_spawner_structure(ev)
@@ -6166,6 +6246,11 @@ function UTIL.step_update(D, dt)
     if ST.entity_poll_acc >= 0.20 then
         ST.entity_poll_acc = 0
         UTIL.poll_live_enemies(D)
+    end
+    ST.player_poll_acc = ST.player_poll_acc + dt
+    if ST.player_poll_acc >= 0.50 then
+        ST.player_poll_acc = 0
+        UTIL.poll_local_player_life(D)
     end
     ST.strat_poll_acc = ST.strat_poll_acc + dt
     if ST.strat_poll_acc >= 0.10 then
