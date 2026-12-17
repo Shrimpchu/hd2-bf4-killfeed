@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.0
+- **Reinforced Scout Strider Rocket-Pod Cook-Off Fix**:
+  - Included `TYPE_HASH_ENEMY_NAMES` (such as `9076EEED17FCEE35` Reinforced Scout Strider, excluding structure `B3C9CDB79DC17937`) in `is_enemy_candidate()` and `UTIL.on_entity_killed()`, and relaxed `UTIL.on_entity_damaged()` from `ev.enemy == true` to `is_enemy_candidate(ev)` so unresolved Data Hub 0.7.5 enemy hashes are tracked across damage and death events.
+  - Propagated `ST.last_dmg_weapon` and per-record weapon attribution into `UTIL.resolve_credit_enemy()`, cached `ST.last_held_weapon` on non-automated hits, and added it as a final fallback in `UTIL.resolve_weapon()` so shooting a Reinforced Scout Strider's mounted missiles to detonate it resolves the actual weapon and enemy name (`强化侦察纵步者` / `Reinforced Scout Strider`) instead of `[Primary] Hostile`.
+- **Mission Stratagem Ready Alerts (`bf4_kf_mission_strat_ready`, default `true`)**:
+  - Extended `UTIL.poll_stratagems()` with an explicit `loadout == false` mission stratagem whitelist covering Reinforce (`ReinforcementBeacon`, recharging after depletion), Resupply (`AmmoRack`, `AmmoRack_PresidentReward`), Hellbomb (`DropoffHellbomb`), Mission Portable Hellbomb Backpack (`MissionHellbombBackpack`, kept distinct from loadout `B-100 Portable Hellbomb` `HellbombBackpack`), and SEAF Artillery (`SEAF_Gun`).
+- **Stratagem Ready Icon-Color Categorization (`bf4_kf_strat_color_by_type`, default `true`)**:
+  - Added `PAT.strat_colors` and `UTIL.classify_stratagem_color()` to color the top-screen Stratagem Ready banner and cursor according to the stratagem's in-game icon category: Yellow `(255, 214, 72)` for Mission stratagems, Green `(102, 232, 128)` for Defensive (Mines, Sentries, Emplacements, Shield Relay, Tesla Tower), Blue `(105, 206, 255)` for Support/Supply (Backpacks, Guard Dogs, Support Weapons, Exosuits, Vehicles), and Red `(255, 92, 74)` for Offensive (Eagle, Buzzard, Orbital). Falls back to ice-cyan `(205, 244, 255)` when disabled.
+
 ## v1.1.1
 - Added full `en / zh_cn / zh_tw` localization (verified from live game strings), internal aliases, and BF4 Ribbon classifications for the **Desert Legionnaires** (*Dune* Collaboration Warbond, December 15, 2026):
   - `CE-96 Lasgun` (`CE-96 激光枪` / `CE-96 雷射槍`, `Energy Weapon` ribbon)

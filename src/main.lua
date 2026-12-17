@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.1.1).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.0).
 
 local M = {
     last_error = nil,
@@ -30,6 +30,8 @@ local CFG = {
     dot_sfx_enabled = true,
     ribbon_sfx_enabled = true,
     strat_ready_enabled = true,
+    mission_strat_ready_enabled = true,
+    strat_color_by_type = true,
     strat_scale = 1.0,
     strat_y_frac = 0.25,
     strat_anim_mult = 1.0,
@@ -144,6 +146,7 @@ local ST = {
     last_dmg_order = {},
     last_direct_hit_at = -10,
     last_held_hit_at = -10,
+    last_held_weapon = nil,
     last_auto_dmg_source = nil,
     last_auto_dmg_at = -10,
     last_self_dot_at = -10,
@@ -201,6 +204,10 @@ local PAT = {
     col_enemy = { 255, 62, 38 },
     col_total = { 245, 250, 255 },
     col_strat = { 205, 244, 255 },
+    col_strat_mission = { 255, 214, 72 },
+    col_strat_defensive = { 102, 232, 128 },
+    col_strat_support = { 105, 206, 255 },
+    col_strat_offensive = { 255, 92, 74 },
     col_headshot = { 255, 215, 95 },
     col_elite = { 175, 228, 255 },
     col_heavy = { 255, 194, 92 },
@@ -1982,6 +1989,7 @@ function UTIL.reset_runtime()
     ST.last_dmg_order = {}
     ST.last_direct_hit_at = -10
     ST.last_held_hit_at = -10
+    ST.last_held_weapon = nil
     ST.last_auto_dmg_source = nil
     ST.last_auto_dmg_at = -10
     ST.last_self_dot_at = -10
@@ -2254,6 +2262,197 @@ local STRATAGEM_INTERNAL_NAMES = {
     ['tankreloadat'] = 'tank reload at',
     ['tankreloadcanister'] = 'tank reload canister',
     ['jammedpinata'] = 'jammed pinata',
+}
+
+PAT.mission_strat_whitelist = {
+    ['reinforcementbeacon'] = true,
+    ['tutorial reinforcementbeacon'] = true,
+    ['tutorialreinforcementbeacon'] = true,
+    ['ammorack'] = true,
+    ['ammorack presidentreward'] = true,
+    ['ammorackpresidentreward'] = true,
+    ['resupply'] = true,
+    ['dropoffhellbomb'] = true,
+    ['hellbomb'] = true,
+    ['missionhellbombbackpack'] = true,
+    ['seaf gun'] = true,
+    ['seafgun'] = true,
+    ['seaf artillery'] = true,
+    ['seafartillery'] = true,
+}
+
+PAT.strat_colors = {
+    -- Offensive (Red): Eagles, Buzzard, Orbitals, Carpet Bomb / Nuke
+    ['eaglebomb'] = 'offensive',
+    ['eagleairstrike'] = 'offensive',
+    ['eaglestrafe'] = 'offensive',
+    ['eagleairstrikesmoke'] = 'offensive',
+    ['eagleclusterbombs'] = 'offensive',
+    ['eagleairstrikenapalm'] = 'offensive',
+    ['eagleairstrikegas'] = 'offensive',
+    ['eaglerocket'] = 'offensive',
+    ['eaglemissile'] = 'offensive',
+    ['eaglecas'] = 'offensive',
+    ['eagleflyby'] = 'offensive',
+    ['eaglerearm'] = 'offensive',
+    ['bombercarpetbomb'] = 'offensive',
+    ['bombergunpods'] = 'offensive',
+    ['bombernuke'] = 'offensive',
+    ['bombercarpetnapalm'] = 'offensive',
+    ['bombercarpetwasp'] = 'offensive',
+    ['bomberrearm'] = 'offensive',
+    ['bombercarpet500'] = 'offensive',
+    ['bombergas'] = 'offensive',
+    ['bombersmoke'] = 'offensive',
+    ['orbitalshot'] = 'offensive',
+    ['orbitalshell'] = 'offensive',
+    ['orbitalstrike'] = 'offensive',
+    ['orbitalbarrage'] = 'offensive',
+    ['orbitalwalkingbarrage'] = 'offensive',
+    ['orbitalwalkingbarragesmoke'] = 'offensive',
+    ['orbitallaser'] = 'offensive',
+    ['orbitalrailcannon'] = 'offensive',
+    ['orbitalnapalmbarrage'] = 'offensive',
+    ['orbitalgatlingbarrage'] = 'offensive',
+    ['orbitalgas'] = 'offensive',
+    ['orbitalstun'] = 'offensive',
+    ['orbitalsmoke'] = 'offensive',
+    ['orbitalilluminationflare'] = 'offensive',
+    ['orbitalconfetti'] = 'offensive',
+    ['carpetbomb'] = 'offensive',
+    ['nuke'] = 'offensive',
+    -- Defensive (Green): Sentries, Emplacements, Mines, Shield Relay
+    ['turretmachinegun'] = 'defensive',
+    ['turretmachinegungpmg'] = 'defensive',
+    ['turretautocannon'] = 'defensive',
+    ['turretrocket'] = 'defensive',
+    ['turretrocket presidentreward'] = 'defensive',
+    ['turretmortar'] = 'defensive',
+    ['turretmortar staticfield'] = 'defensive',
+    ['turretmortar gas'] = 'defensive',
+    ['turretflamethrower'] = 'defensive',
+    ['turretlasercannon'] = 'defensive',
+    ['turrettesla'] = 'defensive',
+    ['turretmanned'] = 'defensive',
+    ['turretmannedantitank'] = 'defensive',
+    ['cover grenade launcher'] = 'defensive',
+    ['energyshield'] = 'defensive',
+    ['minedeployer'] = 'defensive',
+    ['minedeployer incendiarymines'] = 'defensive',
+    ['minedeployer antitank'] = 'defensive',
+    ['minedeployer gasmines'] = 'defensive',
+    -- Support / Supply (Blue): Support Weapons, Loadout Backpacks & Drones, Vehicles & Exosuits
+    ['latoneshot'] = 'support',
+    ['latoneshot booster'] = 'support',
+    ['expendablenapalmlauncher'] = 'support',
+    ['expendablemassiverocketlauncher'] = 'support',
+    ['recoilless'] = 'support',
+    ['automaticcannon'] = 'support',
+    ['railgun'] = 'support',
+    ['fafmissilelauncher'] = 'support',
+    ['fafmissilelauncherhelghast'] = 'support',
+    ['laserguidedmissilelauncher'] = 'support',
+    ['air burst rocket launcher'] = 'support',
+    ['machinegun'] = 'support',
+    ['machinegun presidentreward'] = 'support',
+    ['lightmachinegun'] = 'support',
+    ['heavy mg'] = 'support',
+    ['minigun'] = 'support',
+    ['expendable machinegun'] = 'support',
+    ['sniper'] = 'support',
+    ['sniperrifleduo'] = 'support',
+    ['grenadelauncher'] = 'support',
+    ['beltfedgrenadelauncher'] = 'support',
+    ['grenadelaunchertactical'] = 'support',
+    ['flamethrower'] = 'support',
+    ['heavy flamethrower'] = 'support',
+    ['lasercannon'] = 'support',
+    ['laserrifleion'] = 'support',
+    ['laserpulsecannon'] = 'support',
+    ['arcthrower'] = 'support',
+    ['chem gun'] = 'support',
+    ['harpoon gun'] = 'support',
+    ['plasmablaster'] = 'support',
+    ['energy weapon shark'] = 'support',
+    ['piercer rifle sting'] = 'support',
+    ['carryablebombsting'] = 'support',
+    ['c4'] = 'support',
+    ['remoteexplosives'] = 'support',
+    ['minimissile'] = 'support',
+    ['melee flag'] = 'support',
+    ['melee chainsaw greatsword'] = 'support',
+    ['melee sledge hammer'] = 'support',
+    ['ammobackpack'] = 'support',
+    ['hellbombbackpack'] = 'support',
+    ['medicbackpack presidentreward'] = 'support',
+    ['jumppackbackpack'] = 'support',
+    ['jumppackbackpack presidentreward'] = 'support',
+    ['hoverpackbackpack'] = 'support',
+    ['displacementbackpack'] = 'support',
+    ['energyshieldbackpack'] = 'support',
+    ['ballisticshield'] = 'support',
+    ['directionalenergyshield'] = 'support',
+    ['dronemg'] = 'support',
+    ['drone laser rifle'] = 'support',
+    ['drone gasprojector'] = 'support',
+    ['drone stun'] = 'support',
+    ['drone flamethrower'] = 'support',
+    ['dropoffcombatwalker'] = 'support',
+    ['dropoffcombatwalker presidentreward'] = 'support',
+    ['dropoffcombatwalker autocannon'] = 'support',
+    ['dropoffcombatwalkerlumberer'] = 'support',
+    ['dropoffcombatwalker breacher'] = 'support',
+    ['dropofffrv'] = 'support',
+    ['dropofffrv gunner booster'] = 'support',
+    ['dropofffrv supply'] = 'support',
+    ['dropofffrv supply booster'] = 'support',
+    ['dropofffrv flamer'] = 'support',
+    ['dropofffrv flamer booster'] = 'support',
+    ['dropofftank'] = 'support',
+    ['dropofftankstorm'] = 'support',
+    -- Mission & Utility (Yellow)
+    ['missionhellbombbackpack'] = 'mission',
+    ['darkfluidbackpack'] = 'mission',
+    ['ammorack'] = 'mission',
+    ['ammorack presidentreward'] = 'mission',
+    ['healthpackrack'] = 'mission',
+    ['healthpackrack presidentreward'] = 'mission',
+    ['reinforcementbeacon'] = 'mission',
+    ['tutorial reinforcementbeacon'] = 'mission',
+    ['sosbeacon'] = 'mission',
+    ['dropoffhellbomb'] = 'mission',
+    ['seaf gun'] = 'mission',
+    ['dropoffseafsquad'] = 'mission',
+    ['prospectingdrill'] = 'mission',
+    ['dropoffpoisondrill'] = 'mission',
+    ['seismicprobe'] = 'mission',
+    ['mobilecommsrelay'] = 'mission',
+    ['raiseflag'] = 'mission',
+    ['raiseflag no clear area'] = 'mission',
+    ['shouldermountedcamera'] = 'mission',
+    ['spiresterilizer'] = 'mission',
+    ['scrambler'] = 'mission',
+    ['drillingcharge'] = 'mission',
+    ['datajack'] = 'mission',
+    ['bugthumper'] = 'mission',
+    ['tcs03thumper'] = 'mission',
+    ['callindestroyer'] = 'mission',
+    ['uploaddiscovery'] = 'mission',
+    ['carrydata'] = 'mission',
+    ['cyborgcarrydata'] = 'mission',
+    ['dropoffcargocontainer'] = 'mission',
+    ['dropoffspecialcargocontainer'] = 'mission',
+    ['extractionbeacon'] = 'mission',
+    ['emergencyextractionbeacon'] = 'mission',
+    ['immediateextractionbeacon'] = 'mission',
+    ['extract'] = 'mission',
+    ['tutorial extract'] = 'mission',
+    ['oilrigextract'] = 'mission',
+    ['dropoffbugplug'] = 'mission',
+    ['tankreloadhe'] = 'mission',
+    ['tankreloadat'] = 'mission',
+    ['tankreloadcanister'] = 'mission',
+    ['jammedpinata'] = 'mission',
 }
 
 local WEAPON_KEYS_DESC = {}
@@ -2763,6 +2962,9 @@ function UTIL.resolve_weapon(ev, D)
             return T('melee')
         end
         if held_slot_label then return held_slot_label end
+        if ST.last_held_weapon and (ST.clock - ST.last_held_hit_at) <= 3.0 then
+            return ST.last_held_weapon
+        end
         return T('primary')
     end
 
@@ -2779,6 +2981,9 @@ function UTIL.resolve_weapon(ev, D)
     end
     if ammo_slot_label then
         return ammo_slot_label
+    end
+    if ST.last_held_weapon and (ST.clock - ST.last_held_hit_at) <= 3.0 then
+        return ST.last_held_weapon
     end
 
     return T('primary')
@@ -3117,7 +3322,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.1.1',
+        mod_version = '1.2.0',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3143,7 +3348,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.1.1',
+        mod_version = '1.2.0',
     })
 end
 
@@ -3579,7 +3784,8 @@ local function is_enemy_candidate(ev)
     if type(ev) ~= 'table' or ev.avatar == true then return false end
     if ev.faction == 'helldivers' or ev.faction == 'super_earth' then return false end
     if ev.kind == 'structure' then return false end
-    local hash_known = type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] ~= nil
+    local hash_known = type(ev.type) == 'string'
+        and (TYPE_HASH_ENEMIES[ev.type] ~= nil or (TYPE_HASH_ENEMY_NAMES[ev.type] ~= nil and ev.type ~= 'B3C9CDB79DC17937'))
     local unresolved_sid = type(ev.semantic_id) == 'string'
         and string.find(ev.semantic_id, 'entity/v1/unresolved/', 1, true) == 1
     return hash_known or ev.enemy == true or ev.kind == 'enemy' or unresolved_sid
@@ -3623,18 +3829,32 @@ local function pick_enemy_candidate(list, ref_pos, max_r)
             end
         end
     end
-    return picked.ev
+    return picked.ev, picked.weapon
+end
+
+local function recover_credit_weapon(cand, rec_weapon, fallback_weapon)
+    if fallback_weapon then return fallback_weapon end
+    if type(cand) == 'table' then
+        local eid = cand.entity_id or (type(cand.victim) == 'table' and cand.victim.id) or (type(cand.entity) == 'table' and cand.entity.id)
+        if eid ~= nil then
+            local rec = ST.last_dmg_weapon[tostring(eid)]
+            if rec and rec.weapon and (ST.clock - rec.at) <= 20.0 then
+                return rec.weapon
+            end
+        end
+    end
+    return rec_weapon
 end
 
 function UTIL.resolve_credit_enemy(expired_ev, expired_weapon)
     local ref_pos = get_recent_ref_pos()
-    local cand = pick_enemy_candidate(ST.recent_uncredited_deaths, ref_pos, 26.0)
+    local cand, rec_w = pick_enemy_candidate(ST.recent_uncredited_deaths, ref_pos, 26.0)
     if cand then
-        return cand, expired_weapon
+        return cand, recover_credit_weapon(cand, rec_w, expired_weapon)
     end
-    cand = pick_enemy_candidate(ST.recent_vanished_enemies, ref_pos, 24.0)
+    cand, rec_w = pick_enemy_candidate(ST.recent_vanished_enemies, ref_pos, 24.0)
     if cand then
-        return cand, expired_weapon
+        return cand, recover_credit_weapon(cand, rec_w, expired_weapon)
     end
     for j = #ST.recent_subparts, 1, -1 do
         local rec = ST.recent_subparts[j]
@@ -3645,9 +3865,9 @@ function UTIL.resolve_credit_enemy(expired_ev, expired_weapon)
             table.remove(ST.recent_subparts, j)
         end
     end
-    cand = pick_enemy_candidate(ST.recent_damaged_enemies, ref_pos, 24.0)
+    cand, rec_w = pick_enemy_candidate(ST.recent_damaged_enemies, ref_pos, 24.0)
     if cand then
-        return cand, expired_weapon
+        return cand, recover_credit_weapon(cand, rec_w, expired_weapon)
     end
     return expired_ev, expired_weapon
 end
@@ -3812,7 +4032,8 @@ function UTIL.on_entity_killed(ev, D)
     end
     if ev.avatar == true or ev.kind == 'structure' then return end
     if ev.faction == 'helldivers' or ev.faction == 'super_earth' then return end
-    local hash_known = type(ev.type) == 'string' and TYPE_HASH_ENEMIES[ev.type] ~= nil
+    local hash_known = type(ev.type) == 'string'
+        and (TYPE_HASH_ENEMIES[ev.type] ~= nil or (TYPE_HASH_ENEMY_NAMES[ev.type] ~= nil and ev.type ~= 'B3C9CDB79DC17937'))
     local unresolved_sid = type(ev.semantic_id) == 'string'
         and string.find(ev.semantic_id, 'entity/v1/unresolved/', 1, true) == 1
     if unresolved_sid and ev.type and not hash_known and not TYPE_HASH_ENEMY_NAMES[ev.type] then
@@ -4294,6 +4515,7 @@ function UTIL.on_player_hit(ev, D)
                             ST.last_auto_dmg_at = ST.clock
                         else
                             saw_held = true
+                            ST.last_held_weapon = w
                             ST.last_held_hit_at = ST.clock
                         end
                     end
@@ -4325,6 +4547,7 @@ function UTIL.on_damage_dealt(ev, D)
                         ST.last_auto_dmg_source = w
                         ST.last_auto_dmg_at = ST.clock
                     else
+                        ST.last_held_weapon = w
                         ST.last_held_hit_at = ST.clock
                     end
                 end
@@ -4392,6 +4615,59 @@ function UTIL.lookup_stratagem_name(s, _D)
     return tostring(raw_name or T('stratagem'))
 end
 
+local function is_mission_strat_whitelisted(s)
+    if type(s) ~= 'table' or type(s.name) ~= 'string' or s.name == '' then
+        return false
+    end
+    local stripped = strip_source_prefixes(s.name)
+    local norm = UTIL.norm_str(stripped)
+    if norm == '' then return false end
+    return PAT.mission_strat_whitelist[norm] == true
+        or PAT.mission_strat_whitelist[string.gsub(norm, '%s+', '')] == true
+end
+
+function UTIL.classify_stratagem_color(s)
+    if not CFG.strat_color_by_type or type(s) ~= 'table' then
+        return PAT.col_strat
+    end
+    local cat = nil
+    local raw_name = (type(s.name) == 'string' and s.name ~= '') and s.name or nil
+    if raw_name then
+        local norm = UTIL.norm_str(strip_source_prefixes(raw_name))
+        if norm ~= '' then
+            local compact = string.gsub(norm, '%s+', '')
+            cat = PAT.strat_colors[norm] or PAT.strat_colors[compact]
+            if not cat then
+                if s.loadout == false then
+                    cat = 'mission'
+                elseif string.find(norm, 'eagle', 1, true)
+                    or string.find(norm, 'orbital', 1, true)
+                    or string.find(norm, 'bomber', 1, true)
+                    or string.find(norm, 'buzzard', 1, true) then
+                    cat = 'offensive'
+                elseif string.find(norm, 'turret', 1, true)
+                    or string.find(norm, 'sentry', 1, true)
+                    or string.find(norm, 'mine', 1, true)
+                    or string.find(norm, 'emplacement', 1, true)
+                    or string.find(norm, 'battlement', 1, true)
+                    or string.find(norm, 'tesla', 1, true)
+                    or string.find(norm, 'relay', 1, true) then
+                    cat = 'defensive'
+                else
+                    cat = 'support'
+                end
+            end
+        end
+    end
+    if not cat then
+        cat = (s.loadout == false) and 'mission' or 'support'
+    end
+    if cat == 'mission' then return PAT.col_strat_mission end
+    if cat == 'defensive' then return PAT.col_strat_defensive end
+    if cat == 'offensive' then return PAT.col_strat_offensive end
+    return PAT.col_strat_support
+end
+
 function UTIL.poll_stratagems(D)
     if not CFG.enabled or not CFG.strat_ready_enabled or not ST.in_mission or not D then
         return
@@ -4412,7 +4688,7 @@ function UTIL.poll_stratagems(D)
     local near_ready = false
     for i = 1, #local_p.stratagems do
         local s = local_p.stratagems[i]
-        if type(s) == 'table' and s.loadout == true then
+        if type(s) == 'table' and (s.loadout == true or (CFG.mission_strat_ready_enabled and is_mission_strat_whitelisted(s))) then
             local key = tostring(s.type or s.id or s.name or i)
             local left = tonumber(s.cooldown_left)
             if left ~= nil and left > 0 and left <= 7.0 then
@@ -4438,7 +4714,8 @@ function UTIL.poll_stratagems(D)
                     rec.on_cd = false
                     rec.last_sec = 0
                     local sname = UTIL.lookup_stratagem_name(s, D)
-                    UTIL.push_strat_ready(sname)
+                    local scol = UTIL.classify_stratagem_color(s)
+                    UTIL.push_strat_ready(sname, scol)
                     UTIL.play_sfx('strat_ready:1', 'strat', 1.0)
                 end
             end
@@ -4530,7 +4807,7 @@ end
 
 function UTIL.on_entity_damaged(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
-    if ev.local_attacker ~= true or ev.enemy ~= true then return end
+    if ev.local_attacker ~= true or not is_enemy_candidate(ev) then return end
     local eid = ev.entity_id or (type(ev.entity) == 'table' and ev.entity.id)
     if eid == nil then return end
     local hkey = tostring(eid)
@@ -4544,25 +4821,26 @@ function UTIL.on_entity_damaged(ev, D)
         ST.last_direct_melee_at = ST.clock
     end
 
+    local dmg_rec_entry = nil
     if not classify_subpart(ev) and not classify_spawner_structure(ev) and not ST.seen_kills[hkey] then
         local dpos = (type(ev.entity) == 'table' and ev.entity.pos) or ev.position
-        local replaced = false
         for i = #ST.recent_damaged_enemies, 1, -1 do
             if ST.recent_damaged_enemies[i].entity_id == eid then
-                ST.recent_damaged_enemies[i].ev = ev
-                ST.recent_damaged_enemies[i].pos = dpos
-                ST.recent_damaged_enemies[i].expires = ST.clock + 1.5
-                replaced = true
+                dmg_rec_entry = ST.recent_damaged_enemies[i]
+                dmg_rec_entry.ev = ev
+                dmg_rec_entry.pos = type(dpos) == 'table' and dpos or dmg_rec_entry.pos
+                dmg_rec_entry.expires = ST.clock + 1.5
                 break
             end
         end
-        if not replaced then
-            ST.recent_damaged_enemies[#ST.recent_damaged_enemies + 1] = {
+        if not dmg_rec_entry then
+            dmg_rec_entry = {
                 entity_id = eid,
                 ev = ev,
                 pos = type(dpos) == 'table' and dpos or nil,
                 expires = ST.clock + 1.5,
             }
+            ST.recent_damaged_enemies[#ST.recent_damaged_enemies + 1] = dmg_rec_entry
             if #ST.recent_damaged_enemies > 32 then
                 table.remove(ST.recent_damaged_enemies, 1)
             end
@@ -4579,6 +4857,13 @@ function UTIL.on_entity_damaged(ev, D)
             dmg_w = ammo_w or (ST.last_strike and ST.last_strike_ttl > 0 and UTIL.lookup_weapon_name(ST.last_strike)) or nil
         end
         if dmg_w then
+            if not is_automated_weapon(dmg_w) then
+                ST.last_held_weapon = dmg_w
+                ST.last_held_hit_at = ST.clock
+            end
+            if dmg_rec_entry then
+                dmg_rec_entry.weapon = dmg_w
+            end
             if not ST.last_dmg_weapon[hkey] then
                 ST.last_dmg_order[#ST.last_dmg_order + 1] = hkey
                 if #ST.last_dmg_order > 128 then
@@ -4813,6 +5098,11 @@ function UTIL.apply_option(key, val)
             ST.strat_cleared = true
             ST.strat_sig = ''
         end
+    elseif key == 'bf4_kf_mission_strat_ready' and type(val) == 'boolean' then
+        CFG.mission_strat_ready_enabled = val
+    elseif key == 'bf4_kf_strat_color_by_type' and type(val) == 'boolean' then
+        CFG.strat_color_by_type = val
+        ST.strat_sig = ''
     elseif key == 'bf4_kf_strat_scale' then
         local ssc = UTIL.parse_mult(val, 0.6, 1.6, 1.0)
         if ssc ~= CFG.strat_scale then
@@ -5097,6 +5387,28 @@ function UTIL.register_options(context)
                 type = 'toggle',
                 label = tr('Stratagem Ready Alert & SFX', '战备就绪提示与音效', '戰備就緒提示與音效'),
                 description = tr('Play 5s cooldown countdown SFX and show a top-screen ready banner when carried stratagems finish recharging.', '携带的战备冷却最后5秒播放倒数音效，就绪时在屏幕上方打印提示并播放就绪音效。', '攜帶的戰略配備冷卻最後5秒播放倒數音效，就緒時在螢幕上方列印提示並播放就緒音效。'),
+                default = true,
+            },
+        },
+        {
+            id = 'bf4_kf_mission_strat_ready',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'toggle',
+                label = tr('Mission Stratagem Ready Alert', '任务战备就绪提示', '任務戰略配備就緒提示'),
+                description = tr('Also alert for mission stratagems: Reinforce (after depletion), Resupply, Hellbomb, Mission Portable Hellbomb Backpack, and SEAF Artillery.', '同时为任务战备显示就绪提示与倒数音效：增援（耗尽后冷却）、重新补给、地狱火炸弹、任务地狱火背包、SEAF大炮。', '同時為任務戰略配備顯示就緒提示與倒數音效：增援（耗盡後冷卻）、重新補給、地獄火炸彈、任務地獄火背包、SEAF大砲。'),
+                default = true,
+            },
+        },
+        {
+            id = 'bf4_kf_strat_color_by_type',
+            spec = {
+                mod = mod_title,
+                mod_id = 'mods/local/bf4_killfeed',
+                type = 'toggle',
+                label = tr('Color Stratagem Alert by Type', '战备就绪文字按图标分色', '戰備就緒文字按圖示分色'),
+                description = tr('Color stratagem ready text by icon category: Yellow (Mission), Green (Mines/Sentries), Blue (Support/Backpacks), Red (Eagle/Orbital).', '按战备图标颜色显示就绪文字：任务类黄色、地雷/哨戒炮绿色、背包/支援武器/载具蓝色、飞鹰/轨道攻击红色。', '按戰略配備圖示顏色顯示就緒文字：任務類黃色、地雷/哨戒砲綠色、背包/支援武器/載具藍色、飛鷹/軌道攻擊紅色。'),
                 default = true,
             },
         },
@@ -5620,10 +5932,10 @@ function UTIL.draw_ribbon()
     ST.ribbon_cleared = false
 end
 
-function UTIL.push_strat_ready(sname)
+function UTIL.push_strat_ready(sname, scol)
     if not CFG.strat_ready_enabled then return end
     local full = string.format(T('strat_ready_fmt'), tostring(sname or T('stratagem')))
-    ST.strat_queue[#ST.strat_queue + 1] = { text = full }
+    ST.strat_queue[#ST.strat_queue + 1] = { text = full, color = scol or PAT.col_strat }
 end
 
 function UTIL.update_strat_ready(dt)
@@ -5638,6 +5950,7 @@ function UTIL.update_strat_ready(dt)
         local chars = UTIL.utf8_chars(nxt.text)
         ST.strat_active = {
             full = nxt.text,
+            color = nxt.color or PAT.col_strat,
             chars = chars,
             total_chars = #chars,
             revealed = 0,
@@ -5709,7 +6022,8 @@ function UTIL.draw_strat_ready()
     local typed = (act.revealed >= act.total_chars) and act.full or table.concat(act.chars, '', 1, act.revealed)
     local blink_on = (math.floor(ST.cursor_clock * 11) % 2) == 0
     local typing_active = (t >= 0.05 and t < 2.40) and ((act.revealed < act.total_chars) or (act.cursor_after > 0 and blink_on))
-    local sig = string.format('%s|%d|%d|%d|%.2f|%.3f|%s', act.full, act.revealed, alpha, typing_active and 1 or 0, sc, yf, CFG.crt_enabled and 'C1' or 'C0')
+    local col = (CFG.strat_color_by_type and act.color) or PAT.col_strat
+    local sig = string.format('%s|%d|%d|%d|%.2f|%.3f|%s|%d,%d,%d', act.full, act.revealed, alpha, typing_active and 1 or 0, sc, yf, CFG.crt_enabled and 'C1' or 'C0', col[1], col[2], col[3])
     if sig == ST.strat_sig and not ST.strat_cleared then
         return
     end
@@ -5726,15 +6040,15 @@ function UTIL.draw_strat_ready()
     local ty = cy - sz * 0.5
     local drawn_w = 0
     if #typed > 0 then
-        drawn_w = UTIL.draw_crt_text(cv, typed, tx, ty, sz, PAT.col_strat, alpha)
+        drawn_w = UTIL.draw_crt_text(cv, typed, tx, ty, sz, col, alpha)
     end
 
     if typing_active then
         local cur_x = tx + drawn_w + 3 * sc
         local cw = math.max(5, 7 * sc)
         local ch = sz + 1
-        cv:rect(cur_x - 2, ty - 1, cw + 4, ch + 2, UTIL.rgba(140, 225, 255, alpha * 0.35))
-        cv:rect(cur_x, ty, cw, ch, UTIL.rgba(238, 250, 255, alpha))
+        cv:rect(cur_x - 2, ty - 1, cw + 4, ch + 2, UTIL.rgba(col[1], col[2], col[3], alpha * 0.35))
+        cv:rect(cur_x, ty, cw, ch, UTIL.rgba(math.min(255, col[1] + 45), math.min(255, col[2] + 45), math.min(255, col[3] + 45), alpha))
     end
 
     cv:finish()
