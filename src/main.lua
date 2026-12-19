@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.1).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.2).
 
 local M = {
     last_error = nil,
@@ -1631,6 +1631,43 @@ function UTIL.drive_audio()
 
     local ast = type(A.status) == 'function' and select(2, pcall(A.status, ns)) or nil
     if ST.audio_stage == 2 then
+        if type(A.ready) == 'function' and ST.clock >= ST.audio_retry_at then
+            local ok_r, rdy, rdy_err = pcall(A.ready, ns, 'kill_body:1')
+            if ok_r and rdy == false and type(rdy_err) == 'string' then
+                local low_err = string.lower(rdy_err)
+                if string.find(low_err, 'restart', 1, true) or string.find(low_err, 'upload', 1, true) then
+                    ST.audio_all_ready = false
+                    ST.audio_retry_at = ST.clock + 2.0
+                    local reup = 0
+                    local function do_reup(key, payload)
+                        if type(payload) ~= 'string' then return end
+                        local ok_u, u_res = pcall(A.upload, ns, key, payload)
+                        if ok_u and u_res then reup = reup + 1 end
+                    end
+                    do_reup('hit:1', SFX_DATA.hit[1])
+                    for idx = 1, #SFX_DATA.kill_body do
+                        do_reup('kill_body:' .. tostring(idx), SFX_DATA.kill_body[idx])
+                    end
+                    for idx = 1, #SFX_DATA.kill_head do
+                        do_reup('kill_head:' .. tostring(idx), SFX_DATA.kill_head[idx])
+                    end
+                    if SFX_DATA.ribbon and SFX_DATA.ribbon[1] then
+                        do_reup('ribbon:1', SFX_DATA.ribbon[1])
+                    end
+                    if SFX_DATA.strat_cd and SFX_DATA.strat_cd[1] then
+                        do_reup('strat_cd:1', SFX_DATA.strat_cd[1])
+                    end
+                    if SFX_DATA.strat_ready and SFX_DATA.strat_ready[1] then
+                        do_reup('strat_ready:1', SFX_DATA.strat_ready[1])
+                    end
+                    if reup > 0 then
+                        ST.audio_total = reup
+                    end
+                    log_audio('audio host restarted; re-uploaded clips=' .. tostring(reup), true)
+                    return
+                end
+            end
+        end
         if type(ast) == 'table' and ST.audio_total > 0 and (tonumber(ast.ready) or 0) >= ST.audio_total then
             ST.audio_all_ready = true
         end
@@ -1738,14 +1775,16 @@ local function get_lang()
     if CFG.lang == 'zh_cn' or CFG.lang == 'zh_tw' or CFG.lang == 'en' then
         return CFG.lang
     end
-    local mdl = rawget(_G, 'MDL')
-    if type(mdl) == 'table' and type(mdl.i18n) == 'table' then
-        local code = tostring(mdl.i18n.code or ''):lower()
-        if string.find(code, 'tw', 1, true) or string.find(code, 'hk', 1, true) or string.find(code, 'hant', 1, true) then
-            return 'zh_tw'
-        end
-        if string.find(code, 'zh', 1, true) then
-            return 'zh_cn'
+    for _, gname in ipairs({ 'MDL3', 'MDL' }) do
+        local mdl = rawget(_G, gname)
+        if type(mdl) == 'table' and type(mdl.i18n) == 'table' then
+            local code = tostring(mdl.i18n.code or ''):lower()
+            if string.find(code, 'tw', 1, true) or string.find(code, 'hk', 1, true) or string.find(code, 'hant', 1, true) then
+                return 'zh_tw'
+            end
+            if string.find(code, 'zh', 1, true) then
+                return 'zh_cn'
+            end
         end
     end
     return 'en'
@@ -3332,7 +3371,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.2.1',
+        mod_version = '1.2.2',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3358,7 +3397,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.2.1',
+        mod_version = '1.2.2',
     })
 end
 
@@ -5258,7 +5297,7 @@ end
 
 function UTIL.register_options(context)
     local cand = rawget(_G, 'ModOptionsMenu')
-    if type(cand) ~= 'table' or cand.provider ~= 'MDL' then return end
+    if type(cand) ~= 'table' or type(cand.provider) ~= 'string' or string.sub(cand.provider, 1, 3) ~= 'MDL' then return end
     if type(cand.register_option) ~= 'function' or type(cand.get) ~= 'function' then return end
     if ST.menu_ref == cand then return end
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.2
+- **MDL3 3.6.0 (`3.6.0-dev.1`, HD2 Data Hub `0.7.5`) Adaptation**:
+  - Verified compatibility with MDL3.6 `Addon/9ba626afa44a3aa3.patch_0` (HD2 Data Hub `0.7.5`, byte-for-byte unchanged), `MDL3.gui` API 1, and `MDL3.audio` API 2.
+  - Relaxed `UTIL.register_options()` `ModOptionsMenu.provider` check to accept `'MDL*'`, including `'MDL'`, `'MDL3'`, and `'MDL3.6'`.
+  - Updated `get_lang()` to check `_G.MDL3.i18n` before falling back to `_G.MDL.i18n`.
+  - Added automatic 22-clip re-upload recovery in `UTIL.drive_audio()` when MDL3.6 reports an audio host restart (`audio host restarted; upload this asset again`).
+
 ## v1.2.1
 - **HELLLOG Local Player Death Tracking Fix**:
   - Fixed `UTIL.on_entity_died()` only checking `ev.local_player` / `ev['local']` (which HD2 Data Hub does not populate on `entity_died` avatar payloads). Now caches `ST.local_avatar_id` from `D.player()` and matches `ev.entity_id == ST.local_avatar_id` while ignoring teammate avatar deaths.
