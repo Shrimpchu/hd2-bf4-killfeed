@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.3
+- **Dragonroach `zh_cn` Localization Fix (Issue #1)**: Fixed `Dragonroach` Simplified Chinese name from `蟑龙` to `龙蟑` in `reference/lua_db.lua`.
+- **Weapon Attribution Accuracy & `SG-225 Breaker` Collision Fix (Issue #1)**:
+  - Tightened `WEAPON_FP['primary:16']` (`sg 225 breaker`) to `primary:16:7` and removed colliding mag-size-only entries (`primary:15`, `primary:20`, `primary:30`, `primary:8`, `primary:5`) that misidentified unrelated weapons.
+  - Added held-weapon entity learning (`ST.weapon_entity_names` + `learn_held_weapon_entity()`) from `kill_attributed` (`confidence == 'held'`), `player_hit`, and `player_damage_dealt`, checked before `WEAPON_FP` in `UTIL.resolve_ammo_weapon()`.
+  - Added `UTIL.patch_line_by_eid()` and `from_fp_guess` / `entity_id` line tracking so `kill_attributed` (`confidence == 'held'`) corrects fingerprint-guessed killfeed lines without overwriting automated sentry, orbital, eagle, explosion, or cook-off kills.
+- **Installation Docs (Issue #2)**: Updated `README.md` release zip name to `BF4_Kill_Feedback_v1.2.3.zip` and clarified that GitHub `Code -> Download ZIP` / `Source code (zip)` archives cannot be imported into Mod Managers.
+
 ## v1.2.2
 - **MDL3 3.6.0 (`3.6.0-dev.1`, HD2 Data Hub `0.7.5`) Adaptation**:
   - Verified compatibility with MDL3.6 `Addon/9ba626afa44a3aa3.patch_0` (HD2 Data Hub `0.7.5`, byte-for-byte unchanged), `MDL3.gui` API 1, and `MDL3.audio` API 2.

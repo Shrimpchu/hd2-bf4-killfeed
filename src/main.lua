@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.2).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.3).
 
 local M = {
     last_error = nil,
@@ -139,6 +139,9 @@ local ST = {
     ribbon_sig = '',
     ribbon_cleared = true,
     last_kill_was_fallback_melee = false,
+    last_kill_was_fp_guess = false,
+    weapon_entity_names = {},
+    ammo_cache_fp = false,
     active_exosuit = nil,
     headshot_marks = {},
     headshot_order = {},
@@ -719,13 +722,10 @@ local WEAPON_FP = {
     ['primary:10'] = 'r 40 sightliner',
     ['primary:100'] = 'flam 66 torcher',
     ['primary:12'] = 'r 40 k hot shot marksman rifle',
-    ['primary:15'] = 'jar 5 dominator',
-    ['primary:16'] = 'sg 225 breaker',
+    ['primary:16:7'] = 'sg 225 breaker',
     ['primary:2'] = 'dbs 2 double freedom',
-    ['primary:20'] = 'plas 1 scorcher',
     ['primary:25'] = 'r 63 diligence',
     ['primary:26'] = 'sg 225ie breaker incendiary',
-    ['primary:30'] = 'br 14 adjudicator',
     ['primary:32'] = 'ma5c assault rifle',
     ['primary:35'] = 'ar 61 tenderizer',
     ['primary:4'] = 'gl 15 evictor',
@@ -734,14 +734,12 @@ local WEAPON_FP = {
     ['primary:48'] = 'm7s smg',
     ['primary:49'] = 'vg 70 variable',
     ['primary:4:32'] = 'gl 15 evictor',
-    ['primary:5'] = 'r 36 eruptor',
     ['primary:50'] = 'mp 98 knight',
     ['primary:56'] = 'sta 52 assault rifle',
     ['primary:5:100'] = 'r 2124 constitution',
     ['primary:6'] = 'm90a shotgun',
     ['primary:60'] = 'ar 23c liberator concussive',
     ['primary:7'] = 'sg 97 sweeper',
-    ['primary:8'] = 'las 16 sickle',
     ['primary:8:60'] = 'r 6 deadeye',
     ['primary:9'] = 'plas 39 accelerator rifle',
     ['secondary:1'] = 'gp 20 ultimatum',
@@ -847,7 +845,7 @@ local ENEMIES = {
     { pat = 'hulk bruiser', tier = 'elite', en = 'HULK BRUISER', zh_cn = '巨型碾压者', zh_tw = '巨型殲滅者' },
     { pat = 'pyro trooper', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
     { pat = 'bile spewer', tier = 'elite', en = 'BILE SPEWER', zh_cn = '吐酸喷吐虫', zh_tw = '吐酸噴吐蟲' },
-    { pat = 'dragonroach', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '蟑龙', zh_tw = '龍蟑' },
+    { pat = 'dragonroach', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '龙蟑', zh_tw = '龍蟑' },
     { pat = 'war strider', tier = 'elite', en = 'WAR STRIDER', zh_cn = '战争纵步者', zh_tw = '戰爭闊步者' },
     { pat = 'bile titan', tier = 'heavy', en = 'BILE TITAN', zh_cn = '吐酸泰坦', zh_tw = '闊步蟲' },
     { pat = 'devastator', tier = 'elite', en = 'DEVASTATOR', zh_cn = '蹂躏者', zh_tw = '破壞者' },
@@ -2034,6 +2032,9 @@ function UTIL.reset_runtime()
     ST.last_direct_hit_at = -10
     ST.last_held_hit_at = -10
     ST.last_held_weapon = nil
+    ST.last_kill_was_fp_guess = false
+    ST.weapon_entity_names = {}
+    ST.ammo_cache_fp = false
     ST.last_auto_dmg_source = nil
     ST.last_auto_dmg_at = -10
     ST.last_self_dot_at = -10
@@ -2793,13 +2794,13 @@ end
 
 function UTIL.resolve_ammo_weapon(D)
     if (ST.clock - ST.ammo_cache_at) < 0.12 then
-        return ST.ammo_cache_w, ST.ammo_cache_slot
+        return ST.ammo_cache_w, ST.ammo_cache_slot, ST.ammo_cache_fp
     end
-    if not D or type(D.player_ammo) ~= 'function' then return nil, nil end
+    if not D or type(D.player_ammo) ~= 'function' then return nil, nil, false end
     local ok, ammo = pcall(D.player_ammo)
-    if not ok or type(ammo) ~= 'table' then return nil, nil end
+    if not ok or type(ammo) ~= 'table' then return nil, nil, false end
     local w = ammo.weapon or ammo
-    if type(w) ~= 'table' then return nil, nil end
+    if type(w) ~= 'table' then return nil, nil, false end
 
     local lang = get_lang()
     local found = UTIL.lookup_weapon_type(w.type) or UTIL.lookup_weapon_name(w.name or w.entity)
@@ -2807,7 +2808,17 @@ function UTIL.resolve_ammo_weapon(D)
         ST.ammo_cache_at = ST.clock
         ST.ammo_cache_w = found
         ST.ammo_cache_slot = nil
-        return found, nil
+        ST.ammo_cache_fp = false
+        return found, nil, false
+    end
+
+    if w.entity ~= nil and ST.weapon_entity_names[w.entity] then
+        local learned = ST.weapon_entity_names[w.entity]
+        ST.ammo_cache_at = ST.clock
+        ST.ammo_cache_w = learned
+        ST.ammo_cache_slot = nil
+        ST.ammo_cache_fp = false
+        return learned, nil, false
     end
 
     local slot_raw = string.lower(tostring(w.slot or w.category or ''))
@@ -2837,7 +2848,8 @@ function UTIL.resolve_ammo_weapon(D)
             ST.ammo_cache_at = ST.clock
             ST.ammo_cache_w = r
             ST.ammo_cache_slot = nil
-            return r, nil
+            ST.ammo_cache_fp = true
+            return r, nil, true
         end
     end
 
@@ -2849,7 +2861,8 @@ function UTIL.resolve_ammo_weapon(D)
     ST.ammo_cache_at = ST.clock
     ST.ammo_cache_w = nil
     ST.ammo_cache_slot = sl
-    return nil, sl
+    ST.ammo_cache_fp = true
+    return nil, sl, true
 end
 
 local function find_recent_zone_weapon(pos)
@@ -2896,6 +2909,7 @@ function UTIL.resolve_weapon(ev, D)
     local lang = get_lang()
     local is_avatar_kill = false
     ST.last_kill_was_fallback_melee = false
+    ST.last_kill_was_fp_guess = false
     local eid = type(ev) == 'table' and (ev.entity_id or (type(ev.victim) == 'table' and ev.victim.id) or (type(ev.entity) == 'table' and ev.entity.id)) or nil
     local dmg_rec = eid and ST.last_dmg_weapon[tostring(eid)] or nil
     if dmg_rec and (ST.clock - dmg_rec.at) > 20.0 then
@@ -3000,8 +3014,11 @@ function UTIL.resolve_weapon(ev, D)
         if dmg_rec and dmg_rec.weapon then
             return dmg_rec.weapon
         end
-        local held_w, held_slot_label = UTIL.resolve_ammo_weapon(D)
-        if held_w then return held_w end
+        local held_w, held_slot_label, held_is_fp = UTIL.resolve_ammo_weapon(D)
+        if held_w then
+            ST.last_kill_was_fp_guess = (held_is_fp == true)
+            return held_w
+        end
         if ST.last_strike and ST.last_strike_ttl > 0 then
             local sfound = UTIL.lookup_weapon_name(ST.last_strike)
             if sfound then return sfound end
@@ -3010,15 +3027,22 @@ function UTIL.resolve_weapon(ev, D)
             ST.last_kill_was_fallback_melee = true
             return T('melee')
         end
-        if held_slot_label then return held_slot_label end
+        if held_slot_label then
+            ST.last_kill_was_fp_guess = true
+            return held_slot_label
+        end
         if ST.last_held_weapon and (ST.clock - ST.last_held_hit_at) <= 3.0 then
             return ST.last_held_weapon
         end
+        ST.last_kill_was_fp_guess = true
         return T('primary')
     end
 
-    local ammo_w, ammo_slot_label = UTIL.resolve_ammo_weapon(D)
-    if ammo_w then return ammo_w end
+    local ammo_w, ammo_slot_label, ammo_is_fp = UTIL.resolve_ammo_weapon(D)
+    if ammo_w then
+        ST.last_kill_was_fp_guess = (ammo_is_fp == true)
+        return ammo_w
+    end
 
     if ST.last_strike and ST.last_strike_ttl > 0 then
         local sfound = UTIL.lookup_weapon_name(ST.last_strike)
@@ -3029,12 +3053,14 @@ function UTIL.resolve_weapon(ev, D)
         return dmg_rec.weapon
     end
     if ammo_slot_label then
+        ST.last_kill_was_fp_guess = true
         return ammo_slot_label
     end
     if ST.last_held_weapon and (ST.clock - ST.last_held_hit_at) <= 3.0 then
         return ST.last_held_weapon
     end
 
+    ST.last_kill_was_fp_guess = true
     return T('primary')
 end
 
@@ -3175,6 +3201,60 @@ function UTIL.patch_recent_weapon(weapon_name, count)
     try_list(ST.queue, true)
     if remaining > 0 then
         try_list(ST.lines, false)
+    end
+end
+
+local function learn_held_weapon_entity(D, wname)
+    if not wname or is_automated_weapon(wname) or not D or type(D.player_ammo) ~= 'function' then
+        return
+    end
+    local ok, ammo = pcall(D.player_ammo)
+    if not ok or type(ammo) ~= 'table' then return end
+    local w = ammo.weapon or ammo
+    if type(w) == 'table' and w.entity ~= nil then
+        ST.weapon_entity_names[w.entity] = wname
+        ST.ammo_cache_at = -10
+    end
+end
+
+function UTIL.patch_line_by_eid(eid, weapon_name)
+    if eid == nil or type(weapon_name) ~= 'string' or weapon_name == '' then return end
+    local function try_list(list)
+        for i = #list, 1, -1 do
+            local ln = list[i]
+            if ln.entity_id == eid and ln.from_fp_guess == true and ln.phase2 ~= nil
+               and (ST.clock - (ln.created_at or 0)) <= 1.50 then
+                ln.phase2 = UTIL.make_phase2(weapon_name, ln.phase2.enemy)
+                if ln.phase == 2 then
+                    ln.full = ln.phase2.full
+                    ln.chars = ln.phase2.chars
+                    ln.total_chars = #ln.chars
+                    ln.revealed = ln.total_chars
+                end
+                ln.from_fp_guess = false
+                ln.weapon_resolved_by_credit = true
+                local new_rid = UTIL.classify_ribbon_weapon(weapon_name, weapon_name)
+                if ln.ribbon_credited_id ~= new_rid then
+                    if ln.ribbon_credited_id and ST.ribbon_progress[ln.ribbon_credited_id] then
+                        ST.ribbon_progress[ln.ribbon_credited_id] = math.max(0, ST.ribbon_progress[ln.ribbon_credited_id] - 1)
+                    end
+                    if new_rid then
+                        local ok_r, credited_rid = pcall(UTIL.track_ribbon_kill, weapon_name, nil, weapon_name)
+                        if ok_r then
+                            ln.ribbon_credited_id = credited_rid
+                        end
+                    else
+                        ln.ribbon_credited_id = nil
+                    end
+                end
+                ST.feed_sig = ''
+                return true
+            end
+        end
+        return false
+    end
+    if not try_list(ST.queue) then
+        try_list(ST.lines)
     end
 end
 
@@ -3371,7 +3451,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.2.2',
+        mod_version = '1.2.3',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3397,7 +3477,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.2.2',
+        mod_version = '1.2.3',
     })
 end
 
@@ -3725,6 +3805,10 @@ function UTIL.emit_kill(ev, D, resolved_weapon_override)
             main_line.ribbon_credited_id = credited_id
             main_line.ribbon_fallback_melee = (resolved_weapon_override == nil) and ST.last_kill_was_fallback_melee
         end
+    end
+    if main_line then
+        main_line.from_fp_guess = (resolved_weapon_override == nil) and ST.last_kill_was_fp_guess
+        main_line.entity_id = type(ev) == 'table' and (ev.entity_id or (type(ev.victim) == 'table' and ev.victim.id)) or nil
     end
 end
 
@@ -4636,6 +4720,7 @@ function UTIL.on_player_hit(ev, D)
                             saw_held = true
                             ST.last_held_weapon = w
                             ST.last_held_hit_at = ST.clock
+                            learn_held_weapon_entity(D, w)
                         end
                     end
                 end
@@ -4668,6 +4753,7 @@ function UTIL.on_damage_dealt(ev, D)
                     else
                         ST.last_held_weapon = w
                         ST.last_held_hit_at = ST.clock
+                        learn_held_weapon_entity(D, w)
                     end
                 end
             end
@@ -5017,10 +5103,17 @@ function UTIL.on_kill_attributed(k, D)
     local v = type(k.victim) == 'table' and k.victim or nil
     local eid = k.victim_id or k.entity_id or (v and v.id) or (type(k.victim) ~= 'table' and k.victim or nil)
     if eid ~= nil and ST.seen_kills[tostring(eid)] then
-        if type(k.means) == 'table' and k.means.confidence ~= 'none' and k.means.confidence ~= 'held' then
+        if type(k.means) == 'table' and k.means.confidence ~= 'none' then
             local mw = UTIL.lookup_weapon_type(k.means.type) or UTIL.lookup_weapon_name(k.means.name)
             if mw then
-                UTIL.patch_recent_weapon(mw, 1)
+                if k.means.confidence ~= 'held' then
+                    UTIL.patch_recent_weapon(mw, 1)
+                else
+                    learn_held_weapon_entity(D, mw)
+                    if not k.killer_self and (ST.clock - ST.last_auto_dmg_at) > 1.2 then
+                        UTIL.patch_line_by_eid(eid, mw)
+                    end
+                end
             end
         end
         return
