@@ -511,7 +511,7 @@ local ENEMIES = {
     { pat = 'hulk bruiser', tier = 'elite', en = 'HULK BRUISER', zh_cn = '巨型碾压者', zh_tw = '巨型殲滅者' },
     { pat = 'pyro trooper', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
     { pat = 'bile spewer', tier = 'elite', en = 'BILE SPEWER', zh_cn = '吐酸喷吐虫', zh_tw = '吐酸噴吐蟲' },
-    { pat = 'dragonroach', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '龙蟑', zh_tw = '龍蟑' },
+    { pat = 'dragonroach', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '蟑龙', zh_tw = '龍蟑' },
     { pat = 'war strider', tier = 'elite', en = 'WAR STRIDER', zh_cn = '战争纵步者', zh_tw = '戰爭闊步者' },
     { pat = 'bile titan', tier = 'heavy', en = 'BILE TITAN', zh_cn = '吐酸泰坦', zh_tw = '闊步蟲' },
     { pat = 'devastator', tier = 'elite', en = 'DEVASTATOR', zh_cn = '蹂躏者', zh_tw = '破壞者' },

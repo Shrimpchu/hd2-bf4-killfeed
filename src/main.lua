@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.3).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.4).
 
 local M = {
     last_error = nil,
@@ -845,7 +845,7 @@ local ENEMIES = {
     { pat = 'hulk bruiser', tier = 'elite', en = 'HULK BRUISER', zh_cn = '巨型碾压者', zh_tw = '巨型殲滅者' },
     { pat = 'pyro trooper', tier = 'normal', en = 'PYRO TROOPER', zh_cn = '炙焰装甲兵', zh_tw = '焰火騎兵' },
     { pat = 'bile spewer', tier = 'elite', en = 'BILE SPEWER', zh_cn = '吐酸喷吐虫', zh_tw = '吐酸噴吐蟲' },
-    { pat = 'dragonroach', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '龙蟑', zh_tw = '龍蟑' },
+    { pat = 'dragonroach', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '蟑龙', zh_tw = '龍蟑' },
     { pat = 'war strider', tier = 'elite', en = 'WAR STRIDER', zh_cn = '战争纵步者', zh_tw = '戰爭闊步者' },
     { pat = 'bile titan', tier = 'heavy', en = 'BILE TITAN', zh_cn = '吐酸泰坦', zh_tw = '闊步蟲' },
     { pat = 'devastator', tier = 'elite', en = 'DEVASTATOR', zh_cn = '蹂躏者', zh_tw = '破壞者' },
@@ -1469,7 +1469,7 @@ local INTERNAL_ENEMIES = {
 
     -- Terminids
     { pat = 'hive lord', tier = 'heavy', en = 'HIVE LORD', zh_cn = '霸王虫', zh_tw = '霸王蟲' },
-    { pat = 'dragon', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '龙蟑', zh_tw = '龍蟑' },
+    { pat = 'dragon', tier = 'heavy', en = 'DRAGONROACH', zh_cn = '蟑龙', zh_tw = '龍蟑' },
     { pat = 'charger burrower', tier = 'heavy', en = 'RUPTURE CHARGER', zh_cn = '爆裂强袭虫', zh_tw = '裂破衝鋒蟲' },
     { pat = 'rupture charger', tier = 'heavy', en = 'RUPTURE CHARGER', zh_cn = '爆裂强袭虫', zh_tw = '裂破衝鋒蟲' },
     { pat = 'charger acid', tier = 'heavy', en = 'SPORE CHARGER', zh_cn = '孢子强袭虫', zh_tw = '孢子衝鋒蟲' },
@@ -3451,7 +3451,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.2.3',
+        mod_version = '1.2.4',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3477,7 +3477,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.2.3',
+        mod_version = '1.2.4',
     })
 end
 

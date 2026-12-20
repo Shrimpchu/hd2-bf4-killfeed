@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.4
+- **Dragonroach `zh_cn` Correction (Issue #1)**: Fixed `INTERNAL_ENEMIES` (`dragon`) and `ENEMIES` (`dragonroach`) to both use the official Simplified Chinese name `蟑龙` (reverting the accidental `龙蟑` change in `v1.2.3`).
+
 ## v1.2.3
 - **Dragonroach `zh_cn` Localization Fix (Issue #1)**: Fixed `Dragonroach` Simplified Chinese name from `蟑龙` to `龙蟑` in `reference/lua_db.lua`.
 - **Weapon Attribution Accuracy & `SG-225 Breaker` Collision Fix (Issue #1)**:
