@@ -63,6 +63,10 @@
   > **注意**：由于本 Mod 包含原生 `.gpu_resources` 勋带贴图，请务必通过 Mod 管理器部署后进入游戏测试；若在未部署状态下于 MDL 面板直接热启动，贴图将无法加载。
 - **卸载**：在 Mod 管理器中停用并重新部署即可。
 
+### 开源协议
+
+本项目采用 **MIT + NO CLAUDE License（MITNC-1.0 / `LicenseRef-MITNC-1.0`）** 授权，详情见 [LICENSE](LICENSE)。
+
 ---
 
 <a id="english"></a>
@@ -120,3 +124,7 @@ A Battlefield 4 multiplayer-style kill/score feed, 16 native GPU-textured BF4 Ri
 - **Installation**: Download `BF4_Kill_Feedback_v1.1.1.zip` from [Releases](../../releases), import it into your Mod Manager, select desired optional patches, and **Deploy**.
   > **Note**: Because this mod ships native `.gpu_resources` ribbon textures, it must be deployed through your Mod Manager rather than hot-started undeployed from the MDL library.
 - **Uninstall**: Disable the mod in your Mod Manager and re-deploy.
+
+### License
+
+This project is licensed under the **MIT + NO CLAUDE License (MITNC-1.0 / `LicenseRef-MITNC-1.0`)**. See [LICENSE](LICENSE) for details.
