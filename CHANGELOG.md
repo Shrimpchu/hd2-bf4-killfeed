@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.2.5
+- **Tank & Vehicle Kill Attribution Fix (Issue #1)**:
+  - Added HD2 Data Hub `0.7.5` vehicle/tank/exosuit/emplacement type hashes to `SOURCE_TYPE_NAMES` (excluding `085C1EDB038EC24E` which maps to `MG-206 Heavy Machine Gun`) and added `WEAPONS` aliases for `TD-220 Bastion MK XVI` (`Bastion MK XVI Heavy Cannon`, `Bastion MK XVI HMG`, `td220_bastion_mk_xvi_attach_tank_gun`, `oilrig_tank`) and `TD-110 Maelstrom` (`td110_maelstrom_slot_3/fired_explosive_40`, `lav_autocannon`).
+  - Expanded `CACHE.entity_filter.kinds` to `{ 'vehicle', 'emplacement', 'sentry', 'enemy', 'enemy_turret' }` (`max = 48`) so `poll_live_enemies()` detects mounted friendly vehicles and emplacements via proximity without extra IPC.
+  - Added `ST.mounted_vehicle_key` latching from `explosion`, `player_hit`, `player_damage_dealt`, and `player_kill_credited` events (`25s` TTL, cleared immediately on handheld ammo/heat delta), and guarded `UTIL.on_kill_attributed()` (`confidence == 'held'`) from overwriting vehicle kills or learning held primary weapons while mounted.
+  - Fixed a substring false positive in `UTIL.on_explosion()` where `fired_explosive_40` matched `'fire'` and was treated as an 18s DoT zone.
+- **Local-Only Bug Hole & Fabricator Attribution Fix (Issue #1)**:
+  - Updated `UTIL.on_bughole()` to reject `ev.local_player == false`, deduplicate by `entity_id`/`unit_id`, and require local causality when `ev.position` is present (nearby local explosion, active local `D.strikes()`, recent local aim impact + held hit, or closest player within `10m`).
+  - Tightened `UTIL.on_entity_died()` spawner structure fallback to require nearby local explosion, active local strike, or recent `ST.last_dmg_weapon` on that structure's `entity_id`.
+- **Gun-Butt (`F`-Key) Melee Kill Detection (Issue #1)**:
+  - Added `is_gunbutt_melee()` and prioritized `UTIL.has_melee_evidence()` before held-gun guesses in `UTIL.resolve_weapon()` so gun-butt kills display `[近战]` / `[近戰]` / `[MELEE]` (counting toward the Melee Ribbon) while equipped `CQC-*` melee weapons keep showing their specific weapon name.
+- **MDL3 / MDL3.6 Settings Page Chinese Localization (Issue #1)**:
+  - Expanded `detect_host_lang()` to read `_G.MDL3.ui`, `_G.MDL.ui`, `_G.MDL3.i18n`, `_G.MDL.i18n`, `{MDL3,MDL}.{config,cfg,settings}.ui`, and `_G.BingusTranslations.game_language`, normalizing `zh-hans`/`schinese`/`zh-hant`/`tchinese`.
+  - Updated `UTIL.register_options()` to pre-read `bf4_kf_lang` and register dynamic closure specs (`mod`, `label`, `description`, `choices[i]`) for live language switching, falling back cleanly to plain strings with preserved option values if the host menu rejects function values.
+
 ## v1.2.4
 - **Dragonroach `zh_cn` Correction (Issue #1)**: Fixed `INTERNAL_ENEMIES` (`dragon`) and `ENEMIES` (`dragonroach`) to both use the official Simplified Chinese name `蟑龙` (reverting the accidental `龙蟑` change in `v1.2.3`).
 

@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.4).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.5).
 
 local M = {
     last_error = nil,
@@ -143,6 +143,18 @@ local ST = {
     weapon_entity_names = {},
     ammo_cache_fp = false,
     active_exosuit = nil,
+    active_tank = nil,
+    mounted_vehicle_key = nil,
+    mounted_vehicle_at = -10,
+    mounted_from_prox = false,
+    prev_handheld_entity = nil,
+    prev_handheld_rounds = nil,
+    prev_handheld_mags = nil,
+    prev_handheld_heat = nil,
+    last_handheld_fire_at = -10,
+    last_firearm_src_hit_at = -10,
+    menu_uses_strings = false,
+    menu_last_lang = nil,
     headshot_marks = {},
     headshot_order = {},
     last_dmg_weapon = {},
@@ -201,7 +213,7 @@ local CACHE = {
     text_opt = {},
     text_opt_n = 0,
     sig_buf = {},
-    entity_filter = { kinds = { 'enemy', 'enemy_turret' }, max = 36, near = { x = 0, y = 0, z = 0 }, radius = 72 },
+    entity_filter = { kinds = { 'vehicle', 'emplacement', 'sentry', 'enemy', 'enemy_turret' }, max = 48, near = { x = 0, y = 0, z = 0 }, radius = 72 },
     entity_qx = nil,
     entity_qy = nil,
     entity_qz = nil,
@@ -1025,10 +1037,22 @@ WEAPONS['tank'] = WEAPONS['td 220 bastion mk xvi']
 WEAPONS['td220'] = WEAPONS['td 220 bastion mk xvi']
 WEAPONS['td220 bastion'] = WEAPONS['td 220 bastion mk xvi']
 WEAPONS['td220 bastion mk xvi'] = WEAPONS['td 220 bastion mk xvi']
+WEAPONS['bastion'] = WEAPONS['td 220 bastion mk xvi']
+WEAPONS['bastion mk xvi'] = WEAPONS['td 220 bastion mk xvi']
+WEAPONS['bastion mk xvi heavy cannon'] = WEAPONS['td 220 bastion mk xvi']
+WEAPONS['bastion mk xvi hmg'] = WEAPONS['td 220 bastion mk xvi']
+WEAPONS['td220 bastion mk xvi attach tank gun'] = WEAPONS['td 220 bastion mk xvi']
+WEAPONS['oilrig tank'] = WEAPONS['td 220 bastion mk xvi']
 WEAPONS['tank storm'] = WEAPONS['td 110 maelstrom']
 WEAPONS['td110'] = WEAPONS['td 110 maelstrom']
 WEAPONS['td110 maelstrom'] = WEAPONS['td 110 maelstrom']
 WEAPONS['td110 maelstrom slot 2'] = WEAPONS['td 110 maelstrom']
+WEAPONS['maelstrom'] = WEAPONS['td 110 maelstrom']
+WEAPONS['td110 maelstrom slot 3'] = WEAPONS['td 110 maelstrom']
+WEAPONS['td110 maelstrom slot 3 fired explosive 40'] = WEAPONS['td 110 maelstrom']
+WEAPONS['td110 maelstrom slot 3 fired ability'] = WEAPONS['td 110 maelstrom']
+WEAPONS['lav autocannon'] = WEAPONS['td 110 maelstrom']
+WEAPONS['m 102 fast recon vehicle'] = WEAPONS['m 102 gunner frv']
 
 WEAPONS['ar 23l liberator legacy'] = { en = 'AR-23L LIBERATOR LEGACY', zh_cn = 'AR-23L 解放者传承', zh_tw = 'AR-23L 解放者傳承' }
 WEAPONS['ar 23l'] = WEAPONS['ar 23l liberator legacy']
@@ -1351,6 +1375,28 @@ local SOURCE_TYPE_NAMES = {
     ['FCD8A6E67EAC635A'] = 'CQC-2 Saber', -- weapon
     ['FDE262593307CA2F'] = 'LAS-98 Laser Cannon', -- stratagem
     ['FE3B29B2CFA63F9B'] = 'GL-52 De-Escalator', -- weapon
+    ['16474112801385B6'] = 'TD-220 Bastion MK XVI', -- vehicle
+    ['1FA1F596769225C2'] = 'Bastion MK XVI Heavy Cannon', -- vehicle weapon
+    ['439F9E65C18567DA'] = 'Bastion MK XVI HMG', -- vehicle weapon
+    ['130574E0FFFE0058'] = 'TD-220 Bastion MK XVI', -- vehicle
+    ['B0C9FAF4AF8903F9'] = 'TD-110 Maelstrom', -- vehicle
+    ['D336BA1CAD16769F'] = 'TD-110 Maelstrom', -- vehicle weapon
+    ['CC21C7FFD3EBEFB9'] = 'M-102 Gunner FRV', -- vehicle
+    ['E9CD1D0D118886AF'] = 'M-103 Supply FRV', -- vehicle
+    ['9B2140378640432E'] = 'M-104 Incinerator FRV', -- vehicle
+    ['4DF41F84668D07FB'] = 'EXO-45 Patriot Exosuit', -- vehicle
+    ['2D85BFE3D8717FE5'] = 'EXO-49 Emancipator Exosuit', -- vehicle
+    ['444880F62CA7EAE8'] = 'EXO-51 Lumberer Exosuit', -- vehicle
+    ['35DBF54F016F3624'] = 'EXO-55 Breakthrough Exosuit', -- vehicle
+    ['DF51FE8D62F294BE'] = 'EXO-45 Patriot Exosuit', -- vehicle weapon
+    ['79E4B3D2DA5E45E3'] = 'EXO-45 Patriot Exosuit', -- vehicle weapon
+    ['08F6089289C83D22'] = 'EXO-49 Emancipator Exosuit', -- vehicle weapon
+    ['824B7E0C4C879EB5'] = 'EXO-49 Emancipator Exosuit', -- vehicle weapon
+    ['C2D449ECF7FACAB1'] = 'EXO-51 Lumberer Exosuit', -- vehicle weapon
+    ['E5F64DCC3BFE9DD1'] = 'EXO-51 Lumberer Exosuit', -- vehicle weapon
+    ['FF9878576A4C543B'] = 'EXO-55 Breakthrough Exosuit', -- vehicle weapon
+    ['7B2326F6FD9C8069'] = 'EXO-55 Breakthrough Exosuit', -- vehicle weapon
+    ['17C5D12D8D5DEE2C'] = 'E/MG-101 HMG Emplacement', -- emplacement
 }
 
 -- Unresolved enemy type hashes in HD2 Data Hub 0.7.5 (entity/v1/unresolved/<hash>)
@@ -1769,23 +1815,66 @@ local function get_hub()
     return nil
 end
 
-local function get_lang()
-    if CFG.lang == 'zh_cn' or CFG.lang == 'zh_tw' or CFG.lang == 'en' then
-        return CFG.lang
+local function norm_lang_code(v)
+    if type(v) ~= 'string' or v == '' then return nil end
+    local low = string.gsub(string.lower(v), '-', '_')
+    if low == 'auto' or low == 'system' or low == 'default' then return nil end
+    if string.find(low, 'tw', 1, true) or string.find(low, 'hk', 1, true)
+        or string.find(low, 'hant', 1, true) or string.find(low, 'tchinese', 1, true)
+        or string.find(low, 'traditional', 1, true) or low == 'tc' then
+        return 'zh_tw'
+    end
+    if string.find(low, 'zh', 1, true) or string.find(low, 'cn', 1, true)
+        or string.find(low, 'hans', 1, true) or string.find(low, 'schinese', 1, true)
+        or string.find(low, 'simplified', 1, true) or low == 'sc' then
+        return 'zh_cn'
+    end
+    if string.sub(low, 1, 2) == 'en' or string.find(low, 'english', 1, true) then
+        return 'en'
+    end
+    return nil
+end
+
+local function detect_host_lang()
+    for _, gname in ipairs({ 'MDL3', 'MDL' }) do
+        local mdl = rawget(_G, gname)
+        if type(mdl) == 'table' and type(mdl.ui) == 'table' then
+            local r = norm_lang_code(mdl.ui.language) or norm_lang_code(mdl.ui.language_code) or norm_lang_code(mdl.ui.lang)
+            if r then return r end
+        end
     end
     for _, gname in ipairs({ 'MDL3', 'MDL' }) do
         local mdl = rawget(_G, gname)
         if type(mdl) == 'table' and type(mdl.i18n) == 'table' then
-            local code = tostring(mdl.i18n.code or ''):lower()
-            if string.find(code, 'tw', 1, true) or string.find(code, 'hk', 1, true) or string.find(code, 'hant', 1, true) then
-                return 'zh_tw'
-            end
-            if string.find(code, 'zh', 1, true) then
-                return 'zh_cn'
+            local r = norm_lang_code(mdl.i18n.code) or norm_lang_code(mdl.i18n.language) or norm_lang_code(mdl.i18n.lang)
+            if r then return r end
+        end
+    end
+    for _, gname in ipairs({ 'MDL3', 'MDL' }) do
+        local mdl = rawget(_G, gname)
+        if type(mdl) == 'table' then
+            for _, cname in ipairs({ 'config', 'cfg', 'settings' }) do
+                local ct = mdl[cname]
+                if type(ct) == 'table' and type(ct.ui) == 'table' then
+                    local r = norm_lang_code(ct.ui.language) or norm_lang_code(ct.ui.language_code) or norm_lang_code(ct.ui.lang)
+                    if r then return r end
+                end
             end
         end
     end
+    local bt = rawget(_G, 'BingusTranslations')
+    if type(bt) == 'table' then
+        local r = norm_lang_code(bt.game_language) or norm_lang_code(bt.language) or norm_lang_code(bt.lang)
+        if r then return r end
+    end
     return 'en'
+end
+
+local function get_lang()
+    if CFG.lang == 'zh_cn' or CFG.lang == 'zh_tw' or CFG.lang == 'en' then
+        return CFG.lang
+    end
+    return detect_host_lang()
 end
 
 local function T(key)
@@ -2069,6 +2158,16 @@ function UTIL.reset_runtime()
     ST.ribbon_active = nil
     ST.ribbon_sig = ''
     ST.active_exosuit = nil
+    ST.active_tank = nil
+    ST.mounted_vehicle_key = nil
+    ST.mounted_vehicle_at = -10
+    ST.mounted_from_prox = false
+    ST.prev_handheld_entity = nil
+    ST.prev_handheld_rounds = nil
+    ST.prev_handheld_mags = nil
+    ST.prev_handheld_heat = nil
+    ST.last_handheld_fire_at = -10
+    ST.last_firearm_src_hit_at = -10
     ST.strat_cd = {}
     ST.strat_poll_acc = 0
     ST.strat_queue = {}
@@ -2134,6 +2233,123 @@ local function detect_exosuit_model(raw)
         return 'exo 55 breakthrough exosuit'
     end
     return nil
+end
+
+local function detect_vehicle_key(raw)
+    if type(raw) ~= 'string' or raw == '' then return nil end
+    local exo = detect_exosuit_model(raw)
+    if exo then return exo end
+    local n = UTIL.norm_str(raw)
+    if n == '' then return nil end
+    if string.find(n, 'td 110', 1, true) or string.find(n, 'td110', 1, true)
+        or string.find(n, 'maelstrom', 1, true) or string.find(n, 'tank storm', 1, true)
+        or string.find(n, 'dropofftankstorm', 1, true) or string.find(n, 'lav autocannon', 1, true) then
+        return 'td 110 maelstrom'
+    end
+    if string.find(n, 'td 220', 1, true) or string.find(n, 'td220', 1, true)
+        or string.find(n, 'bastion', 1, true) or string.find(n, 'oilrig tank', 1, true)
+        or string.find(n, 'dropofftank', 1, true) then
+        return 'td 220 bastion mk xvi'
+    end
+    if string.find(n, 'm 104', 1, true) or string.find(n, 'incinerator frv', 1, true) then
+        return 'm 104 incinerator frv'
+    end
+    if string.find(n, 'm 103', 1, true) or string.find(n, 'supply frv', 1, true) then
+        return 'm 103 supply frv'
+    end
+    if string.find(n, 'm 102', 1, true) or string.find(n, 'gunner frv', 1, true) or string.find(n, 'fast recon vehicle', 1, true) then
+        return 'm 102 gunner frv'
+    end
+    if string.find(n, 'e mg 101', 1, true) or string.find(n, 'hmg emplacement', 1, true) then
+        return 'e mg 101 hmg emplacement'
+    end
+    if string.find(n, 'e at 12', 1, true) or string.find(n, 'anti tank emplacement', 1, true) then
+        return 'e at 12 anti tank emplacement'
+    end
+    if string.find(n, 'e gl 21', 1, true) or string.find(n, 'grenadier battlement', 1, true) then
+        return 'e gl 21 grenadier battlement'
+    end
+    if string.find(n, 'annihilator', 1, true) or string.find(n, 'shredder', 1, true) or string.find(n, 'barrager', 1, true) then
+        return nil
+    end
+    if n == 'tank' or string.find(n, 'helldivers tank', 1, true) then
+        return ST.active_tank or 'td 220 bastion mk xvi'
+    end
+    return nil
+end
+
+local function latch_mounted_vehicle(w_or_raw, from_prox)
+    if type(w_or_raw) ~= 'string' or w_or_raw == '' then return end
+    local vkey = detect_vehicle_key(w_or_raw)
+    if not vkey then
+        if string.find(w_or_raw, '风暴漩涡', 1, true) or string.find(w_or_raw, '風暴渦旋', 1, true) then
+            vkey = 'td 110 maelstrom'
+        elseif string.find(w_or_raw, '堡垒', 1, true) or string.find(w_or_raw, '堡壘', 1, true) then
+            vkey = 'td 220 bastion mk xvi'
+        elseif string.find(w_or_raw, '外骨骼', 1, true) then
+            vkey = ST.active_exosuit or 'exosuit'
+        end
+    end
+    if vkey and WEAPONS[vkey] then
+        ST.mounted_vehicle_key = vkey
+        ST.mounted_vehicle_at = ST.clock
+        ST.mounted_from_prox = (from_prox == true)
+        if vkey == 'td 110 maelstrom' or vkey == 'td 220 bastion mk xvi' then
+            ST.active_tank = vkey
+        end
+    end
+end
+
+local function get_active_mounted_weapon(lang)
+    local vkey = ST.mounted_vehicle_key
+    if not vkey then return nil end
+    if ST.mounted_from_prox then
+        if (ST.clock - ST.mounted_vehicle_at) > 3.0 then
+            ST.mounted_vehicle_key = nil
+            ST.mounted_from_prox = false
+            return nil
+        end
+    elseif (ST.clock - ST.mounted_vehicle_at) > 25.0 then
+        ST.mounted_vehicle_key = nil
+        return nil
+    end
+    if (ST.clock - ST.last_handheld_fire_at) <= 0.45 or (ST.clock - ST.last_firearm_src_hit_at) <= 0.45 then
+        return nil
+    end
+    local entry = WEAPONS[vkey]
+    if not entry then return nil end
+    return entry[lang or get_lang()] or entry.en
+end
+
+local function track_handheld_ammo(w)
+    if type(w) ~= 'table' then return end
+    local ent_key = w.entity or w.slot or 'default'
+    local rds = tonumber(w.rounds)
+    local mgs = tonumber(w.mags)
+    local heat = (type(w.heat) == 'table' and tonumber(w.heat.value)) or nil
+    if ent_key == ST.prev_handheld_entity then
+        local fired = (rds ~= nil and ST.prev_handheld_rounds ~= nil and rds < ST.prev_handheld_rounds)
+            or (mgs ~= nil and ST.prev_handheld_mags ~= nil and mgs < ST.prev_handheld_mags)
+            or (heat ~= nil and ST.prev_handheld_heat ~= nil and heat > ST.prev_handheld_heat + 0.01)
+        if fired then
+            ST.last_handheld_fire_at = ST.clock
+            if ST.mounted_vehicle_key and not ST.mounted_from_prox then
+                ST.mounted_vehicle_key = nil
+            end
+        end
+    end
+    ST.prev_handheld_entity = ent_key
+    ST.prev_handheld_rounds = rds
+    ST.prev_handheld_mags = mgs
+    ST.prev_handheld_heat = heat
+end
+
+local function poll_handheld_ammo_delta(D)
+    if not D or type(D.player_ammo) ~= 'function' then return end
+    local ok, ammo = pcall(D.player_ammo)
+    if not ok or type(ammo) ~= 'table' then return end
+    local w = ammo.weapon or ammo
+    track_handheld_ammo(w)
 end
 
 local STRATAGEM_INTERNAL_NAMES = {
@@ -2801,6 +3017,7 @@ function UTIL.resolve_ammo_weapon(D)
     if not ok or type(ammo) ~= 'table' then return nil, nil, false end
     local w = ammo.weapon or ammo
     if type(w) ~= 'table' then return nil, nil, false end
+    track_handheld_ammo(w)
 
     local lang = get_lang()
     local found = UTIL.lookup_weapon_type(w.type) or UTIL.lookup_weapon_name(w.name or w.entity)
@@ -2905,6 +3122,30 @@ local function is_automated_weapon(w)
     return res
 end
 
+local function is_gunbutt_melee(ev, D, held_w)
+    if type(ev) ~= 'table' then return false end
+    if UTIL.is_melee_weapon_name(held_w) then return false end
+    if get_active_mounted_weapon(get_lang()) ~= nil then return false end
+    if (ST.clock - ST.last_non_dot_expl_at) <= 0.40 then return false end
+    poll_handheld_ammo_delta(D)
+    if (ST.clock - ST.last_firearm_src_hit_at) <= 0.25 then return false end
+    if (ST.clock - ST.last_handheld_fire_at) <= 0.25 then return false end
+    local vpos = ev.position or (type(ev.victim) == 'table' and ev.victim.pos)
+    if type(vpos) ~= 'table' or type(vpos.x) ~= 'number' then return false end
+    local ppos = ST.cached_player_pos
+    if D and type(D.player) == 'function' then
+        local ok_p, pl = pcall(D.player)
+        if ok_p and type(pl) == 'table' and type(pl.position) == 'table' and type(pl.position.x) == 'number' then
+            ppos = pl.position
+        end
+    end
+    if type(ppos) ~= 'table' or type(ppos.x) ~= 'number' then return false end
+    local dx = vpos.x - ppos.x
+    local dy = vpos.y - ppos.y
+    local dz = (vpos.z or 0) - (ppos.z or 0)
+    return (dx * dx + dy * dy + dz * dz) <= (3.6 * 3.6)
+end
+
 function UTIL.resolve_weapon(ev, D)
     local lang = get_lang()
     local is_avatar_kill = false
@@ -2975,6 +3216,26 @@ function UTIL.resolve_weapon(ev, D)
         end
         if ST.last_auto_dmg_source and (ST.clock - ST.last_auto_dmg_at) <= 1.2 and (ST.clock - ST.last_held_hit_at) > 0.45 then
             return ST.last_auto_dmg_source
+        end
+        -- Step 5.5: Active mounted vehicle/emplacement & gun-butt (F) melee before held-gun guess
+        if not is_delayed_cookoff then
+            poll_handheld_ammo_delta(D)
+            local mounted_w = get_active_mounted_weapon(lang)
+            if mounted_w then
+                return mounted_w
+            end
+            if is_avatar_kill then
+                local held_pre = UTIL.resolve_ammo_weapon(D)
+                if UTIL.has_melee_evidence(ev) then
+                    if UTIL.is_melee_weapon_name(held_pre) then
+                        return held_pre
+                    end
+                    return T('melee')
+                end
+                if is_gunbutt_melee(ev, D, held_pre) then
+                    return T('melee')
+                end
+            end
         end
         -- Step 6: Low-confidence ev.means ('held') when not delayed cook-off
         if type(ev.means) == 'table' and ev.means.confidence == 'held' and not is_delayed_cookoff then
@@ -3451,7 +3712,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.2.4',
+        mod_version = '1.2.5',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3477,7 +3738,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.2.4',
+        mod_version = '1.2.5',
     })
 end
 
@@ -3636,6 +3897,7 @@ function UTIL.poll_local_player_life(D)
         end
         ST.local_player_alive = is_alive
     end
+    poll_handheld_ammo_delta(D)
 end
 
 function UTIL.hl_record_hit(dmg)
@@ -4072,23 +4334,20 @@ end
 
 function UTIL.poll_live_enemies(D)
     if not ST.in_mission or not ST.hub_070 or not D or type(D.entities) ~= 'function' then return end
-    local near = get_recent_ref_pos()
-    if not near and type(D.player) == 'function' then
-        if (ST.clock - ST.cached_player_pos_at) >= 2.0 then
-            ST.cached_player_pos_at = ST.clock
-            local ok_p, pl = pcall(D.player)
-            if ok_p and type(pl) == 'table' and type(pl.position) == 'table' and type(pl.position.x) == 'number' then
-                if not ST.cached_player_pos then
-                    ST.cached_player_pos = { x = pl.position.x, y = pl.position.y, z = pl.position.z or 0 }
-                else
-                    ST.cached_player_pos.x = pl.position.x
-                    ST.cached_player_pos.y = pl.position.y
-                    ST.cached_player_pos.z = pl.position.z or 0
-                end
+    if type(D.player) == 'function' and (ST.clock - ST.cached_player_pos_at) >= 0.5 then
+        ST.cached_player_pos_at = ST.clock
+        local ok_p, pl = pcall(D.player)
+        if ok_p and type(pl) == 'table' and type(pl.position) == 'table' and type(pl.position.x) == 'number' then
+            if not ST.cached_player_pos then
+                ST.cached_player_pos = { x = pl.position.x, y = pl.position.y, z = pl.position.z or 0 }
+            else
+                ST.cached_player_pos.x = pl.position.x
+                ST.cached_player_pos.y = pl.position.y
+                ST.cached_player_pos.z = pl.position.z or 0
             end
         end
-        near = ST.cached_player_pos
     end
+    local near = get_recent_ref_pos() or ST.cached_player_pos
     local ok_e, list
     if near and type(near.x) == 'number' and type(near.y) == 'number' then
         local qx = math.floor(near.x * 0.0625 + 0.5) * 16
@@ -4118,23 +4377,49 @@ function UTIL.poll_live_enemies(D)
 
     local cur = {}
     local pool = ST.enemy_rec_pool
+    local ppos = ST.cached_player_pos
+    local best_vkey = nil
+    local best_vd2 = 1e18
     for i = 1, #list do
         local x = list[i]
         if type(x) == 'table' then
             local eobj = type(x.entity) == 'table' and x.entity or nil
             local eid = x.entity_id or x.id or (eobj and eobj.id)
                 or (type(x.entity) == 'number' and x.entity or nil)
-            if eid ~= nil and x.faction ~= 'helldivers' and x.faction ~= 'super_earth' then
-                local pos = x.position or (eobj and eobj.pos)
+            local pos = x.position or (eobj and eobj.pos)
+            local dname = x.display_name or x.name or (eobj and (eobj.display_name or eobj.name))
+            local sid = x.semantic_id or (eobj and eobj.semantic_id)
+            local etype = x.type or (eobj and eobj.type)
+            local kind = x.kind
+            local fac = x.faction
+            local is_enemy_fac = (fac == 'terminids' or fac == 'automatons' or fac == 'illuminate')
+            if not is_enemy_fac and ppos and type(pos) == 'table' and type(pos.x) == 'number' then
+                local vkey = detect_vehicle_key(dname)
+                    or detect_vehicle_key(sid)
+                    or (etype and detect_vehicle_key(SOURCE_TYPE_NAMES[tostring(etype)]))
+                if not vkey and (kind == 'vehicle' or kind == 'emplacement') then
+                    vkey = detect_vehicle_key(x.name or '')
+                end
+                if vkey then
+                    local max_r = (kind == 'emplacement' or string.sub(vkey, 1, 2) == 'e ') and 2.4 or 4.5
+                    local d2 = pos_dist2(ppos, pos)
+                    if d2 <= (max_r * max_r) and d2 < best_vd2 then
+                        best_vd2 = d2
+                        best_vkey = vkey
+                    end
+                end
+            end
+            if eid ~= nil and fac ~= 'helldivers' and fac ~= 'super_earth'
+               and kind ~= 'vehicle' and kind ~= 'emplacement' and kind ~= 'sentry' then
                 local rec = (#pool > 0) and table.remove(pool) or {}
                 rec.entity_id = eid
-                rec.display_name = x.display_name or x.name or (eobj and (eobj.display_name or eobj.name))
+                rec.display_name = dname
                 rec.name = x.name or (eobj and eobj.name)
-                rec.semantic_id = x.semantic_id or (eobj and eobj.semantic_id)
-                rec.type = x.type or (eobj and eobj.type)
-                rec.kind = x.kind
+                rec.semantic_id = sid
+                rec.type = etype
+                rec.kind = kind
                 rec.enemy = true
-                rec.faction = x.faction
+                rec.faction = fac
                 rec.seen_at = ST.clock
                 if type(pos) == 'table' and type(pos.x) == 'number' then
                     rec.has_pos = true
@@ -4147,6 +4432,12 @@ function UTIL.poll_live_enemies(D)
                 cur[tostring(eid)] = rec
             end
         end
+    end
+    if best_vkey then
+        latch_mounted_vehicle(best_vkey, true)
+    elseif ST.mounted_from_prox and ST.cached_player_pos and (ST.clock - ST.cached_player_pos_at) <= 1.0 then
+        ST.mounted_vehicle_key = nil
+        ST.mounted_from_prox = false
     end
 
     for key, prev in pairs(ST.live_enemies) do
@@ -4200,9 +4491,30 @@ function UTIL.on_entity_died(ev, D)
         if ev.local_killer == true then
             UTIL.emit_structure_destroyed(ev, struct_key)
         elseif ev.killer_peer == nil and type(ev.position) == 'table' then
-            local expl_ok = ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.0 and pos_dist2(ev.position, ST.last_expl_pos) <= (22.0 * 22.0)
-            local aim_ok = ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 1.0 and (ST.clock - ST.last_any_hit_at) <= 1.0 and pos_dist2(ev.position, ST.last_aim_impact) <= (15.0 * 15.0)
-            if expl_ok or aim_ok then
+            local expl_ok = ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.5 and pos_dist2(ev.position, ST.last_expl_pos) <= (20.0 * 20.0)
+            local strike_ok = false
+            if not expl_ok and D and type(D.strikes) == 'function' then
+                local ok_s, strikes = pcall(D.strikes)
+                if ok_s and type(strikes) == 'table' then
+                    for i = 1, #strikes do
+                        local s = strikes[i]
+                        if type(s) == 'table' and (s.local_player == true or s.is_local == true or s.owner_local == true)
+                           and type(s.position) == 'table' and pos_dist2(ev.position, s.position) <= (30.0 * 30.0) then
+                            strike_ok = true
+                            break
+                        end
+                    end
+                end
+            end
+            local dmg_ok = false
+            if ev.entity_id ~= nil then
+                local drec = ST.last_dmg_weapon[tostring(ev.entity_id)]
+                if drec and (ST.clock - drec.at) <= 1.5 then
+                    dmg_ok = true
+                end
+            end
+            local aim_ok = dmg_ok and ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 0.45 and pos_dist2(ev.position, ST.last_aim_impact) <= (10.0 * 10.0)
+            if expl_ok or strike_ok or aim_ok then
                 UTIL.emit_structure_destroyed(ev, struct_key)
             end
         end
@@ -4332,6 +4644,10 @@ function UTIL.on_kill_credited(ev, D)
                 UTIL.learn_source_type(s.type, s.name)
                 local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
                 if w then
+                    local rid = UTIL.classify_ribbon_weapon(w, s.name)
+                    if rid == 'mbt' or rid == 'exosuit' then
+                        latch_mounted_vehicle(w, false)
+                    end
                     if (tonumber(s.kills) or 1) > 0 then
                         chosen_src = s
                         chosen_weapon = w
@@ -4399,8 +4715,79 @@ function UTIL.on_kill_credited(ev, D)
     end
 end
 
-function UTIL.on_bughole(ev)
+function UTIL.on_bughole(ev, D)
     if not CFG.enabled or not ST.in_mission then return end
+    if type(ev) == 'table' then
+        if ev.local_player == false then return end
+        local bhid = ev.entity_id or ev.unit_id
+        if bhid ~= nil then
+            local bkey = 'bh:' .. tostring(bhid)
+            if ST.seen_kills[bkey] then return end
+            ST.seen_kills[bkey] = true
+            ST.seen_kill_order[#ST.seen_kill_order + 1] = bkey
+            if #ST.seen_kill_order > 256 then
+                local old = table.remove(ST.seen_kill_order, 1)
+                ST.seen_kills[old] = nil
+            end
+        end
+        if type(ev.position) == 'table' and type(ev.position.x) == 'number' and ev.local_player ~= true then
+            local ok_local = false
+            if ST.last_expl_pos and (ST.clock - (ST.last_expl_pos.at or -10)) <= 1.8
+               and pos_dist2(ev.position, ST.last_expl_pos) <= (20.0 * 20.0) then
+                ok_local = true
+            end
+            if not ok_local and D and type(D.strikes) == 'function' then
+                local ok_s, strikes = pcall(D.strikes)
+                if ok_s and type(strikes) == 'table' then
+                    for i = 1, #strikes do
+                        local s = strikes[i]
+                        if type(s) == 'table' and (s.local_player == true or s.is_local == true or s.owner_local == true)
+                           and type(s.position) == 'table' and pos_dist2(ev.position, s.position) <= (30.0 * 30.0) then
+                            ok_local = true
+                            break
+                        end
+                    end
+                end
+            end
+            if not ok_local and ST.last_aim_impact and (ST.clock - (ST.last_aim_impact.at or -10)) <= 0.75
+               and (ST.clock - ST.last_held_hit_at) <= 0.75
+               and pos_dist2(ev.position, ST.last_aim_impact) <= (12.0 * 12.0) then
+                ok_local = true
+            end
+            if not ok_local then
+                local ppos = ST.cached_player_pos
+                if D and type(D.player) == 'function' then
+                    local ok_p, pl = pcall(D.player)
+                    if ok_p and type(pl) == 'table' and type(pl.position) == 'table' and type(pl.position.x) == 'number' then
+                        ppos = pl.position
+                    end
+                end
+                if type(ppos) == 'table' and type(ppos.x) == 'number' then
+                    local my_d2 = pos_dist2(ev.position, ppos)
+                    if my_d2 <= (10.0 * 10.0) then
+                        local mate_closer = false
+                        if D and type(D.players) == 'function' then
+                            local ok_ps, ps = pcall(D.players)
+                            if ok_ps and type(ps) == 'table' then
+                                for i = 1, #ps do
+                                    local p = ps[i]
+                                    if type(p) == 'table' and p.is_local ~= true and p.local_player ~= true
+                                       and type(p.position) == 'table' and pos_dist2(ev.position, p.position) < my_d2 then
+                                        mate_closer = true
+                                        break
+                                    end
+                                end
+                            end
+                        end
+                        if not mate_closer then
+                            ok_local = true
+                        end
+                    end
+                end
+            end
+            if not ok_local then return end
+        end
+    end
     UTIL.push_line(T('nest_destroyed'), 150, true, { 255, 205, 96 }, nil)
     pcall(UTIL.hl_record_structure, 'nest_destroyed')
     pcall(UTIL.track_ribbon_progress, 'mcom')
@@ -4717,6 +5104,12 @@ function UTIL.on_player_hit(ev, D)
                             ST.last_auto_dmg_source = w
                             ST.last_auto_dmg_at = ST.clock
                         else
+                            local rid = UTIL.classify_ribbon_weapon(w, s.name)
+                            if rid == 'mbt' or rid == 'exosuit' then
+                                latch_mounted_vehicle(w, false)
+                            elseif not UTIL.is_melee_weapon_name(w) then
+                                ST.last_firearm_src_hit_at = ST.clock
+                            end
                             saw_held = true
                             ST.last_held_weapon = w
                             ST.last_held_hit_at = ST.clock
@@ -4751,6 +5144,12 @@ function UTIL.on_damage_dealt(ev, D)
                         ST.last_auto_dmg_source = w
                         ST.last_auto_dmg_at = ST.clock
                     else
+                        local rid = UTIL.classify_ribbon_weapon(w, s.name)
+                        if rid == 'mbt' or rid == 'exosuit' then
+                            latch_mounted_vehicle(w, false)
+                        elseif not UTIL.is_melee_weapon_name(w) then
+                            ST.last_firearm_src_hit_at = ST.clock
+                        end
                         ST.last_held_weapon = w
                         ST.last_held_hit_at = ST.clock
                         learn_held_weapon_entity(D, w)
@@ -4939,6 +5338,12 @@ function UTIL.on_strike(ev)
         if exo_key then
             ST.active_exosuit = exo_key
         end
+        local sn = UTIL.norm_str(sname)
+        if string.find(sn, 'dropofftankstorm', 1, true) then
+            ST.active_tank = 'td 110 maelstrom'
+        elseif string.find(sn, 'dropofftank', 1, true) then
+            ST.active_tank = 'td 220 bastion mk xvi'
+        end
     end
 end
 
@@ -4960,12 +5365,17 @@ function UTIL.on_explosion(ev)
         end
     end
     if not wname then return end
-    local is_dot = string.find(raw_tag, 'gas', 1, true) ~= nil
-        or string.find(raw_tag, 'incendiary', 1, true) ~= nil
-        or string.find(raw_tag, 'napalm', 1, true) ~= nil
-        or string.find(raw_tag, 'fire', 1, true) ~= nil
-        or string.find(raw_tag, 'sterilizer', 1, true) ~= nil
-        or string.find(raw_tag, 'flam', 1, true) ~= nil
+    local expl_rid = UTIL.classify_ribbon_weapon(wname, raw_tag)
+    if expl_rid == 'mbt' or expl_rid == 'exosuit' then
+        latch_mounted_vehicle(wname, false)
+    end
+    local dot_tag = string.gsub(raw_tag, 'fired[%w_]*', ' ')
+    local is_dot = string.find(dot_tag, 'gas', 1, true) ~= nil
+        or string.find(dot_tag, 'incendiary', 1, true) ~= nil
+        or string.find(dot_tag, 'napalm', 1, true) ~= nil
+        or string.find(dot_tag, 'sterilizer', 1, true) ~= nil
+        or string.find(dot_tag, 'flam', 1, true) ~= nil
+        or string.find(' ' .. string.gsub(dot_tag, '[^a-z0-9]+', ' ') .. ' ', ' fire ', 1, true) ~= nil
     local pos = type(ev.position) == 'table' and ev.position or nil
     if pos and type(pos.x) == 'number' and type(pos.y) == 'number' then
         ST.last_expl_pos = { x = pos.x, y = pos.y, z = pos.z or 0, at = ST.clock }
@@ -5108,7 +5518,7 @@ function UTIL.on_kill_attributed(k, D)
             if mw then
                 if k.means.confidence ~= 'held' then
                     UTIL.patch_recent_weapon(mw, 1)
-                else
+                elseif get_active_mounted_weapon(get_lang()) == nil then
                     learn_held_weapon_entity(D, mw)
                     if not k.killer_self and (ST.clock - ST.last_auto_dmg_at) > 1.2 then
                         UTIL.patch_line_by_eid(eid, mw)
@@ -5381,6 +5791,9 @@ function UTIL.sync_options(context)
                 UTIL.apply_option(id, v)
             end
         end
+        if ST.menu_uses_strings and ST.menu_ref and get_lang() ~= ST.menu_last_lang then
+            UTIL.register_options(context, true)
+        end
     elseif type(context) == 'table' and type(context.settings) == 'table' then
         for k, v in pairs(context.settings) do
             UTIL.apply_option(k, v)
@@ -5388,20 +5801,42 @@ function UTIL.sync_options(context)
     end
 end
 
-function UTIL.register_options(context)
+function UTIL.register_options(context, force_refresh)
     local cand = rawget(_G, 'ModOptionsMenu')
     if type(cand) ~= 'table' or type(cand.provider) ~= 'string' or string.sub(cand.provider, 1, 3) ~= 'MDL' then return end
     if type(cand.register_option) ~= 'function' or type(cand.get) ~= 'function' then return end
-    if ST.menu_ref == cand then return end
+    if ST.menu_ref == cand and not force_refresh then return end
+
+    local ok_lang, saved_lang = pcall(cand.get, 'bf4_kf_lang')
+    if ok_lang and saved_lang ~= nil then
+        UTIL.apply_option('bf4_kf_lang', saved_lang)
+    end
 
     ST.menu_ref = cand
-    ST.opt_ids = {}
+    if not force_refresh then
+        ST.opt_ids = {}
+        ST.menu_uses_strings = false
+    end
 
-    local function tr(en_s, cn_s, tw_s)
+    local function tr_now(en_s, cn_s, tw_s)
         local l = get_lang()
         if l == 'zh_cn' then return cn_s end
         if l == 'zh_tw' then return tw_s end
         return en_s
+    end
+    local function tr(en_s, cn_s, tw_s)
+        return { en_s, cn_s, tw_s }
+    end
+    local function eval_tr(t)
+        if type(t) == 'table' then
+            return tr_now(t[1], t[2], t[3])
+        end
+        return t
+    end
+    local function fn_tr(t)
+        return function()
+            return tr_now(t[1], t[2], t[3])
+        end
     end
     local mod_title = tr('BF4 Kill Feedback', 'BF4 击杀反馈', 'BF4 擊殺回饋')
 
@@ -5754,9 +6189,46 @@ function UTIL.register_options(context)
         },
     }
 
+    local function build_spec(raw_spec, use_fn, keep_val)
+        local sp = {}
+        for k, v in pairs(raw_spec) do
+            if k == 'mod' or k == 'label' or k == 'description' then
+                sp[k] = use_fn and fn_tr(v) or eval_tr(v)
+            elseif k == 'choices' and type(v) == 'table' then
+                local ch = {}
+                for i = 1, #v do
+                    ch[i] = use_fn and fn_tr(v[i]) or eval_tr(v[i])
+                end
+                sp[k] = ch
+            else
+                sp[k] = v
+            end
+        end
+        if keep_val ~= nil then
+            sp.default = keep_val
+        end
+        return sp
+    end
+
     for _, d in ipairs(defs) do
-        local ok, accepted = pcall(cand.register_option, d.id, d.spec)
-        if ok and accepted ~= false then
+        local keep_val = nil
+        if force_refresh and type(cand.get) == 'function' then
+            local ok_g, gv = pcall(cand.get, d.id)
+            if ok_g and gv ~= nil then
+                keep_val = gv
+            end
+        end
+        local ok, accepted = false, false
+        if not force_refresh and not ST.menu_uses_strings then
+            ok, accepted = pcall(cand.register_option, d.id, build_spec(d.spec, true, nil))
+            if not ok or accepted == false then
+                ST.menu_uses_strings = true
+            end
+        end
+        if ST.menu_uses_strings or force_refresh then
+            ok, accepted = pcall(cand.register_option, d.id, build_spec(d.spec, false, keep_val))
+        end
+        if not force_refresh and ok and accepted ~= false then
             ST.opt_ids[#ST.opt_ids + 1] = d.id
             if type(cand.on_change) == 'function' then
                 local oid = d.id
@@ -5767,7 +6239,10 @@ function UTIL.register_options(context)
         end
     end
 
-    UTIL.sync_options(context)
+    ST.menu_last_lang = get_lang()
+    if not force_refresh then
+        UTIL.sync_options(context)
+    end
 end
 
 function UTIL.draw_up_arrow(cv, x, y, size, alpha)

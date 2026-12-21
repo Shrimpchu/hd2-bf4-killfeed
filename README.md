@@ -1,4 +1,4 @@
-# BF4 Kill Feedback (`v1.2.4`)
+# BF4 Kill Feedback (`v1.2.5`)
 
 [简体中文](#简体中文) | [English](#english)
 
@@ -59,7 +59,7 @@
 ### 环境依赖与安装
 
 - **前置依赖**：`MDL3 3.6.0+` / `3.0.0-dev.67+` 与 `HD2 Data Hub 0.7.5`（向下兼容 `0.6.6`）
-- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v1.2.4.zip`（**切勿**下载 GitHub 页面的 `Code -> Download ZIP` 或 `Source code (zip)` 源码包，源码包不含 `core/` 补丁目录，Mod 管理器无法识别），使用 Mod 管理器导入，按需勾选可选补丁后**部署（Deploy）**。
+- **安装方式**：从 [Releases](../../releases) 下载最新的 `BF4_Kill_Feedback_v1.2.5.zip`（**切勿**下载 GitHub 页面的 `Code -> Download ZIP` 或 `Source code (zip)` 源码包，源码包不含 `core/` 补丁目录，Mod 管理器无法识别），使用 Mod 管理器导入，按需勾选可选补丁后**部署（Deploy）**。
   > **注意**：由于本 Mod 包含原生 `.gpu_resources` 勋带贴图，请务必通过 Mod 管理器部署后进入游戏测试；若在未部署状态下于 MDL 面板直接热启动，贴图将无法加载。
 - **卸载**：在 Mod 管理器中停用并重新部署即可。
 
@@ -121,7 +121,7 @@ A Battlefield 4 multiplayer-style kill/score feed, 16 native GPU-textured BF4 Ri
 ### Requirements & Installation
 
 - **Requirements**: `MDL3 3.6.0+` / `3.0.0-dev.67+` and `HD2 Data Hub 0.7.5` (backward compatible with `0.6.6`)
-- **Installation**: Download `BF4_Kill_Feedback_v1.2.4.zip` from [Releases](../../releases) (**do NOT** download `Code -> Download ZIP` or `Source code (zip)`, which do not contain the `core/` patch folder and cannot be imported into Mod Managers), import it into your Mod Manager, select desired optional patches, and **Deploy**.
+- **Installation**: Download `BF4_Kill_Feedback_v1.2.5.zip` from [Releases](../../releases) (**do NOT** download `Code -> Download ZIP` or `Source code (zip)`, which do not contain the `core/` patch folder and cannot be imported into Mod Managers), import it into your Mod Manager, select desired optional patches, and **Deploy**.
   > **Note**: Because this mod ships native `.gpu_resources` ribbon textures, it must be deployed through your Mod Manager rather than hot-started undeployed from the MDL library.
 - **Uninstall**: Disable the mod in your Mod Manager and re-deploy.
 
