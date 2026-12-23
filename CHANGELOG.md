@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.2.6
+- **Laser Sentry Attribution Fix (Issue #1)**:
+  - Fixed `SOURCE_TYPE_NAMES['56070F36CFFFA8A8']` (`laser_cannon_turret`) from `LAS-98 Laser Cannon` to `A/LAS-98 Laser Sentry` and added `WEAPONS['laser cannon turret']` alias so Laser Sentry kills display `A/LAS-98 激光哨戒炮` and count toward the Sentry Ribbon.
+- **Exosuit & FRV Hash Realignment (Issue #1)**:
+  - Fixed shifted HD2 Data Hub `0.7.5` vehicle/weapon hashes in `SOURCE_TYPE_NAMES`: `EXO-45 Patriot Exosuit` (`79E4B3D2DA5E45E3`, `08F6089289C83D22`, `824B7E0C4C879EB5`), `EXO-49 Emancipator Exosuit` (`C2D449ECF7FACAB1`, `E5F64DCC3BFE9DD1`, `FF9878576A4C543B`), `EXO-51 Lumberer Exosuit` (`7B2326F6FD9C8069`, `0736BEE2D6328726`, `17C5D12D8D5DEE2C`), `EXO-55 Breakthrough Exosuit` (`35DBF54F016F3624`, `DF51FE8D62F294BE`), `M-103 Supply FRV` (`4DF41F84668D07FB`), and `M-104 Incinerator FRV` (`2D85BFE3D8717FE5`, `444880F62CA7EAE8`).
+  - Mapped `combat walker obsidian` to `EXO-49 Emancipator Exosuit` (and added `obsidian` to `detect_exosuit_model()`), while preserving `combat walker breacher` as generic `EXOSUIT` for stomps.
+- **`MS-11 Solo Silo` & `BOM-30 Stone Burner` Heavy Explosion Attribution (Issue #1)**:
+  - Added `SOURCE_TYPE_NAMES['DDDB2910FF2B24E9'] = 'MS-11 Solo Silo'` (`mini_missile_silo`), `WEAPONS['ms11 solo silo']` / `WEAPONS['mini missile silo']`, and expanded `strip_source_prefixes()` for `support_weapon/`, `backpack/`, `throwable/`, `weapon/` prefixes and `/detonation`, `/explosive_*`, `/behavior`, `/payload_*`, `/shell_impact` suffixes.
+  - Added `classify_explosion_zone()` (`36m` radius for heavy standalone explosives: `MS-11 Solo Silo`, `BOM-30 Stone Burner`, `Hellbomb`, `500kg`, `EAT-411`, `Orbital`) and prioritized recent heavy explosion zones (`<= 2.5s`) before `ev.means.confidence == 'held'` guesses in `UTIL.resolve_weapon()`.
+  - Tracked `CarryableBombSting` (`BOM-30 Stone Burner`) in `poll_stratagems()` and `on_strike()`, added unknown-explosion fallback attribution in `UTIL.on_explosion()` when `BOM-30 Stone Burner` is active, and raised `UTIL.on_kill_credited()` burst cap from `7` to `16`.
+- **`DI-2 Shield Piercer` vs `G-60 Anti-Tank Seeker` Collision Fix (Issue #1)**:
+  - Added `ammo_root.grenades` tracking and `DI-2` fire detection in `track_handheld_ammo()`, plus `fix_piercer_misattrib()` rewriting misattributed `G-60 Anti-Tank Seeker` (`反坦克追踪者` / `反坦克追踪雷` / `反裝甲追蹤`) kills to `DI-2 Shield Piercer` when holding/firing `DI-2` without a recent grenade throw (`> 1.5s`).
+
 ## v1.2.5
 - **Tank & Vehicle Kill Attribution Fix (Issue #1)**:
   - Added HD2 Data Hub `0.7.5` vehicle/tank/exosuit/emplacement type hashes to `SOURCE_TYPE_NAMES` (excluding `085C1EDB038EC24E` which maps to `MG-206 Heavy Machine Gun`) and added `WEAPONS` aliases for `TD-220 Bastion MK XVI` (`Bastion MK XVI Heavy Cannon`, `Bastion MK XVI HMG`, `td220_bastion_mk_xvi_attach_tank_gun`, `oilrig_tank`) and `TD-110 Maelstrom` (`td110_maelstrom_slot_3/fired_explosive_40`, `lav_autocannon`).

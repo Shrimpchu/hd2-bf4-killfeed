@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.5).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.6).
 
 local M = {
     last_error = nil,
@@ -155,6 +155,13 @@ local ST = {
     last_firearm_src_hit_at = -10,
     menu_uses_strings = false,
     menu_last_lang = nil,
+    has_stone_burner = false,
+    has_solo_silo = false,
+    has_shield_piercer = false,
+    stone_burner_called_at = -1000,
+    last_piercer_fire_at = -10,
+    prev_grenades = nil,
+    last_grenade_throw_at = -10,
     headshot_marks = {},
     headshot_order = {},
     last_dmg_weapon = {},
@@ -955,6 +962,7 @@ WEAPONS['alas98 laser sentry'] = WEAPONS['a las 98 laser sentry']
 WEAPONS['laser sentry'] = WEAPONS['a las 98 laser sentry']
 WEAPONS['sentry laser'] = WEAPONS['a las 98 laser sentry']
 WEAPONS['turret laser'] = WEAPONS['a las 98 laser sentry']
+WEAPONS['laser cannon turret'] = WEAPONS['a las 98 laser sentry']
 WEAPONS['sentry mg'] = WEAPONS['a mg 43 machine gun sentry']
 WEAPONS['turret mg'] = WEAPONS['a mg 43 machine gun sentry']
 WEAPONS['sentry machine gun'] = WEAPONS['a mg 43 machine gun sentry']
@@ -1010,7 +1018,7 @@ WEAPONS['exosuit'] = { en = 'EXOSUIT', zh_cn = '外骨骼装甲', zh_tw = '外�
 WEAPONS['combat walker'] = WEAPONS['exosuit']
 WEAPONS['combat walker shield'] = WEAPONS['exosuit']
 WEAPONS['combat walker breacher'] = WEAPONS['exosuit']
-WEAPONS['combat walker obsidian'] = WEAPONS['exosuit']
+WEAPONS['combat walker obsidian'] = WEAPONS['exo 49 emancipator exosuit']
 WEAPONS['combat walker turret'] = WEAPONS['exo 45 patriot exosuit']
 WEAPONS['combat walker missle launcher'] = WEAPONS['exo 45 patriot exosuit']
 WEAPONS['combat walker missile launcher'] = WEAPONS['exo 45 patriot exosuit']
@@ -1112,6 +1120,8 @@ WEAPONS['bom30'] = WEAPONS['bom 30 stone burner']
 WEAPONS['stone burner'] = WEAPONS['bom 30 stone burner']
 WEAPONS['stoneburner'] = WEAPONS['bom 30 stone burner']
 WEAPONS['carryable bomb sting'] = WEAPONS['bom 30 stone burner']
+WEAPONS['ms11 solo silo'] = WEAPONS['ms 11 solo silo']
+WEAPONS['mini missile silo'] = WEAPONS['ms 11 solo silo']
 WEAPON_FP['support:3:12'] = 'di 2 shield piercer'
 WEAPONS['portable hellbomb'] = { en = 'PORTABLE HELLBOMB', zh_cn = '便携式地狱火炸弹', zh_tw = '可攜式絕地彈' }
 WEAPONS['seaf squad'] = { en = 'SEAF SQUAD', zh_cn = '超级地球武装小队', zh_tw = 'SEAF小隊' }
@@ -1166,7 +1176,7 @@ local SOURCE_TYPE_NAMES = {
     ['05D8D8C073B9D502'] = 'SG-8P Punisher Plasma', -- weapon
     ['05E4E5C2DB6E44A2'] = 'P-2 Peacemaker', -- weapon
     ['05F3C83A91075766'] = 'Orbital Gas Strike', -- stratagem
-    ['0736BEE2D6328726'] = 'B/FLAM-80 Cremator', -- weapon
+    ['0736BEE2D6328726'] = 'EXO-51 Lumberer Exosuit', -- vehicle weapon (combat_walker_flamethrower)
     ['075B19B068FB1045'] = 'G-7 Pineapple', -- throwable
     ['076DD5D4F4360204'] = 'ARC-12 Blitzer', -- weapon
     ['0807AEA5217E4767'] = 'SMG-72 Pummeler', -- weapon
@@ -1243,7 +1253,7 @@ local SOURCE_TYPE_NAMES = {
     ['52E4334E6A128CAF'] = 'GP-31 Grenade Pistol', -- weapon
     ['54D86057F5DACFB9'] = 'A/AC-8 Autocannon Sentry', -- stratagem
     ['55F3747B8C27AEF6'] = 'Orbital EMS Strike', -- stratagem
-    ['56070F36CFFFA8A8'] = 'LAS-98 Laser Cannon', -- weapon
+    ['56070F36CFFFA8A8'] = 'A/LAS-98 Laser Sentry', -- sentry (laser_cannon_turret)
     ['587878FB76F4B9B1'] = 'MG-43 Machine Gun', -- weapon
     ['5990123D142B16CB'] = 'MLS-4X Commando', -- weapon
     ['5C14F27759DD3BE0'] = 'G-8 Immolation', -- throwable
@@ -1384,19 +1394,20 @@ local SOURCE_TYPE_NAMES = {
     ['CC21C7FFD3EBEFB9'] = 'M-102 Gunner FRV', -- vehicle
     ['E9CD1D0D118886AF'] = 'M-103 Supply FRV', -- vehicle
     ['9B2140378640432E'] = 'M-104 Incinerator FRV', -- vehicle
-    ['4DF41F84668D07FB'] = 'EXO-45 Patriot Exosuit', -- vehicle
-    ['2D85BFE3D8717FE5'] = 'EXO-49 Emancipator Exosuit', -- vehicle
-    ['444880F62CA7EAE8'] = 'EXO-51 Lumberer Exosuit', -- vehicle
-    ['35DBF54F016F3624'] = 'EXO-55 Breakthrough Exosuit', -- vehicle
-    ['DF51FE8D62F294BE'] = 'EXO-45 Patriot Exosuit', -- vehicle weapon
-    ['79E4B3D2DA5E45E3'] = 'EXO-45 Patriot Exosuit', -- vehicle weapon
-    ['08F6089289C83D22'] = 'EXO-49 Emancipator Exosuit', -- vehicle weapon
-    ['824B7E0C4C879EB5'] = 'EXO-49 Emancipator Exosuit', -- vehicle weapon
-    ['C2D449ECF7FACAB1'] = 'EXO-51 Lumberer Exosuit', -- vehicle weapon
-    ['E5F64DCC3BFE9DD1'] = 'EXO-51 Lumberer Exosuit', -- vehicle weapon
-    ['FF9878576A4C543B'] = 'EXO-55 Breakthrough Exosuit', -- vehicle weapon
-    ['7B2326F6FD9C8069'] = 'EXO-55 Breakthrough Exosuit', -- vehicle weapon
-    ['17C5D12D8D5DEE2C'] = 'E/MG-101 HMG Emplacement', -- emplacement
+    ['4DF41F84668D07FB'] = 'M-103 Supply FRV', -- vehicle weapon (M-103 Supply FRV AR Sentry)
+    ['2D85BFE3D8717FE5'] = 'M-104 Incinerator FRV', -- vehicle (frv_flamer)
+    ['444880F62CA7EAE8'] = 'M-104 Incinerator FRV', -- vehicle weapon (M-104 Incinerator FRV Flamer)
+    ['35DBF54F016F3624'] = 'EXO-55 Breakthrough Exosuit', -- vehicle (combat_walker_breacher)
+    ['DF51FE8D62F294BE'] = 'EXO-55 Breakthrough Exosuit', -- vehicle weapon (combat_walker_flak_cannon)
+    ['79E4B3D2DA5E45E3'] = 'EXO-45 Patriot Exosuit', -- vehicle (combat_walker)
+    ['08F6089289C83D22'] = 'EXO-45 Patriot Exosuit', -- vehicle weapon (combat_walker_turret)
+    ['824B7E0C4C879EB5'] = 'EXO-45 Patriot Exosuit', -- vehicle weapon (combat_walker_missle_launcher)
+    ['C2D449ECF7FACAB1'] = 'EXO-49 Emancipator Exosuit', -- vehicle (combat_walker_obsidian)
+    ['E5F64DCC3BFE9DD1'] = 'EXO-49 Emancipator Exosuit', -- vehicle weapon (combat_walker_autocannon_left)
+    ['FF9878576A4C543B'] = 'EXO-49 Emancipator Exosuit', -- vehicle weapon (combat_walker_autocannon_right)
+    ['7B2326F6FD9C8069'] = 'EXO-51 Lumberer Exosuit', -- vehicle weapon (combat_walker_lumberer)
+    ['17C5D12D8D5DEE2C'] = 'EXO-51 Lumberer Exosuit', -- vehicle weapon (combat_walker_anti_tank_cannon)
+    ['DDDB2910FF2B24E9'] = 'MS-11 Solo Silo', -- stratagem (mini_missile_silo)
 }
 
 -- Unresolved enemy type hashes in HD2 Data Hub 0.7.5 (entity/v1/unresolved/<hash>)
@@ -2168,6 +2179,13 @@ function UTIL.reset_runtime()
     ST.prev_handheld_heat = nil
     ST.last_handheld_fire_at = -10
     ST.last_firearm_src_hit_at = -10
+    ST.has_stone_burner = false
+    ST.has_solo_silo = false
+    ST.has_shield_piercer = false
+    ST.stone_burner_called_at = -1000
+    ST.last_piercer_fire_at = -10
+    ST.prev_grenades = nil
+    ST.last_grenade_throw_at = -10
     ST.strat_cd = {}
     ST.strat_poll_acc = 0
     ST.strat_queue = {}
@@ -2222,6 +2240,7 @@ local function detect_exosuit_model(raw)
         or string.find(n, 'dropoff combat walker president', 1, true) or n == 'dropoff combat walker' then
         return 'exo 45 patriot exosuit'
     elseif string.find(n, 'exo 49', 1, true) or string.find(n, 'exo49', 1, true) or string.find(n, 'emancipator', 1, true)
+        or string.find(n, 'obsidian', 1, true)
         or ((string.find(n, 'walker', 1, true) or string.find(n, 'exo', 1, true)) and string.find(n, 'autocannon', 1, true)) then
         return 'exo 49 emancipator exosuit'
     elseif string.find(n, 'exo 51', 1, true) or string.find(n, 'exo51', 1, true) or string.find(n, 'lumberer', 1, true)
@@ -2321,7 +2340,26 @@ local function get_active_mounted_weapon(lang)
     return entry[lang or get_lang()] or entry.en
 end
 
-local function track_handheld_ammo(w)
+local function is_piercer_name(s)
+    if type(s) ~= 'string' or s == '' then return false end
+    local low = string.lower(s)
+    return string.find(low, 'di-2', 1, true) ~= nil
+        or string.find(low, 'di 2', 1, true) ~= nil
+        or string.find(low, 'shield piercer', 1, true) ~= nil
+        or string.find(s, '破盾器', 1, true) ~= nil
+        or string.find(s, '穿盾彈', 1, true) ~= nil
+end
+
+local function track_handheld_ammo(w, ammo_root)
+    if type(ammo_root) == 'table' then
+        local g = tonumber(ammo_root.grenades)
+        if g ~= nil and ST.prev_grenades ~= nil and g < ST.prev_grenades then
+            ST.last_grenade_throw_at = ST.clock
+        end
+        if g ~= nil then
+            ST.prev_grenades = g
+        end
+    end
     if type(w) ~= 'table' then return end
     local ent_key = w.entity or w.slot or 'default'
     local rds = tonumber(w.rounds)
@@ -2336,6 +2374,14 @@ local function track_handheld_ammo(w)
             if ST.mounted_vehicle_key and not ST.mounted_from_prox then
                 ST.mounted_vehicle_key = nil
             end
+            local slot_low = string.lower(tostring(w.slot or w.category or ''))
+            local cap = tonumber(w.capacity)
+            local mmax = tonumber(w.mags_max or w.spare_magazines or w.spare_rounds)
+            local is_fp_piercer = (string.find(slot_low, 'support', 1, true) ~= nil and cap == 3 and mmax == 12)
+            local wn = is_piercer_name(w.name) or is_piercer_name(ST.weapon_entity_names and w.entity ~= nil and ST.weapon_entity_names[w.entity] or nil)
+            if is_fp_piercer or wn then
+                ST.last_piercer_fire_at = ST.clock
+            end
         end
     end
     ST.prev_handheld_entity = ent_key
@@ -2349,7 +2395,28 @@ local function poll_handheld_ammo_delta(D)
     local ok, ammo = pcall(D.player_ammo)
     if not ok or type(ammo) ~= 'table' then return end
     local w = ammo.weapon or ammo
-    track_handheld_ammo(w)
+    track_handheld_ammo(w, ammo)
+end
+
+local function fix_piercer_misattrib(w, D)
+    if type(w) ~= 'string' or w == '' then return w end
+    local low = string.lower(w)
+    local is_g60 = string.find(low, 'g-60', 1, true) ~= nil
+        or string.find(low, 'g 60', 1, true) ~= nil
+        or string.find(low, 'antitank seeker', 1, true) ~= nil
+        or string.find(low, 'anti-tank seeker', 1, true) ~= nil
+        or string.find(w, '反坦克追踪雷', 1, true) ~= nil
+        or string.find(w, '反坦克追踪者', 1, true) ~= nil
+        or string.find(w, '反裝甲追蹤', 1, true) ~= nil
+    if not is_g60 then return w end
+    if (ST.clock - ST.last_grenade_throw_at) <= 1.5 then return w end
+    poll_handheld_ammo_delta(D)
+    local held_w = UTIL.resolve_ammo_weapon and UTIL.resolve_ammo_weapon(D) or nil
+    if is_piercer_name(held_w) or (ST.clock - ST.last_piercer_fire_at) <= 2.5 then
+        local pe = WEAPONS['di 2 shield piercer']
+        if pe then return pe[get_lang()] or pe.en end
+    end
+    return w
 end
 
 local STRATAGEM_INTERNAL_NAMES = {
@@ -2743,6 +2810,19 @@ local function strip_source_prefixes(raw)
         s = string.sub(s, 9)
         low = string.lower(s)
     end
+    if string.sub(low, 1, 15) == 'support_weapon/' then
+        s = string.sub(s, 16)
+        low = string.lower(s)
+    elseif string.sub(low, 1, 9) == 'backpack/' then
+        s = string.sub(s, 10)
+        low = string.lower(s)
+    elseif string.sub(low, 1, 10) == 'throwable/' then
+        s = string.sub(s, 11)
+        low = string.lower(s)
+    elseif string.sub(low, 1, 7) == 'weapon/' then
+        s = string.sub(s, 8)
+        low = string.lower(s)
+    end
     if string.sub(low, 1, 10) == 'stratagem/' then
         s = string.sub(s, 11)
         low = string.lower(s)
@@ -2760,9 +2840,15 @@ local function strip_source_prefixes(raw)
     elseif string.sub(low, 1, 10) == 'stratagem_' then
         s = string.sub(s, 11)
     end
-    s = string.gsub(s, '/impact$', '')
+    s = string.gsub(s, '/impact[_%d]*$', '')
     s = string.gsub(s, '/ability[_%d]*$', '')
     s = string.gsub(s, '/vehicle_crash[_%d]*$', '')
+    s = string.gsub(s, '/detonation[_%d]*$', '')
+    s = string.gsub(s, '/explosive[_%d]*$', '')
+    s = string.gsub(s, '/behavior[_%d]*$', '')
+    s = string.gsub(s, '/payload_impact[_%d]*$', '')
+    s = string.gsub(s, '/payload_expiry[_%d]*$', '')
+    s = string.gsub(s, '/shell_impact[_%d]*$', '')
     return s
 end
 
@@ -3017,7 +3103,7 @@ function UTIL.resolve_ammo_weapon(D)
     if not ok or type(ammo) ~= 'table' then return nil, nil, false end
     local w = ammo.weapon or ammo
     if type(w) ~= 'table' then return nil, nil, false end
-    track_handheld_ammo(w)
+    track_handheld_ammo(w, ammo)
 
     local lang = get_lang()
     local found = UTIL.lookup_weapon_type(w.type) or UTIL.lookup_weapon_name(w.name or w.entity)
@@ -3082,24 +3168,24 @@ function UTIL.resolve_ammo_weapon(D)
     return nil, sl, true
 end
 
-local function find_recent_zone_weapon(pos)
+local function find_recent_zone_weapon(pos, heavy_only, max_age)
     local has_pos = type(pos) == 'table' and type(pos.x) == 'number' and type(pos.y) == 'number'
     local best_w = nil
     local best_d2 = 1e18
     for i = #ST.recent_zones, 1, -1 do
         local z = ST.recent_zones[i]
-        if z.expires > ST.clock then
+        if z.expires > ST.clock and (not heavy_only or (z.is_heavy_expl and (ST.clock - (z.created_at or 0)) <= (max_age or 2.5))) then
             if has_pos and z.x and z.y then
                 local dx = pos.x - z.x
                 local dy = pos.y - z.y
                 local dz = (pos.z or 0) - (z.z or 0)
                 local d2 = dx * dx + dy * dy + dz * dz
-                local max_r = z.is_dot and 16.0 or 10.0
+                local max_r = z.radius or (z.is_dot and 16.0 or 12.0)
                 if d2 <= max_r * max_r and d2 < best_d2 then
                     best_d2 = d2
                     best_w = z.weapon
                 end
-            elseif z.is_dot and not best_w then
+            elseif (z.is_dot or (heavy_only and z.is_heavy_expl)) and not best_w then
                 best_w = z.weapon
             end
         end
@@ -3170,16 +3256,16 @@ function UTIL.resolve_weapon(ev, D)
         -- Step 1: High-confidence ev.means ONLY (owner / explosion / entity, NOT held guess)
         if type(ev.means) == 'table' and ev.means.confidence ~= 'none' and ev.means.confidence ~= 'held' then
             local mfound = UTIL.lookup_weapon_type(ev.means.type) or UTIL.lookup_weapon_name(ev.means.name)
-            if mfound then return mfound end
+            if mfound then return fix_piercer_misattrib(mfound, D) end
         end
         -- Step 2: Explicit event fields
         for i = 1, #PAT.ev_wtype_keys do
             local found = UTIL.lookup_weapon_type(ev[PAT.ev_wtype_keys[i]])
-            if found then return found end
+            if found then return fix_piercer_misattrib(found, D) end
         end
         for i = 1, #PAT.ev_wname_keys do
             local found = UTIL.lookup_weapon_name(ev[PAT.ev_wname_keys[i]])
-            if found then return found end
+            if found then return fix_piercer_misattrib(found, D) end
         end
         if type(ev.sources) == 'table' then
             local fallback_s = nil
@@ -3217,9 +3303,13 @@ function UTIL.resolve_weapon(ev, D)
         if ST.last_auto_dmg_source and (ST.clock - ST.last_auto_dmg_at) <= 1.2 and (ST.clock - ST.last_held_hit_at) > 0.45 then
             return ST.last_auto_dmg_source
         end
-        -- Step 5.5: Active mounted vehicle/emplacement & gun-butt (F) melee before held-gun guess
+        -- Step 5.5: Heavy standalone explosions, mounted vehicle/emplacement & gun-butt (F) melee before held-gun guess
         if not is_delayed_cookoff then
             poll_handheld_ammo_delta(D)
+            local heavy_zw = find_recent_zone_weapon(ev.position, true, 2.5)
+            if heavy_zw and (ST.clock - ST.last_firearm_src_hit_at) > 0.35 and (ST.clock - ST.last_handheld_fire_at) > 0.35 then
+                return heavy_zw
+            end
             local mounted_w = get_active_mounted_weapon(lang)
             if mounted_w then
                 return mounted_w
@@ -3712,7 +3802,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.2.5',
+        mod_version = '1.2.6',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3738,7 +3828,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.2.5',
+        mod_version = '1.2.6',
     })
 end
 
@@ -4644,6 +4734,7 @@ function UTIL.on_kill_credited(ev, D)
                 UTIL.learn_source_type(s.type, s.name)
                 local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
                 if w then
+                    w = fix_piercer_misattrib(w, D)
                     local rid = UTIL.classify_ribbon_weapon(w, s.name)
                     if rid == 'mbt' or rid == 'exosuit' then
                         latch_mounted_vehicle(w, false)
@@ -4705,7 +4796,7 @@ function UTIL.on_kill_credited(ev, D)
         table.remove(ST.recent_ekills, 1)
     end
 
-    local missing = math.min(7, credited - matched)
+    local missing = math.min(16, credited - matched)
     for _ = 1, missing do
         ST.pending_credits[#ST.pending_credits + 1] = {
             expires = ST.clock + 0.22,
@@ -5099,6 +5190,7 @@ function UTIL.on_player_hit(ev, D)
                     UTIL.learn_source_type(s.type, s.name)
                     local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
                     if w then
+                        w = fix_piercer_misattrib(w, D)
                         if is_automated_weapon(w) then
                             saw_auto = true
                             ST.last_auto_dmg_source = w
@@ -5140,6 +5232,7 @@ function UTIL.on_damage_dealt(ev, D)
                 UTIL.learn_source_type(s.type, s.name)
                 local w = UTIL.lookup_weapon_type(s.type) or UTIL.lookup_weapon_name(s.name)
                 if w then
+                    w = fix_piercer_misattrib(w, D)
                     if is_automated_weapon(w) then
                         ST.last_auto_dmg_source = w
                         ST.last_auto_dmg_at = ST.clock
@@ -5292,6 +5385,16 @@ function UTIL.poll_stratagems(D)
     local near_ready = false
     for i = 1, #local_p.stratagems do
         local s = local_p.stratagems[i]
+        if type(s) == 'table' then
+            local sn_low = string.lower(tostring(s.name or ''))
+            if string.find(sn_low, 'carryablebombsting', 1, true) or string.find(sn_low, 'stone_burner', 1, true) or string.find(sn_low, 'stone burner', 1, true) then
+                ST.has_stone_burner = true
+            elseif string.find(sn_low, 'minimissile', 1, true) or string.find(sn_low, 'solo_silo', 1, true) then
+                ST.has_solo_silo = true
+            elseif string.find(sn_low, 'piercer_rifle_sting', 1, true) or string.find(sn_low, 'shield_piercer', 1, true) then
+                ST.has_shield_piercer = true
+            end
+        end
         if type(s) == 'table' and (s.loadout == true or (CFG.mission_strat_ready_enabled and is_mission_strat_whitelisted(s))) then
             local key = tostring(s.type or s.id or s.name or i)
             local left = tonumber(s.cooldown_left)
@@ -5343,14 +5446,48 @@ function UTIL.on_strike(ev)
             ST.active_tank = 'td 110 maelstrom'
         elseif string.find(sn, 'dropofftank', 1, true) then
             ST.active_tank = 'td 220 bastion mk xvi'
+        elseif string.find(sn, 'carryablebombsting', 1, true) or string.find(sn, 'carryable bomb sting', 1, true) or string.find(sn, 'stone burner', 1, true) then
+            ST.has_stone_burner = true
+            ST.stone_burner_called_at = ST.clock
         end
     end
 end
 
-function UTIL.on_explosion(ev)
+local function classify_explosion_zone(wname, raw_tag, is_dot)
+    if is_dot then return 16.0, false end
+    local blob = string.lower(tostring(wname or '') .. ' ' .. tostring(raw_tag or ''))
+    local raw_zh = tostring(wname or '')
+    if string.find(blob, 'solo silo', 1, true) or string.find(blob, 'ms 11', 1, true) or string.find(blob, 'ms-11', 1, true) or string.find(blob, 'ms11', 1, true)
+        or string.find(blob, 'stone burner', 1, true) or string.find(blob, 'bom 30', 1, true) or string.find(blob, 'bom-30', 1, true)
+        or string.find(blob, 'hellbomb', 1, true) or string.find(blob, '500kg', 1, true)
+        or string.find(blob, 'eat 411', 1, true) or string.find(blob, 'eat-411', 1, true) or string.find(blob, 'leveller', 1, true)
+        or string.find(blob, 'orbital', 1, true)
+        or string.find(raw_zh, '单兵导弹发射井', 1, true) or string.find(raw_zh, '单人导弹井', 1, true) or string.find(raw_zh, '單發導彈筒', 1, true) or string.find(raw_zh, '單人飛彈發射井', 1, true)
+        or string.find(raw_zh, '石焚器', 1, true) or string.find(raw_zh, '燃岩彈', 1, true)
+        or string.find(raw_zh, '地狱火', 1, true) or string.find(raw_zh, '地獄火', 1, true)
+        or string.find(raw_zh, '轨道', 1, true) or string.find(raw_zh, '軌道', 1, true) then
+        return 36.0, true
+    end
+    return 12.0, false
+end
+
+function UTIL.on_explosion(ev, D)
     if not CFG.enabled or not ST.in_mission or type(ev) ~= 'table' then return end
+    local pos = type(ev.position) == 'table' and ev.position or nil
+    local has_pos = pos and type(pos.x) == 'number' and type(pos.y) == 'number'
+    local allow_unknown_sb = false
     if ev.creditor_peer ~= nil and ev.local_player ~= true then return end
-    if ev.creditor_peer == nil and ev.local_player ~= true then return end
+    if ev.creditor_peer == nil and ev.local_player ~= true then
+        if ST.has_stone_burner and ST.stone_burner_called_at > 0 and (ST.clock - ST.stone_burner_called_at) <= 180 then
+            if not has_pos or not ST.cached_player_pos or pos_dist2(pos, ST.cached_player_pos) <= (80.0 * 80.0) then
+                allow_unknown_sb = true
+            else
+                return
+            end
+        else
+            return
+        end
+    end
     UTIL.learn_source_type(ev.source_type, ev.source_name)
     UTIL.learn_source_type(ev.owner_type, ev.owner_name)
     local wname = nil
@@ -5364,7 +5501,24 @@ function UTIL.on_explosion(ev)
             end
         end
     end
-    if not wname then return end
+    if wname then
+        wname = fix_piercer_misattrib(wname, D)
+    end
+    if not wname then
+        if has_pos then
+            ST.last_expl_pos = { x = pos.x, y = pos.y, z = pos.z or 0, at = ST.clock }
+        end
+        ST.last_non_dot_expl_at = ST.clock
+        ST.entity_poll_acc = 0.20
+        local sb_active = allow_unknown_sb or ST.has_stone_burner or (ST.stone_burner_called_at > 0 and (ST.clock - ST.stone_burner_called_at) <= 180)
+        if sb_active and (ST.clock - ST.last_handheld_fire_at) > 0.35 and (ST.clock - ST.last_firearm_src_hit_at) > 0.35 then
+            local sb = WEAPONS['bom 30 stone burner']
+            wname = sb and (sb[get_lang()] or sb.en) or nil
+        end
+        if not wname then return end
+    elseif allow_unknown_sb then
+        return
+    end
     local expl_rid = UTIL.classify_ribbon_weapon(wname, raw_tag)
     if expl_rid == 'mbt' or expl_rid == 'exosuit' then
         latch_mounted_vehicle(wname, false)
@@ -5376,20 +5530,23 @@ function UTIL.on_explosion(ev)
         or string.find(dot_tag, 'sterilizer', 1, true) ~= nil
         or string.find(dot_tag, 'flam', 1, true) ~= nil
         or string.find(' ' .. string.gsub(dot_tag, '[^a-z0-9]+', ' ') .. ' ', ' fire ', 1, true) ~= nil
-    local pos = type(ev.position) == 'table' and ev.position or nil
-    if pos and type(pos.x) == 'number' and type(pos.y) == 'number' then
+    if has_pos then
         ST.last_expl_pos = { x = pos.x, y = pos.y, z = pos.z or 0, at = ST.clock }
     end
     if not is_dot then
         ST.last_non_dot_expl_at = ST.clock
     end
+    local z_radius, z_heavy = classify_explosion_zone(wname, raw_tag, is_dot)
     ST.recent_zones[#ST.recent_zones + 1] = {
         weapon = wname,
         x = pos and tonumber(pos.x) or nil,
         y = pos and tonumber(pos.y) or nil,
         z = pos and tonumber(pos.z) or nil,
         is_dot = is_dot,
-        expires = ST.clock + (is_dot and 18.0 or 5.0),
+        is_heavy_expl = z_heavy,
+        radius = z_radius,
+        created_at = ST.clock,
+        expires = ST.clock + (is_dot and 18.0 or (z_heavy and 8.0 or 5.0)),
     }
     if #ST.recent_zones > 16 then
         table.remove(ST.recent_zones, 1)
@@ -5516,6 +5673,7 @@ function UTIL.on_kill_attributed(k, D)
         if type(k.means) == 'table' and k.means.confidence ~= 'none' then
             local mw = UTIL.lookup_weapon_type(k.means.type) or UTIL.lookup_weapon_name(k.means.name)
             if mw then
+                mw = fix_piercer_misattrib(mw, D)
                 if k.means.confidence ~= 'held' then
                     UTIL.patch_recent_weapon(mw, 1)
                 elseif get_active_mounted_weapon(get_lang()) == nil then
