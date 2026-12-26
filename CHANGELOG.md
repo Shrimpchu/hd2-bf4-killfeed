@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.7
+- **DLSS / Render Scale / High-Resolution Hitmarker Offset Fix**:
+  - Converted `HD2Data.aim().screen` pixel/render-space coordinates into `cv_hit`'s `reference` (`1080p`-height) coordinate space (`ax * (s.w / (s.pixel_w * k))`, `ay * (s.h / (s.pixel_h * k))`), fixing crosshair hitmarker/killmarker offsets on 2K, 4K, and ultrawide displays.
+  - Added automatic render-scale calibration (`UTIL.update_aim_scale()`) that detects DLSS / FSR / Render Scale factor `k` from centered optical-axis aim samples (using `aim.camera`, `aim.forward`, and `aim.impact`), updates smoothly via EMA, snaps immediately on resolution or DLSS preset changes (`|k - cur| > 0.08`), and resets cleanly when `pixel_w` / `pixel_h` changes.
+  - Added low-overhead idle calibration polling in `UTIL.step_update()` (`0.25s` during initial 6 samples, `1.0s` thereafter).
+
 ## v1.2.6
 - **Laser Sentry Attribution Fix (Issue #1)**:
   - Fixed `SOURCE_TYPE_NAMES['56070F36CFFFA8A8']` (`laser_cannon_turret`) from `LAS-98 Laser Cannon` to `A/LAS-98 Laser Sentry` and added `WEAPONS['laser cannon turret']` alias so Laser Sentry kills display `A/LAS-98 激光哨戒炮` and count toward the Sentry Ribbon.

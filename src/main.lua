@@ -1,5 +1,5 @@
 -- HD2-Addon: mods/local/bf4_killfeed
--- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.6).
+-- BF4-style bottom-center typewriter kill/score feed + crosshair hit/killmarker + BF2042 SFX + BF4 Ribbons + HELLLOG Exporter (v1.2.7).
 
 local M = {
     last_error = nil,
@@ -162,6 +162,11 @@ local ST = {
     last_piercer_fire_at = -10,
     prev_grenades = nil,
     last_grenade_throw_at = -10,
+    aim_render_scale = 1.0,
+    aim_cal_samples = 0,
+    aim_cal_pw = 0,
+    aim_cal_ph = 0,
+    aim_cal_acc = 0,
     headshot_marks = {},
     headshot_order = {},
     last_dmg_weapon = {},
@@ -2186,6 +2191,11 @@ function UTIL.reset_runtime()
     ST.last_piercer_fire_at = -10
     ST.prev_grenades = nil
     ST.last_grenade_throw_at = -10
+    ST.aim_render_scale = 1.0
+    ST.aim_cal_samples = 0
+    ST.aim_cal_pw = 0
+    ST.aim_cal_ph = 0
+    ST.aim_cal_acc = 0
     ST.strat_cd = {}
     ST.strat_poll_acc = 0
     ST.strat_queue = {}
@@ -3802,7 +3812,7 @@ function UTIL.hl_start_session(D)
         session_id = sid,
         started_at = iso,
         start_clock = ST.clock,
-        mod_version = '1.2.6',
+        mod_version = '1.2.7',
         jsonl_primary = base and (base .. '\\sessions\\' .. sid .. '.jsonl') or nil,
         jsonl_fallback = 'helllog_session_' .. sid .. '.jsonl',
         report_primary = base and (base .. '\\reports\\' .. sid .. '.json') or nil,
@@ -3828,7 +3838,7 @@ function UTIL.hl_start_session(D)
         type = 'session_start',
         session_id = sid,
         started_at = iso,
-        mod_version = '1.2.6',
+        mod_version = '1.2.7',
     })
 end
 
@@ -6900,6 +6910,61 @@ function UTIL.draw_strat_ready()
     ST.strat_cleared = false
 end
 
+function UTIL.update_aim_scale(aim, pw, ph)
+    if type(pw) ~= 'number' or type(ph) ~= 'number' or pw <= 0 or ph <= 0 then return end
+    if pw ~= ST.aim_cal_pw or ph ~= ST.aim_cal_ph then
+        ST.aim_cal_pw = pw
+        ST.aim_cal_ph = ph
+        ST.aim_render_scale = 1.0
+        ST.aim_cal_samples = 0
+    end
+    if type(aim) ~= 'table' or type(aim.screen) ~= 'table' then return end
+    local ax = tonumber(aim.screen.x)
+    local ay = tonumber(aim.screen.y)
+    if not ax or not ay or ax <= 1 or ay <= 1 then return end
+    local kx = ax / (pw * 0.5)
+    local ky = ay / (ph * 0.5)
+    if kx < 0.25 or kx > 2.2 or ky < 0.25 or ky > 2.2 then return end
+    local centered = false
+    local cam = type(aim.camera) == 'table' and aim.camera or nil
+    local fwd = type(aim.forward) == 'table' and aim.forward or nil
+    local pt = (type(aim.impact) == 'table' and aim.impact)
+        or (type(aim.target) == 'table' and aim.target)
+        or (type(aim.camera_point) == 'table' and aim.camera_point)
+        or nil
+    if cam and fwd and pt
+       and type(cam.x) == 'number' and type(fwd.x) == 'number' and type(pt.x) == 'number' then
+        local dx = pt.x - cam.x
+        local dy = pt.y - cam.y
+        local dz = (pt.z or 0) - (cam.z or 0)
+        local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+        local flen = math.sqrt(fwd.x * fwd.x + fwd.y * fwd.y + (fwd.z or 0) * (fwd.z or 0))
+        if len > 0.5 and flen > 0.5 then
+            local cos_a = (dx * fwd.x + dy * fwd.y + dz * (fwd.z or 0)) / (len * flen)
+            if cos_a >= 0.9995 then
+                centered = true
+            end
+        end
+    elseif aim.aiming == true and math.abs(kx - ky) <= 0.025 then
+        centered = true
+    end
+    if not centered or math.abs(kx - ky) > 0.04 then return end
+    local k = (kx + ky) * 0.5
+    if math.abs(k - 1.0) <= 0.03 then
+        k = 1.0
+    end
+    if ST.aim_cal_samples == 0 or math.abs(k - ST.aim_render_scale) > 0.08 then
+        ST.aim_render_scale = k
+        ST.aim_cal_samples = 1
+    else
+        ST.aim_render_scale = ST.aim_render_scale * 0.75 + k * 0.25
+        if math.abs(ST.aim_render_scale - 1.0) <= 0.025 then
+            ST.aim_render_scale = 1.0
+        end
+        ST.aim_cal_samples = math.min(64, ST.aim_cal_samples + 1)
+    end
+end
+
 function UTIL.draw_hitmarker(D)
     local cv = UI.cv_hit
     if not cv then return end
@@ -6915,15 +6980,23 @@ function UTIL.draw_hitmarker(D)
     local s = cv:screen()
     local sw = (s and s.w) or 1920
     local sh = (s and s.h) or 1080
+    local pw = (s and s.pixel_w) or sw
+    local ph = (s and s.pixel_h) or sh
     local cx, cy = sw * 0.5, sh * 0.5
 
     if CFG.follow_aim and D and type(D.aim) == 'function' then
         local ok, aim = pcall(D.aim)
         if ok and type(aim) == 'table' and type(aim.screen) == 'table' then
+            UTIL.update_aim_scale(aim, pw, ph)
             local ax = tonumber(aim.screen.x)
             local ay = tonumber(aim.screen.y)
-            if ax and ay and ax > 20 and ax < (sw - 20) and ay > 20 and ay < (sh - 20) then
-                cx, cy = ax, ay
+            if ax and ay and pw > 0 and ph > 0 then
+                local k = ST.aim_render_scale or 1.0
+                local rx = ax * (sw / (pw * k))
+                local ry = ay * (sh / (ph * k))
+                if rx > 20 and rx < (sw - 20) and ry > 20 and ry < (sh - 20) then
+                    cx, cy = rx, ry
+                end
             end
         end
     end
@@ -7021,6 +7094,18 @@ function UTIL.step_update(D, dt)
     if ST.strat_poll_acc >= 0.10 then
         ST.strat_poll_acc = 0
         UTIL.poll_stratagems(D)
+    end
+    if CFG.crosshair_enabled and CFG.follow_aim and ST.in_mission and not ST.test_preview and UI.cv_hit and D and type(D.aim) == 'function' then
+        ST.aim_cal_acc = ST.aim_cal_acc + dt
+        local cal_interval = (ST.aim_cal_samples < 6) and 0.25 or 1.0
+        if ST.aim_cal_acc >= cal_interval then
+            ST.aim_cal_acc = 0
+            local ok_a, aim = pcall(D.aim)
+            if ok_a and type(aim) == 'table' then
+                local s = UI.cv_hit:screen()
+                UTIL.update_aim_scale(aim, (s and s.pixel_w) or (s and s.w) or 1920, (s and s.pixel_h) or (s and s.h) or 1080)
+            end
+        end
     end
     for i = #ST.recent_zones, 1, -1 do
         if ST.recent_zones[i].expires <= ST.clock then
