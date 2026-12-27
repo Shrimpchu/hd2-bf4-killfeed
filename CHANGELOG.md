@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.3.0
+- **Extreme Performance Refactoring & Modular Architecture**:
+  - **P0 Dirty-Flag Rendering**: Replaced per-frame `push_sb` / `string.format` / `table.concat` signature strings across `draw_feed`, `draw_ribbon`, `draw_strat_ready`, and `draw_hitmarker` with fine-grained dirty flags (`feed_dirty`, `feed_struct_dirty`, `ribbon_dirty`, `strat_dirty`, `hit_dirty`), `cfg_ver`, and scalar snapshots. Added a no-op guard in `UTIL.apply_option()` so unchanged `ModOptionsMenu` polls never trigger redraws.
+  - **P0 Adaptive Data Hub IPC Throttling**: Throttled `D.mission()` from every frame to `0.50s` (`-96.8%` calls). Switched `poll_stratagems()` to adaptive intervals (`0.10s` near ready `<= 7s`, `1.0s` long cooldown, `2.0s` all ready, `-88.3%` calls) with immediate wakeup on `stratagem_called` and one-time loadout scanning. Switched `poll_live_enemies()` to `0.20s` combat/mounted vs `0.50s` idle.
+  - **P0 LuaJIT Hot-Path Localization & `pcall` Convergence**: Cached high-frequency stdlib functions (`floor`, `min`, `max`, `abs`, `sqrt`, `s_lower`, `s_find`, `s_sub`, `s_gsub`, `s_format`, `t_concat`, etc.) as module-level locals and isolated IPC `pcall`s into thin wrapper functions.
+  - **P1 UTF-8 Byte Offset Table & Row Layout Cache**: Replaced `utf8_chars` array splitting with `utf8_offsets` integer end-byte indices + O(1) `string.sub` slicing, added per-line cached segment widths (`cached_cfg_ver`, `cached_sz`, `cached_full_w`, `cached_p2_w1..3`), and converted `CACHE.measure` to a 2-level `CACHE.measure[sz][str]` table.
+  - **P1 CRT 6-Pass Palette LUT**: Assigned integer `color_id` to fixed `PAT.col_*` palettes and lazily baked `CRT_LUT[sz][color_id][alpha_q]` (32 alpha steps, snapping `>= 248` to `255` to preserve exact `persist_boost` behavior).
+  - **P1 Numeric `eid` Direct Indexing + Double-Buffered Entities**: Eliminated `tostring(eid)` via `eid_key(eid)` and double-buffered `ST.live_enemies` using preallocated `live_buf_a` / `live_buf_b` swapped in-place.
+  - **P1 2-Gen Flip Cache**: Replaced clear-all `= {}` eviction on `rgba`, `text_opt`, `measure`, `wname_full`, `wname_skip`, `wname_noraw`, `ribbon_class`, `automated`, and `enemy_item` with `{ cur, prev, n, limit }` 2-gen flip caches. Relaxed manual `collectgarbage('step', 4)` interval to `>= 2.0s`.
+  - **P2 HELLLOG Zero-Temp-Table Serialization**: Replaced 5-pass `string.gsub` and recursive `parts = {}` tables with single-pass `JSON_ESC` + shared `HL_SER_BUF` array and in-place `hl.buf` clearing.
+  - **P2 8-Module `src/` Split & Lazy `sfx_bank` Release**: Split monolith `src/main.lua` into `core/state.lua`, `data/catalog.lua`, `audio/sfx_bank.lua` (1.05 MB payload unloaded from `package.loaded` after Stage 2 upload and re-required only on audio host restart), `sim/telemetry.lua`, `sim/attribution.lua`, `ui/renderer.lua`, `ui/options.lua`, and `main.lua`, bundled via `scripts/build_v130.py` (`package.preload`) into the single `0x26ce6692d3057706` Lua entry of `9ba626afa44a3aa3.patch_0`.
+- **LuaJIT 10,000-Frame Benchmark (`v1.2.7` vs `v1.3.0`)**:
+  | Scenario | Metric | v1.2.7 | v1.3.0 | Change |
+  |---|---|---|---|---|
+  | Static Hold (10k frames) | Total time | `258.98 ms` | `96.74 ms` | **-62.6% (2.68x faster)** |
+  | Static Hold (10k frames) | `D.mission()` calls | `10,000` | `323` | **-96.8%** |
+  | Static Hold (10k frames) | `D.stratagems()` calls | `1,428` | `167` | **-88.3%** |
+  | Combat Burst (16k/s, 10k frames) | Total time | `922.39 ms` | `383.66 ms` | **-58.4% (2.40x faster)** |
+  | Combat Burst (16k/s, 10k frames) | P99 frame time | `1.6036 ms` | `0.7642 ms` | **-52.3%** |
+  | Combat Burst (16k/s, 10k frames) | `D.mission()` calls | `10,000` | `322` | **-96.8%** |
+  | Combat Burst (16k/s, 10k frames) | `D.stratagems()` calls | `1,429` | `167` | **-88.3%** |
+  | Lookup Stress (2,000 queries) | Total time | `5.346 ms` | `5.118 ms` | **-4.3%** |
+
 ## v1.2.7
 - **DLSS / Render Scale / High-Resolution Hitmarker Offset Fix**:
   - Converted `HD2Data.aim().screen` pixel/render-space coordinates into `cv_hit`'s `reference` (`1080p`-height) coordinate space (`ax * (s.w / (s.pixel_w * k))`, `ay * (s.h / (s.pixel_h * k))`), fixing crosshair hitmarker/killmarker offsets on 2K, 4K, and ultrawide displays.
